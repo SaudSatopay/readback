@@ -5,10 +5,12 @@
  *   npm run eval -- final <folder with requests-PRIVATE.json>
  *   npm run eval -- second <folder with requests-PRIVATE-2.json>
  *   npm run eval -- third <folder with requests-PRIVATE-3.json and stated-PRIVATE-3.json>
+ *   npm run eval -- fourth <folder with requests-PRIVATE-4.json and stated-PRIVATE-4.json>
  *
  * Tune as often as needed on the 20 "tune" requests. Run "final" and "second" once each.
  * "second" holds 40 newer requests, for the version after the audit of 31 December. Its result goes to results-2.json, so results.json keeps the first one.
  * "third" holds 25 more, for the version after four judges tried the site. It also counts how many stated requests reach the brief.
+ * "fourth" holds another 25, for the version that also checks contradictions and reads lists.
  * Speed is measured on the live site by speed.mts, not here.
  * The request texts stay outside this repository. Only labels and links are written here.
  */
@@ -26,10 +28,10 @@ const PRICE: Record<string, [input: number, output: number]> = { 'claude-haiku-5
 const AT_ONCE = 3
 
 const [set, folder] = process.argv.slice(2)
-if (!['tune', 'final', 'second', 'third'].includes(set) || !folder) throw new Error('Usage: npm run eval -- tune|final|second|third <folder with the requests>')
-const once = set !== 'tune', n = { second: '-2', third: '-3' }[set] ?? '', [texts, truth] = [`requests-PRIVATE${n}.json`, `eval/labels${n}.csv`]
+if (!['tune', 'final', 'second', 'third', 'fourth'].includes(set) || !folder) throw new Error('Usage: npm run eval -- tune|final|second|third|fourth <folder with the requests>')
+const once = set !== 'tune', n = { second: '-2', third: '-3', fourth: '-4' }[set] ?? '', listsRequests = set === 'third' || set === 'fourth', [texts, truth] = [`requests-PRIVATE${n}.json`, `eval/labels${n}.csv`]
 /** What the client states beyond the ten points, by request, as two labellers listed it. Holds the client's words, so it stays private. */
-const stated: Record<string, [string[], string[]]> = set === 'third' ? JSON.parse(readFileSync(join(folder, 'stated-PRIVATE-3.json'), 'utf8')) : {}
+const stated: Record<string, [string[], string[]]> = listsRequests ? JSON.parse(readFileSync(join(folder, `stated-PRIVATE${n}.json`), 'utf8')) : {}
 if (!process.env.ANTHROPIC_API_KEY) throw new Error('Add ANTHROPIC_API_KEY to .env.local first')
 const out = join('eval', `predictions-${set}.json`)
 if (once && existsSync(out)) throw new Error(`${out} exists. This set runs once. Tune on the 20 tuning requests.`)
@@ -98,9 +100,9 @@ if (wrong.length) console.log(`NOT PUBLISHED: ${wrong.join('; ')}`)
 // A run that failed doesn't use up the one final run.
 if (!wrong.length || set === 'tune') writeFileSync(out, `${JSON.stringify(predictions, null, 1)}\n`)
 if (once && !wrong.length) {
-  const old = JSON.parse(readFileSync(`eval/results${set === 'third' ? '-2' : ''}.json`, 'utf8'))
+  const old = JSON.parse(readFileSync(`eval/results${{ third: '-2', fourth: '-3' }[set] ?? ''}.json`, 'utf8'))
   const sum = (k: 'stated' | 'kept') => predictions.reduce((t, p) => t + (p.requests?.[k] ?? 0), 0)
-  const requestsKept = set === 'third' && { stated: sum('stated'), kept: sum('kept') }
+  const requestsKept = listsRequests && { stated: sum('stated'), kept: sum('kept') }
   const by = joined.app, wrongOnes = by.filter(x => x.app === 'confirmed' && x.truth !== 'stated').length
   const counts = {
     confirmed: by.filter(x => x.app === 'confirmed').length, wrong: wrongOnes, gaps: by.filter(x => x.truth !== 'stated').length,
