@@ -116,17 +116,23 @@ We set our targets before we wrote any code, and we publish what we measure, goo
 
 | What we measure | Target | Result |
 |---|---|---|
-| Marked Confirmed when the client hadn't settled it | 2% or less | Not measured yet |
-| Real gaps it missed | 10% or less | Not measured yet |
+| Marked Confirmed when the client hadn't settled it | 2% or less | **2.3%** (1 of 44). We just missed this one |
+| Real gaps it missed | 10% or less | **0.3%** (1 of 286) |
+| Asked about something the client did say | None, always shown | **23%** (13 of 56) |
 | Time from paste to reply | 20 seconds or less | **5.6 seconds** in the middle case, 8.9 at most |
-| Cost of one review | About 4 US cents | **1.4 US cents** on average |
-| First-time users who finished alone | 4 of 5 | Not measured yet |
+| Cost of one review | About 4 US cents | **1.3 US cents** on average |
+| AI visitors who finished alone, on their first visit | None set | **5 of 5** |
+| First-time users who finished alone | 4 of 5 | Not tested with people yet |
 
-Speed was timed on the live site and cost with the same AI, each on 20 real public requests, on 31 December 2026.
+Speed was timed on the live site with 20 public requests. Cost is the average of 40. Both were measured on 31 December 2026.
 
-Accuracy gets one final run on 40 requests we never tuned on. Two people label each request by hand, without seeing each other's answers. The numbers will appear here and on the [accuracy page](https://readback-rouge.vercel.app/proof).
+**How we tested accuracy.** We took 60 public website requests, tuned on 20, then ran the other 40 once. The run is final: we didn't repeat it for a better number.
 
-**299 unit tests** cover the label rules and everything around them. **27 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with the instructions we had written for people, and without Readback's answers. They agreed on 342 of the 360 final points, and we scored those. Readback also runs on Claude, so it may share their blind spots. Every label is in [`eval/labels.csv`](eval/labels.csv), and more is on the [accuracy page](https://readback-rouge.vercel.app/proof).
+
+**The five visitors were AI agents too.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
+
+**306 unit tests** cover the label rules and everything around them. **27 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 Our research is open too: 20 labelled public requests and 280 reader answers in [`data/research/`](data/research).
 
@@ -151,9 +157,11 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 
 <h2><img src="docs/6-next.webp" width="100%" alt="6. What's next"></h2>
 
-1. Decision lists for apps, branding and events.
-2. A sign-off page, so the client confirms the final brief in writing.
-3. Hindi and Hinglish messages.
+1. Labels and first visits by real people, to check the numbers above.
+2. Questions about budget, domain and hosting. All five visitors missed at least one of them.
+3. Decision lists for apps, branding and events.
+4. A sign-off page, so the client confirms the final brief in writing.
+5. Hindi and Hinglish messages.
 
 **What it can't do yet.** It only knows which questions to ask about websites. It checks nine decisions, and a job can hang on something else. It is built for messages in English. Backup mode can confirm only an exact page count or a date.
 
@@ -172,4 +180,4 @@ All three share the research.
 - The project began from `create-next-app`.
 - The research data and the written plan come from our Round 1 submission, before the build window. No earlier code or picture is used.
 - Claude (Anthropic) wrote most of the code, tests and 3D scene scripts under our direction, and an independent AI review found bugs that we fixed.
-- Hand labels are made by people only.
+- AI labelled the accuracy test and played the first five visitors, as described above.

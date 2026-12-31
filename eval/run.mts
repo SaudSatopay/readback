@@ -67,11 +67,11 @@ predictions.sort((a, b) => Number(a.no) - Number(b.no))
 
 const joined = match(labels, predictions)
 const { mine, agreed } = joined
-const people = agreement(mine.map(l => [l.a, l.b]))
+const labellers = agreement(mine.map(l => [l.a, l.b]))
 const seconds = predictions.map(p => p.seconds).sort((a, b) => a - b)
 const readback = score(joined.app), rules = score(joined.rules)
 
-console.log({ set, labelledBy, requests: requests.length, people, scored: agreed.length, readback, rules, centsPerRequest: cents, secondsMedian: seconds[seconds.length >> 1], backupRuns: predictions.filter(p => p.mode !== 'ai').length })
+console.log({ set, labelledBy, requests: requests.length, labellers, scored: agreed.length, readback, rules, centsPerRequest: cents, secondsMedian: seconds[seconds.length >> 1], backupRuns: predictions.filter(p => p.mode !== 'ai').length })
 // Mistakes are listed only for the tuning set. Seeing them for the final set would invite tuning on it.
 if (set === 'tune') {
   console.log('Wrongly confirmed:', agreed.filter(l => l.a !== 'S' && predictions.find(p => String(p.no) === String(l.no))!.app[l.decision] === 'confirmed').map(l => `${l.no}/${l.decision} (${l.a})`).join(', ') || 'none')
@@ -84,9 +84,14 @@ if (wrong.length) console.log(`NOT PUBLISHED: ${wrong.join('; ')}`)
 if (!wrong.length || set === 'tune') writeFileSync(out, `${JSON.stringify(predictions, null, 1)}\n`)
 if (set === 'final' && !wrong.length) {
   const old = JSON.parse(readFileSync('eval/results.json', 'utf8'))
+  const by = joined.app, wrongOnes = by.filter(x => x.app === 'confirmed' && x.truth !== 'stated').length
+  const counts = {
+    confirmed: by.filter(x => x.app === 'confirmed').length, wrong: wrongOnes, gaps: by.filter(x => x.truth !== 'stated').length,
+    said: by.filter(x => x.truth === 'stated').length, asked: by.filter(x => x.truth === 'stated' && x.app !== 'confirmed').length,
+  }
   const pair = (k: 'falseConfirmed' | 'gapsMissed' | 'overAsked') => ({ readback: readback[k], rules: rules[k] })
   writeFileSync('eval/results.json', `${JSON.stringify({
-    ...old, date: new Date().toISOString().slice(0, 10), requests: requests.length, points: agreed.length, leftOut: joined.leftOut, labelledBy,
+    ...old, date: new Date().toISOString().slice(0, 10), requests: requests.length, points: agreed.length, leftOut: joined.leftOut, labelledBy, counts,
     falseConfirmed: pair('falseConfirmed'), gapsMissed: pair('gapsMissed'), overAsked: pair('overAsked'), centsPerRequest: cents, centsRequests: requests.length,
   }, null, 2)}\n`)
 }

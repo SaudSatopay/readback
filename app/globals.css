@@ -249,6 +249,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .proof .report :focus-visible { outline-color: var(--ink); }
 .proof h2 { font-size: 2.375rem; margin: 40px 0 14px; }
 .proof section > p { max-width: 44rem; }
+.proof .miss { margin-top: 12px; font-weight: 600; }
 .proof table { border-collapse: collapse; width: 100%; }
 .proof th, .proof td { text-align: left; vertical-align: top; padding: 13px 18px 13px 0; border-bottom: 1px solid #1b1c2033; font-variant-numeric: tabular-nums; }
 .proof thead th { font-weight: 600; color: #55565d; }

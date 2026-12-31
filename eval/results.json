@@ -1,28 +1,38 @@
 {
-  "date": null,
-  "requests": null,
-  "points": null,
-  "leftOut": null,
+  "date": "2026-12-31",
+  "requests": 40,
+  "points": 342,
+  "leftOut": 18,
   "falseConfirmed": {
-    "readback": null,
-    "rules": null
+    "readback": 0.022727272727272728,
+    "rules": 0
   },
   "gapsMissed": {
-    "readback": null,
-    "rules": null
+    "readback": 0.0034965034965034965,
+    "rules": 0
   },
   "overAsked": {
-    "readback": null,
-    "rules": null
+    "readback": 0.23214285714285715,
+    "rules": 0.9821428571428571
   },
-  "centsPerRequest": 1.379,
+  "centsPerRequest": 1.343780000000001,
   "secondsMedian": 5.606744049999998,
   "usersFinished": null,
   "usersTotal": null,
-  "centsRequests": 20,
+  "centsRequests": 40,
   "secondsSlowest": 8.883668899999996,
   "secondsRequests": 20,
-  "labelledBy": null,
-  "aiVisitorsFinished": null,
-  "aiVisitorsTotal": null
+  "labelledBy": [
+    "Claude Sonnet 5.6",
+    "Claude Opus 5.6"
+  ],
+  "aiVisitorsFinished": 5,
+  "aiVisitorsTotal": 5,
+  "counts": {
+    "confirmed": 44,
+    "wrong": 1,
+    "gaps": 286,
+    "said": 56,
+    "asked": 13
+  }
 }

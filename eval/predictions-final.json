@@ -1,0 +1,1162 @@
+[
+ {
+  "no": 2,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 2.6330242,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "assumed",
+   "pages": "assumed",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "assumed",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 3,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.221612299999999,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "assumed",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 4,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 8.4521059,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "assumed",
+   "payments": "unclear",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "unclear",
+   "enquiry_form": "unclear",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 5,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.505672499999999,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "confirmed",
+   "enquiry_form": "open",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 6,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 3.5905789999999995,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "assumed",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 9,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.684410099999999,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 10,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.773795700000001,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "assumed",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "assumed",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 11,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.120624099999999,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "assumed",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "confirmed",
+   "enquiry_form": "open",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 12,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 6.038463600000001,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "unclear",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "open",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 13,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.9597029,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "unclear",
+   "enquiry_form": "unclear",
+   "self_edit": "unclear"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 14,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.7277145,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "unclear",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 17,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.036134600000001,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "unclear",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "unclear"
+  },
+  "rules": {
+   "deadline": "unclear",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 18,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 7.5191335,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "unclear",
+   "pages": "unclear",
+   "payments": "assumed",
+   "text_by": "assumed",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "confirmed",
+   "enquiry_form": "unclear",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 19,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.329869299999999,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "assumed",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 20,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.3984198,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "unclear",
+   "pages": "confirmed",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "unclear",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 22,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 7.659203399999998,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "assumed",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "unclear",
+   "enquiry_form": "unclear",
+   "self_edit": "unclear"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 23,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.089378100000002,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "confirmed",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 24,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 15.629325000000001,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "confirmed",
+   "payments": "confirmed",
+   "text_by": "confirmed",
+   "photos_by": "unclear",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "unclear",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 25,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.6272720000000005,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "confirmed",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "unclear",
+   "enquiry_form": "unclear",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 26,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 10.693341,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "unclear",
+   "text_by": "assumed",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "assumed",
+   "self_edit": "unclear"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 28,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.667089800000001,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "unclear"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 30,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 2.668603799999997,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "assumed",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "confirmed",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 31,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.671255499999999,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "assumed",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 34,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.8771901,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "assumed",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "confirmed",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 35,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.6537641,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "assumed",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 41,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 6.439424400000004,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "unclear",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "unclear",
+   "revisions": "assumed",
+   "finished_when": "unclear",
+   "enquiry_form": "assumed",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 43,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 7.381167399999998,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "confirmed",
+   "pages": "confirmed",
+   "payments": "assumed",
+   "text_by": "confirmed",
+   "photos_by": "open",
+   "revisions": "confirmed",
+   "finished_when": "confirmed",
+   "enquiry_form": "confirmed",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "confirmed",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 44,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 6.7157316999999965,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "assumed",
+   "payments": "unclear",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "confirmed",
+   "enquiry_form": "open",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 45,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.800197999999996,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 46,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.188467400000001,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "assumed",
+   "pages": "assumed",
+   "payments": "assumed",
+   "text_by": "assumed",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "assumed",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 48,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 6.766809000000001,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "unclear",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "unclear",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  },
+  "rules": {
+   "deadline": "unclear",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 49,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.8960452000000005,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "unclear",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 50,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.473838400000008,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "assumed",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "assumed",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 53,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.911499100000008,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "open",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 54,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.9078704,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "assumed",
+   "payments": "confirmed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "assumed",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 55,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 10.602033299999995,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "unclear",
+   "pages": "unclear",
+   "payments": "confirmed",
+   "text_by": "confirmed",
+   "photos_by": "unclear",
+   "revisions": "assumed",
+   "finished_when": "unclear",
+   "enquiry_form": "confirmed",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "unclear",
+   "pages": "unclear",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 56,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 5.090632500000007,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "assumed",
+   "enquiry_form": "open",
+   "self_edit": "confirmed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 57,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.621242199999993,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "assumed",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "unclear",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 59,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 6.623972399999999,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "confirmed",
+   "self_edit": "unclear"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ },
+ {
+  "no": 60,
+  "mode": "ai",
+  "failed": [],
+  "seconds": 4.345367299999998,
+  "cents": 1.343780000000001,
+  "app": {
+   "deadline": "assumed",
+   "pages": "confirmed",
+   "payments": "assumed",
+   "text_by": "open",
+   "photos_by": "assumed",
+   "revisions": "assumed",
+   "finished_when": "open",
+   "enquiry_form": "confirmed",
+   "self_edit": "assumed"
+  },
+  "rules": {
+   "deadline": "open",
+   "pages": "open",
+   "payments": "open",
+   "text_by": "open",
+   "photos_by": "open",
+   "revisions": "open",
+   "finished_when": "open",
+   "enquiry_form": "open",
+   "self_edit": "open"
+  }
+ }
+]

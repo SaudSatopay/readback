@@ -9,6 +9,7 @@ const NONE = 'Not measured yet'
 const percent = (v: Value) => (v === null ? NONE : `${(v * 100).toFixed(1)}%`)
 const r = results as Record<string, unknown> as {
   date: string | null; requests: Value; points: Value; leftOut: Value; labelledBy: string[] | null
+  counts: { confirmed: number; wrong: number; gaps: number; said: number; asked: number } | null
   /** AI agents who had never seen the site and used it alone. They are not people, so they have a row of their own. */
   aiVisitorsFinished: Value; aiVisitorsTotal: Value
   falseConfirmed: Record<'readback' | 'rules', Value>; gapsMissed: Record<'readback' | 'rules', Value>; overAsked: Record<'readback' | 'rules', Value>
@@ -21,14 +22,14 @@ function method() {
   const start = `Tested once on ${r.requests} public website requests that we never tuned on.`
   const scored = `We scored the ${r.points} points where they agreed and left out ${r.leftOut} where they didn’t.`
   if (r.labelledBy[0].startsWith('person')) return `${start} Two people labelled each one by hand. ${scored}`
-  return `${start} The labels were made by AI, not by people: ${r.labelledBy.join(' and ')} each read every request alone, with the instructions we had written for people, and never saw our answers. ${scored} Readback also runs on Claude, so it may share their blind spots.`
+  return `${start} The labels were made by AI, not by people. Every request was read once by ${r.labelledBy.join(' and once by ')}, working alone with the instructions we had written for people, and without our answers. ${scored} Readback also runs on Claude, so it may share their blind spots.`
 }
 
 export default function Proof() {
   const accuracy = [
-    { name: 'Marked Confirmed when the client hadn’t settled it', target: '2% or less', ...r.falseConfirmed },
-    { name: 'Real gaps it missed', target: '10% or less', ...r.gapsMissed },
-    { name: 'Asked about something the client did say', target: 'No target, always shown', ...r.overAsked },
+    { name: 'Marked Confirmed when the client hadn’t settled it', target: '2% or less', of: r.counts && `${r.counts.wrong} of ${r.counts.confirmed}`, ...r.falseConfirmed },
+    { name: 'Real gaps it missed', target: '10% or less', of: r.counts && `${r.counts.wrong} of ${r.counts.gaps}`, ...r.gapsMissed },
+    { name: 'Asked about something the client did say', target: 'No target, always shown', of: r.counts && `${r.counts.asked} of ${r.counts.said}`, ...r.overAsked },
   ]
   const rest = [
     { name: 'Cost of one review', target: 'About 4 US cents', value: r.centsPerRequest === null ? NONE : `${r.centsPerRequest.toFixed(1)} US cents, the average of ${r.centsRequests} public requests` },
@@ -53,10 +54,11 @@ export default function Proof() {
         <p>
           {method()}
         </p>
+        {r.falseConfirmed.readback !== null && r.falseConfirmed.readback > 0.02 && <p className="miss">We just missed our first target. We ran this test once, so the number stays. When Readback is unsure it asks, which is why it also asks about some things the client did say.</p>}
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Accuracy results">
           <table>
             <thead><tr><th scope="col">What we counted</th><th scope="col">Target</th><th scope="col">Readback</th><th scope="col">Simple word rules</th></tr></thead>
-            <tbody>{accuracy.map(a => <tr key={a.name}><th scope="row">{a.name}</th><td data-label="Target">{a.target}</td><td data-label="Readback">{percent(a.readback)}</td><td data-label="Simple word rules">{percent(a.rules)}</td></tr>)}</tbody>
+            <tbody>{accuracy.map(a => <tr key={a.name}><th scope="row">{a.name}</th><td data-label="Target">{a.target}</td><td data-label="Readback">{percent(a.readback)}{a.of && ` (${a.of})`}</td><td data-label="Simple word rules">{percent(a.rules)}</td></tr>)}</tbody>
           </table>
         </div>
       </section>
