@@ -64,9 +64,9 @@ function join(old: Point, heard: Point, round: number): Point {
   const was = past(old, round, 'client')
   if (misfit) return { ...kept, was }
   if (old.kind === 'stated' && now.label === 'confirmed' && detail(old, now) === 'update') {
-    // "Hosting is extra" adds to "₹40,000". It must not push the amount out of the brief.
-    const lost = change !== 'replace' && numbers(words(old)).some(n => !numbers(words(now)).includes(n))
-    return { ...kept, was, changed: round, ...(lost && { text: `${words(old)}; ${words(now)}` }) }
+    // "Hosting is extra" adds to "₹40,000", so both stay in the brief. A sentence that repeats the amount can stand alone.
+    const amounts = numbers(words(old)), whole = change === 'replace' || (amounts.length > 0 && amounts.every(n => numbers(words(now)).includes(n)))
+    return { ...kept, was, changed: round, ...(!whole && { text: `${words(old)}; ${words(now)}` }) }
   }
   if (change === 'replace') return now.label === 'confirmed' ? { ...kept, was, changed: round } : { ...kept, was }
   return {

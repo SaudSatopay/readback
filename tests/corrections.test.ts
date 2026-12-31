@@ -123,6 +123,25 @@ describe('D2: the same number can hide a change', () => {
   })
 })
 
+test('a removed page is noticed even when the AI reader overlooks it', async () => {
+  callClaude.mockResolvedValue({ ...Object.fromEntries(DECISIONS.map(d => [d.id, { answer: null, quote: null, asked: null }])), look: { quote: null }, extra: [], more: [] })
+  const words = 'four pages: Home, About, Services and Contact', settledPoint = settled('pages', words, '4')
+  const hears = (reply: string) => readReply({ reply, sent: 'Hi', extra: [], settled: [{ id: 'pages', words }] })
+  const s0 = newSession('m', review(settledPoint)), s = { ...s0, ...afterReply(s0, await hears('Thanks. Actually, remove Services.')) }
+  expect(row(s, 'pages')).toMatchObject({ state: 'confirmed', updated: true, value: '3 pages: Home, About and Contact' })
+  expect(await hears('Please remove the slider.')).toEqual([])
+  expect(await hears('Thanks, all good.')).toEqual([])
+})
+test('a sentence about payments does not rewrite the rule about orders', async () => {
+  const quote = 'We need online deposits for phone orders'
+  const s = await round(newSession('m', review(open('payments'), detail('stated-0', 'No online orders', 'No online orders'))), `${quote}.`, { payments: { answer: 'yes', quote } }, [], [{ id: 'stated-0', quote }], [{ id: 'stated-0', title: 'No online orders', question: '', words: 'No online orders' }])
+  expect(row(s, 'stated-0')).toMatchObject({ state: 'confirmed', updated: false, value: 'No online orders' })
+})
+test('a detail that is only added to keeps its first words', async () => {
+  const quote = 'You also renew it every year'
+  const s = await round(newSession('m', review(detail('stated-0', 'Hosting', 'You handle hosting'))), `${quote}.`, {}, [], [{ id: 'stated-0', quote }], [{ id: 'stated-0', title: 'Hosting', question: '', words: 'You handle hosting' }])
+  expect(row(s, 'stated-0')).toMatchObject({ updated: true, value: 'You handle hosting; You also renew it every year' })
+})
 test('M1: something new in the answer is added, not dropped', async () => {
   const quote = 'We also need a blog'
   const s = await round(newSession('m', review(settled('pages', '4 pages', '4'))), `${quote}.`, {}, [{ category: 'deliverable', text: 'Blog', quote }])

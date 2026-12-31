@@ -87,7 +87,8 @@ export function view(s: Session): View {
       ...s.tasks.added,
     ],
     questions,
-    reply: s.reply ?? replyText(questions, s.style, s.round, rows.filter(r => r.updated && r.point?.changed === s.round).map(r => r.title.toLowerCase())),
+    reply: s.reply ?? replyText(questions, s.style, s.round, rows.filter(r => r.updated && r.point?.changed === s.round)
+      .map(r => (r.point?.kind === 'decision' || r.title.split(' ').length < 3 ? r.title.toLowerCase() : `line “${r.title}”`))),
     full: open.filter(q => q.id === 'look' || s.pinned.includes(q.id)).length >= MAX_QUESTIONS,
   }
 }

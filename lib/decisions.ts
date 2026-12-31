@@ -56,7 +56,7 @@ export const DECISIONS: Decision[] = [
   {
     id: 'payments', title: 'Payments', category: 'feature', answers: ['yes', 'no'],
     reader: 'Will visitors pay online on the site itself, for example by card, by UPI or as a donation? Ordering is not paying.',
-    check: a => (a === 'yes' ? 'Do these words say that people pay on the site itself, such as by card, by UPI, as a deposit or as a donation? Ordering, a cart, selling online, a payment link sent separately or cash on delivery is not enough.' : 'Do these words say that nobody pays on the site? Ruling out online orders is about ordering, not about paying.'),
+    check: a => (a === 'yes' ? 'Do these words say that people pay on the site itself, such as by card, by UPI, as a deposit or as a donation? Ordering, a cart, selling online, a payment link sent separately or cash on delivery is not enough. Paying for something arranged elsewhere, such as over the phone, leaves open where people pay.' : 'Do these words say that nobody pays on the site? Ruling out online orders is about ordering, not about paying.'),
     about: PAYING,
     show: yesNo,
     ask: {
