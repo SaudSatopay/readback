@@ -28,13 +28,13 @@ function Notices({ session }: { session: Session }) {
     <>
       {mode === 'rules' && (
         <p className="banner">
-          <b>This is backup mode.</b> The AI didn’t answer, so simple rules read the message. They can confirm only an exact page count or a date.{' '}
+          <b>This is backup mode.</b> <span className="more">The AI didn’t answer, so simple rules read the message. They can confirm only an exact page count or a date. </span>
           <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try the AI again</button>
         </p>
       )}
       {notice && <p className="banner" role="alert"><b>The AI still didn’t answer.</b> Your brief is unchanged, so you can keep working on it.</p>}
-      {older && <p className="banner"><b>We left out older quoted messages.</b> If the client’s request is in there, paste that part on its own.</p>}
-      {mode === 'saved' && <p className="banner"><b>Saved result.</b> The AI read this example earlier. Paste your own message to run it live.</p>}
+      {older && <p className="banner"><b>We left out older quoted messages.</b> <span className="more">If the client’s request is in there, paste that part on its own.</span></p>}
+      {mode === 'saved' && <p className="banner"><b>Saved result.</b> <span className="more">The AI read this example earlier. Paste your own message to run it live.</span></p>}
       {failed?.includes('check') && <p className="banner"><b>The quote check failed,</b> so nothing is marked Confirmed. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
       {failed?.includes('extract') && <p className="banner"><b>We couldn’t list the extra details</b> the client gave, so only the nine main decisions are here. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
       {scope === 'other' && <p className="banner"><b>This may not be a website job.</b> We only know which questions to ask about websites.</p>}

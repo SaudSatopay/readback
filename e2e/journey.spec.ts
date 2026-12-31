@@ -186,6 +186,15 @@ test.describe('when something goes wrong', () => {
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 664 }, hasTouch: true, isMobile: true })
+  test('in backup mode the main button is still on the first screen', async ({ page }) => {
+    await page.route('**/api/review', r => r.fulfill({ status: 500, body: 'x' }))
+    await page.goto('/')
+    await page.getByLabel('Client’s message').fill(MESSAGE)
+    await page.getByRole('button', { name: 'Read it back' }).click()
+    await page.getByRole('button', { name: 'Use backup mode' }).click()
+    await expect(page.getByText('This is backup mode')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ask this' })).toBeInViewport({ ratio: 1 })
+  })
   test('one point at a time, then the brief and reply', async ({ page }) => {
     await mock(page)
     await page.goto('/')

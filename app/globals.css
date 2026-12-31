@@ -248,14 +248,15 @@ html:has(dialog[open]) { overflow: hidden; }
   textarea, input { font-size: 1.0625rem; }
   .walking { display: grid; grid-template-rows: auto 1fr; }
   .walking main { display: grid; }
-  .walking .banner { margin: 0; }
+  .walking .banner { margin: 0; padding: 8px 16px; background: #f7f6f1; }
+  .walking .banner .more { display: none; }
   .walking .walk { min-height: calc(100svh - 56px); }
   .walk-film { inset: 0 0 auto; height: 40svh; background-position: 72% 50%; }
   .walk::before { background: linear-gradient(#05070c99 0, #05070c00 14svh, #05070c00 24svh, #07080c 40svh); }
   .walk > .strip { padding-top: 4px; }
   .walk .strip button .tent { width: 32px; height: 32px; }
   .walk .strip button .tick { width: 25px; height: 32px; padding: 7px 3px; }
-  .walk-card { justify-content: flex-end; padding-top: clamp(56px, calc(100svh - 610px), 34svh); padding-bottom: 14px; gap: 10px; }
+  .walk-card { justify-content: flex-end; padding-top: clamp(48px, calc(100svh - 650px), 34svh); padding-bottom: 14px; gap: 10px; }
   .walk-card h2 { font-size: 2.125rem; }
   .walk-card > p { font-size: 1.0625rem; }
   .walk .bubble { max-height: 84px; padding: 9px 13px; }
