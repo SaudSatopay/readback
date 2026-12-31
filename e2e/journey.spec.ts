@@ -273,11 +273,25 @@ test('every card of the walk-through has its own picture, and dawn waits until n
   expect(missing).toEqual([])
 })
 
+test('the film starts by itself, then loops, and never blocks the paste box', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Client’s message').fill('A site for our shop, please')
+  await expect(page.locator('video[src*=drop]')).toHaveClass('on', { timeout: 10_000 })
+  await expect(page.locator('video[src*=loop]')).toHaveClass('on', { timeout: 10_000 })
+  await expect(page.locator('video')).toHaveCount(1)
+  const at = () => page.locator('video').evaluate((v: HTMLVideoElement) => (v.paused ? -1 : v.currentTime))
+  const first = await at()
+  await page.waitForTimeout(400)
+  expect(await at()).not.toBe(first)
+  await expect(page.getByLabel('Client’s message')).toHaveValue('A site for our shop, please')
+})
+
 test('visitors who ask for less motion get the still picture, not the film', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.waitForTimeout(800)
   await expect(page.locator('video')).toHaveCount(0)
+  await expect(page.locator('.start-film img')).toHaveAttribute('src', /start/)
 })
 
 test('the proof page shows a result or says it is not measured', async ({ page }) => {
