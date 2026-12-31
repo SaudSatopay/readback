@@ -30,13 +30,14 @@ export function isRange(decision: DecisionId, quote: string): boolean {
 export const onSubject = (id: DecisionId, quote: string) => rules(id)?.about?.test(quote) ?? true
 
 /**
- * A quote with what leads up to it in its own sentence: "Photos - we have around 200 on the phone".
- * A short heading in front counts too: "Photos? We have plenty." What comes after the quote does not.
+ * A quote with the heading in front of it: "Photos - we have around 200 on the phone", "Photos? We have plenty",
+ * or with the words it points back to: "The photos I already told you, take them from my phone".
  */
 export function leadIn(message: string, at: Span): string {
-  const own = sentenceSpan(message, at), before = message.slice(0, own.start).trimEnd()
-  const heading = before.match(/(?:^|[.!?\n]\s*)([^.!?\n]{1,30}[?:-]?)$/)?.[1] ?? ''
-  return `${/[?:-]$/.test(heading) && heading.split(/\s+/).length <= 3 ? `${heading} ` : ''}${message.slice(own.start, at.end)}`
+  const own = sentenceSpan(message, at), quote = message.slice(at.start, at.end), inside = message.slice(own.start, at.start)
+  const heading = /^\W*(?:[\p{L}'’]+\s*){1,3}[:?–-]\s*$/u.test(inside) ? inside : message.slice(0, own.start).match(/(?:^|[.!?\n])\s*((?:[\p{L}'’]+ ?){1,3}[:?–-])\s*$/u)?.[1] ?? ''
+  const back = /,\s*$/.test(inside) && /\b(?:them|those|these|they|it)\b/i.test(quote) ? inside.split(/[.!?;]/).at(-1)! : ''
+  return `${heading} ${back}${quote}`
 }
 
 const quoted = (readings: Reading[], message: string) =>
@@ -89,7 +90,7 @@ export function labelDecision(readings: Reading[], message: string, verdict: Ver
   const total = TOTAL[readings.length] ?? String(readings.length)
 
   const split = new Set(found.map(f => f.answer)).size > 1
-  if (!found.length || (verdict === 'unrelated' && !(split && rules(decision!)?.about))) {
+  if (!found.length || (verdict === 'unrelated' && !(split && decision !== 'finished_when' && rules(decision!)?.about))) {
     // The readers may skip a phrase such as "5–10 pages" because it gives no single answer. It still shows the client raised it.
     const hint = decision && mentions(decision, message).find(m => !m.other)
     if (hint) return { label: 'unclear', quote: hint.quote, span: hint.span, rule: 'The client mentions this, but gives no single clear answer' }

@@ -34,7 +34,7 @@ const LOGO = /\blogos?\b|\bbrand(?:ing)?\b|\bbrand identity\b/i
 const PHOTOS = /photo|pictur|image|\bpics?\b|visual|galler|footage|video|illustration|graphic|stock|content|material|asset|media|everything/i
 
 /** Words about being done. "I need a new website for my bakery" says nothing about when the job ends. */
-const FINISHING = /\b(?:finish|done|complet|final|hand(?:ed|ing|s)?[ -]?over|deliver|source code|files?|approv|sign[- ]?off|happy|satisf|accept|live|launch|work(?:s|ing)\b|ready|publish|domain|test|functional)/i
+const FINISHING = /\b(?:finish|done|complet|final|hand(?:ed|ing|s)?[ -]?over|deliver|source code|files?|approv|sign[- ]?off|happy|satisf|accept|live|launch|work(?:s|ing)\b|ready|publish|domain|test|functional|over\b|running|once\b|when(?:ever)?\b|after\b|balance)/i
 
 /** Array order is question priority. */
 export const DECISIONS: Decision[] = [

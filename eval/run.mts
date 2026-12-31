@@ -52,7 +52,7 @@ const labels = lines
 const early = problems(match(labels, requests.map(r => ({ no: r.no, mode: 'ai', app: {}, rules: {} }))), requests.map(r => ({ no: r.no, mode: 'ai', app: {}, rules: {} })))
 if (early.length && once) throw new Error(`Not ready for the one final run: ${early.join('; ')}`)
 
-const labelsOf = (points: { id: string; label: Label }[]) => Object.fromEntries(DECISIONS.map(d => [d.id, points.find(p => p.id === d.id)!.label]))
+const labelsOf = (points: { id: string; label: Label }[]) => Object.fromEntries(DECISIONS.map(d => [d.id, points.find(p => p.id === d.id)?.label ?? 'open']))
 const cost = (u: Usage[]) => u.reduce((sum, x) => sum + (x.input * PRICE[x.model][0] + x.output * PRICE[x.model][1]) / 1e4, 0)
 
 // Usage arrives without a request number, so cost is averaged over the whole run.

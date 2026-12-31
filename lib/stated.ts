@@ -21,60 +21,74 @@ function groundedTitle(title: string, quote: string, message: string) {
   return !title.includes('•') && wordsOf(title).every(w => SMALL.has(w) || said.has(w) || said.has(stem(w))) ? title : quote
 }
 
+/** Words in a name that tell nothing by themselves. */
+const PLAIN = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'for', 'with', 'to', 'on', 'in', 'by', 'no', 'not', 'page', 'list', 'count', 'number', 'form', 'field', 'detail', 'feature', 'file', 'web', 'website', 'site', 'new',
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'twelve'])
+const nameWords = (name: string) => wordsOf(name).filter(w => !PLAIN.has(w) && !/^\d+$/.test(w))
+/** True when one name says nothing that the other doesn't: "Budget" and "Budget limit". */
+const sameName = (a: Found, b: Found) => { const x = nameWords(a.name), y = nameWords(b.name); return x.every(w => y.includes(w)) || y.every(w => x.includes(w)) }
+
+/** What each decision already covers. A detail that shares its words with a decision is news only when its name says something else. */
+const SUBJECT: Record<string, RegExp> = {
+  deadline: /^(?:deadline|launch\w*|live|go|date|day|timeline|delivery|due|before|by)$/, pages: /^(?:landing|section|home|about|contact|menu|service|gallery)$/, payments: /^(?:pay\w*|online|upi|card|razorpay|stripe|paypal|cod|cash|checkout)$/,
+  text_by: /^(?:text|content|copy|writing|written|copywriting)$/, photos_by: /^(?:photo\w*|image|picture|visual|media|content)$/, logo: /^(?:logo|brand\w*)$/, revisions: /^(?:revision|change|round)$/,
+  finished_when: /^(?:finish\w*|done|complet\w*|approv\w*|accept\w*|live|launch|handover|final|sign|off)$/, enquiry_form: /^(?:contact|enquiry|inquiry|quote|name|phone|email|date|time|preferred|message|asks?)$/, self_edit: /^(?:self|edit\w*|update\w*|admin|panel|dashboard|cms|easy|manage\w*|change|date|content|text)$/,
+}
+/** True when the decisions that quote the same words cover everything the name says. */
+export function covered(f: Found, decisions: Point[]): boolean {
+  const near = decisions.filter(p => p.span && overlaps(p.span, f.span))
+  if (!near.length) return false
+  return (f.category === 'date' && near.some(p => p.id === 'deadline')) || nameWords(f.name).every(w => near.some(p => SUBJECT[p.id]?.test(w)))
+}
+/** A question about money or time. The line for the client's question covers a budget found in the same words. */
+export const aboutPrice = (f: Found) => nameWords(f.name).every(w => /^(?:budget|price|cost|quote|rate|under|limit|max\w*|tight|deadline|start|time|timeline|\d*k)$/.test(w))
+
+/** "and stock availability", "- Selling guide" */
+const LEAD = /^(?:[-•*]\s+|(?:and|also|plus|aur)\s+)+(?=\S)/i
+
 export function locate(items: Stated['items'], message: string, prefix = 'stated'): Found[] {
   const all = items.flatMap((item, i): Found[] => {
     const at = locateQuote(message, item.quote)
     const end = at && trimEnd(message, at)
     if (!end) return []
-    // "and stock availability", "- Selling guide"
-    const lead = message.slice(end.start, end.end).match(/^(?:[-•*]\s+|(?:and|also|plus)\s+)+(?=\S)/i)?.[0].length ?? 0, span = { start: end.start + lead, end: end.end }
+    const lead = message.slice(end.start, end.end).match(LEAD)?.[0].length ?? 0, span = { start: end.start + lead, end: end.end }
     const quote = message.slice(span.start, span.end)
     return [{ id: `${prefix}-${i}`, category: item.category, title: groundedTitle(item.text, quote, message), name: item.text, quote, span }]
   })
   const out: Found[] = []
   for (const f of all) {
-    // One lies inside the other. Either the longer one is really two requests, or the shorter one says nothing new.
-    const inside = out.findIndex(o => !same(o.span, f.span) && ((o.span.start <= f.span.start && o.span.end >= f.span.end) || (f.span.start <= o.span.start && f.span.end >= o.span.end)))
-    if (inside >= 0) {
-      const o = out[inside], [long, short] = o.quote.length > f.quote.length ? [o, f] : [f, o], part = piece(long, message, false)
-      if (part && !overlaps(part.span, short.span)) { out[inside] = o === long ? part : o; out.push(f === long ? part : f) } else out[inside] = long
-      continue
-    }
-    const twin = out.findIndex(o => same(o.span, f.span) || (overlaps(o.span, f.span) && ownTitleWords(f.name).length > 0 && ownTitleWords(f.name).join() === ownTitleWords(o.name).join()))
-    if (twin < 0) { out.push(f); continue }
-    // The AI may give the whole sentence for each of two requests. Each one keeps only its own piece.
-    const mine = piece(f, message), theirs = piece(out[twin], message)
-    if (!mine || (theirs && same(theirs.span, mine.span)) || out.some((o, i) => i !== twin && same(o.span, mine.span))) continue
-    if (theirs) out[twin] = theirs
-    if (!same(out[twin].span, mine.span)) out.push(mine)
+    const twin = out.findIndex(o => overlaps(o.span, f.span) && sameName(o, f))
+    // The same thing found twice. The longer quote says more.
+    if (twin >= 0) { if (f.quote.length > out[twin].quote.length) out[twin] = { ...f, id: out[twin].id, name: out[twin].name, title: out[twin].title }; continue }
+    out.push(f)
   }
-  return out.slice(0, 12)
+  // The AI may give the whole sentence for each of two requests. Each keeps its own piece, if that is safe to cut.
+  const cut = out.map(f => (out.some(o => o !== f && same(o.span, f.span)) ? narrow(f, message) ?? f : f))
+  return cut.filter((f, i) => !cut.slice(0, i).some(o => o.title === f.title && o.quote === f.quote)).slice(0, 12)
 }
-
-/** Words that name a point the ten decisions already cover. A detail made only of these is not news. */
-const COVERED = /^(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|deadline|launch\w*|live|date|dates|timeline|pay\w*|upi|text|content|copy|photo\w*|image\w*|picture\w*|logo\w*|brand\w*|revision\w*|change\w*|round\w*|finish\w*|done|complet\w*|approv\w*|contact|enquiry|edit\w*|update\w*|admin|panel|self|easy|landing|no|not|web|website\w*|site\w*|client|visitor)$/
-/** The words that make a detail different from everything else in the brief. */
-export const ownTitleWords = (title: string) => wordsOf(title).filter(w => !SMALL.has(w) && !COVERED.test(w) && !/^\d+$/.test(w))
 
 /** "booking" and "book" are the same word here. */
 const alike = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && a.slice(0, 4) === b.slice(0, 4))
+const DENIES = /\b(?:no|not|never|without|nothing|except|cannot|nahi|(?:do|does|did|is|are|was|were|wo|ca|could|should|would|must|need|has|have)n['’]?t)\b/i
 
-/** The part of a longer quote that names this detail, such as "a WhatsApp button" in "online booking and a WhatsApp button". Null when no part does. */
-export function piece(f: Found, message: string, byName = true): Found | null {
-  const own = ownTitleWords(f.name), cut = /\s*[,;]\s*|\s+(?:and|with|plus|also|aur|&)\s+/gi
-  if (!own.length) return null
-  const cuts = [...f.quote.matchAll(cut)], from = [0, ...cuts.map(c => c.index + c[0].length)], to = [...cuts.map(c => c.index), f.quote.length]
+/**
+ * The part of a longer quote that names this detail, such as "a WhatsApp button" in "online booking and a WhatsApp button".
+ * Null when cutting could change the meaning, so the whole quote stays: a repeated line is a smaller mistake than a lost request.
+ */
+export function narrow(f: Found, message: string, byName = true): Found | null {
+  const own = nameWords(f.name)
+  // "We don't want popups, ads and videos": without the "don't", each piece would say the opposite.
+  if (!own.length || DENIES.test(f.quote)) return null
+  const cuts = [...f.quote.matchAll(/[,;]\s+|\s+(?:and|with|plus|also|aur|&)\s+/gi)], from = [0, ...cuts.map(c => c.index + c[0].length)], to = [...cuts.map(c => c.index), f.quote.length]
   const hits = (text: string) => { const words = wordsOf(text); return own.filter(o => words.some(w => alike(o, w))).length }
-  const parts = from.map((start, i) => ({ start, end: to[i], hits: hits(f.quote.slice(start, to[i])) })).filter(p => p.hits).sort((a, b) => b.hits - a.hits)
-  let part = parts.length && parts[0].hits > (parts[1]?.hits ?? 0) ? parts[0] : null
+  const parts = from.map((start, i) => ({ start, end: to[i], hits: hits(f.quote.slice(start, to[i])) })).sort((a, b) => b.hits - a.hits)
+  let part = parts.length > 1 && parts[0].hits > parts[1].hits ? parts[0] : null
   // Nothing divides the sentence, as in "a WordPress website live by 15 March". Then the name itself is the piece.
-  if (!part || (part.start === 0 && part.end === f.quote.length)) {
-    const at = f.quote.toLowerCase().indexOf(f.name.toLowerCase())
-    if (at < 0 || !byName) return null
-    part = { start: at, end: at + f.name.length, hits: 1 }
-  }
-  const span = trimEnd(message, { start: f.span.start + part.start, end: f.span.start + part.end })
-  const quote = message.slice(span.start, span.end)
+  const named = f.quote.toLowerCase().indexOf(f.name.toLowerCase())
+  if (!part && byName && named >= 0) part = { start: named, end: named + f.name.length, hits: 1 }
+  if (!part) return null
+  const lead = f.quote.slice(part.start, part.end).match(LEAD)?.[0].length ?? 0
+  const span = trimEnd(message, { start: f.span.start + part.start + lead, end: f.span.start + part.end }), quote = message.slice(span.start, span.end)
   return { ...f, title: groundedTitle(f.name, quote, message), quote, span }
 }
 
@@ -88,12 +102,12 @@ export function same(a: Span, b: Span) {
   return shared >= 0.6 * Math.max(a.end - a.start, b.end - b.start)
 }
 
-/** "We need a website for our gym" is the job itself, not a detail of it. "A WordPress website" does say something. */
+/** "We need a website for our gym" is the job itself, not a detail of it. "A WordPress website" and "a website for ₹40,000" do say something. */
 export function onlyTheJob(quote: string): boolean {
-  const words = wordsOf(quote.replace(/\bfor (?:my|our|a|an|the)\b.*$/i, ''))
-  return words.some(w => /^(?:web|website|site|webpage|page)$/.test(w)) && words.every(w => JOB.has(w) || /^\d+$/.test(w))
+  const words = quote.replace(/\bfor (?:my|our|a|an|the) [\p{L}'’-]+(?: [\p{L}'’-]+)?\W*$/iu, '').replace(/\b\d+[\s-]*pages?\b/gi, 'page').toLowerCase().match(/[\p{L}\p{N}₹$€£]+/gu) ?? []
+  return words.some(w => /^(?:web|website|site|webpage|page)s?$/.test(w)) && words.every(w => JOB.has(w))
 }
-const JOB = new Set(['i', 'we', 'my', 'our', 'us', 'me', 'a', 'an', 'the', 'need', 'want', 'would', 'like', 'looking', 'for', 'to', 'get', 'have', 'with', 'of', 'build', 'make', 'create', 'design', 'new', 'is', 'are', 'please', 'web', 'website', 'site', 'webpage', 'page', 'landing', 'online',
+const JOB = new Set(['i', 'we', 'my', 'our', 'us', 'me', 'a', 'an', 'the', 'need', 'want', 'would', 'like', 'looking', 'for', 'to', 'get', 'have', 'with', 'of', 'build', 'make', 'create', 'design', 'new', 'is', 'are', 'please', 'web', 'website', 'site', 'webpage', 'page', 'pages', 'landing', 'online',
   'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'])
 
 /** "I want a new portfolio website" is the whole job, so asking about it helps nobody. */
@@ -117,6 +131,3 @@ const unsettled = (f: Found, title: string, question: string | null, rule: strin
 export const wishPoint = (f: Found): Point => unsettled(f, f.title, wrote(f.quote, 'Should this be included?'), 'The client only wishes for this, or asks if it’s possible')
 /** "Can you do it under 15k?" Only the user can answer that. */
 export const theirQuestion = (f: Found): Point => ({ ...unsettled({ ...f, category: null }, f.quote.length <= 60 ? f.quote : f.title, null, 'The client asks you this, so only you can settle it'), asks: true })
-
-/** "Earthy, premium look". The question about the look covers it, so it needs no line of its own. */
-export const aboutLook = (f: Found) => /\b(?:look|feel|style|design|vibe|theme|aesthetic)s?\b/i.test(`${f.name} ${f.quote}`)

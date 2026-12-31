@@ -45,6 +45,7 @@ export function listMisfit(text: string): { said: PageCount; names: string[] } |
 /** The pages to build, one name each. Empty when the words name no pages, as in "a simple, clean landing page". */
 export function pagesToBuild(text: string): string[] {
   const names = pageNames(text)
-  if (!/pages?\b[^:(\n]{0,30}[:(–—]/i.test(text) && names.filter(n => USUAL.test(n)).length * 2 < names.length) return []
-  return names.map(n => n.replace(/\s+pages?$/i, '')).map(n => n[0].toUpperCase() + n.slice(1))
+  if (!/pages?\b[^:(\n]{0,30}[:–—]/i.test(text) && names.filter(n => USUAL.test(n)).length * 2 < names.length) return []
+  // "…, all in Hindi" is a remark, not a page.
+  return names.filter(n => !/^(?:all|in|with|nothing|only|plus|every|each|no|both|etc)\b/i.test(n)).map(n => n.replace(/\s+pages?$/i, '')).map(n => n[0].toUpperCase() + n.slice(1))
 }

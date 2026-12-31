@@ -100,7 +100,9 @@ export function view(s: Session): View {
 /** What changes when the client answers. Their words replace what the user had typed, but only for the points they answered now. */
 export function afterReply(s: Session, found: Point[]): Partial<Session> {
   const round = s.round + 1
-  const review = mergeReply(s.review, found, round)
+  const merged = mergeReply(s.review, found, round)
+  // The user's answers to the client's questions went out with the last reply, so the next one doesn't repeat them.
+  const review = { ...merged, points: merged.points.map(p => { if (!p.asks || !s.edits[p.id]?.trim()) return p; const { asks: _a, ...rest } = p; void _a; return rest }) }
   if (!found.length) return { review }
   const before = new Map(s.review.points.map(p => [p.id, p]))
   const answered = new Set(review.points.filter(p => { const old = before.get(p.id); return !old || p.label !== old.label || p.quote !== old.quote || p.text !== old.text }).map(p => p.id))

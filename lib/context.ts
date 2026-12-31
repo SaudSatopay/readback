@@ -23,7 +23,7 @@ const NEGATION = /\b(?:no|not|never|without|cannot|don['’]?t|doesn['’]?t|isn
 /** The client gives a date, then takes the pressure off. */
 export const RELAXED = /\bno (?:rush|hurry)\b|\bflexible\b|\blater is (?:ok|okay|fine)\b|\bnext (?:week|month) is (?:ok|okay|fine)\b/i
 /** A date for something other than the finished site. */
-const OTHER_DATE = /\b(?:quotes?|quotation|proposal|estimate|call|meet(?:ing)?|reply|respond|send|sending|share|photos?|invoice|payment|interview)\b/i
+export const OTHER_DATE = /\b(?:quotes?|quotation|proposal|estimate|call|meet(?:ing)?|reply|respond|send|sending|share|photos?|invoice|payment|interview)\b/i
 /** A page count for some other site. */
 const OTHER_PAGES = /\b(?:current|existing|old|previous|competitors?|their|other)\b|\b(?:site|website|it|they)\s+(?:already\s+)?ha(?:s|ve|d)\b/i
 const ABOUT_JOB = /\b(?:site|website|web|pages?|shop|store|project|job|work|it|this|everything|done|ready|live|launch\w*|finish\w*|complet\w*|deliver\w*|need\w*|want\w*|deadline|required)\b/i

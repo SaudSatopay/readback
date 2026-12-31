@@ -57,7 +57,9 @@ export function pickSix(all: Question[], pinned: string[] = []): Question[] {
   const first = questions.filter(q => q.id === 'look' || pinned.some(id => covers(q, id)))
   const room = Math.max(0, MAX_QUESTIONS - first.length)
   const rest = questions.filter(q => !first.includes(q))
-  const chosen = new Set([...first.slice(0, MAX_QUESTIONS), ...[...rest.filter(q => q.raised), ...rest.filter(q => !q.raised)].slice(0, room)])
+  // No quote without a date and a size. Then what the client raised, then what they never mentioned.
+  const rank = (q: Question) => (q.id === 'deadline' || q.id === 'pages' ? 0 : q.raised ? 1 : 2)
+  const chosen = new Set([...first.slice(0, MAX_QUESTIONS), ...[0, 1, 2].flatMap(n => rest.filter(q => rank(q) === n)).slice(0, room)])
   return questions.filter(q => chosen.has(q))
 }
 
@@ -70,7 +72,7 @@ function toDo(p: Point): Task[] {
   if (p.kind === 'decision' && WORK[p.id]) return commonAnswer(p) === WORK[p.id][0] ? [task(WORK[p.id][1])] : []
   const pages = p.id === 'pages' ? pagesToBuild(p.text ?? p.quote ?? '') : []
   if (pages.length) return pages.map(name => task(`${name} page`, `pages:${name.toLowerCase()}`))
-  const mine = p.category === 'responsibility' && /^\W*(?:you|aap|please|kindly)\b/i.test(p.quote ?? '')
+  const mine = p.category === 'responsibility' && /^\W*(?:(?:you|aap)\b|(?:please|kindly) (?!note|see|find|be|let|call|send|check|remember))/i.test(p.quote ?? '')
   if (!mine && p.category !== 'deliverable' && p.category !== 'feature') return []
   // "WhatsApp button: a WhatsApp button" says it twice.
   const words = p.text ?? p.quote ?? '', same = words.toLowerCase().replace(/^(?:an?|the)\s+/, '')
