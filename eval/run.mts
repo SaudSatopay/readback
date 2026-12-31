@@ -62,12 +62,15 @@ const used: Usage[] = []
 countUsage(u => used.push(u))
 
 const predictions: Prediction[] = []
+/** The whole briefs, with the clients' words. They go to the private folder, so mistakes can be studied without a second run. */
+const briefs: Record<string, unknown> = {}
 const queue = [...requests]
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   for (let r = queue.shift(); r; r = queue.shift()) {
     const message = `${r.title}\n\n${r.text}`.slice(0, 6000)
     const from = performance.now()
     const review = await runReview(message, () => {})
+    briefs[r.no] = review
     const asked = stated[r.no] && bothFound(...stated[r.no]), lines = review.points.filter(p => p.kind !== 'vague' && p.quote).map(p => `${p.title} ${p.quote}`)
     predictions.push({
       no: r.no, mode: review.mode, failed: review.failed ?? [], seconds: (performance.now() - from) / 1000, cents: 0,
@@ -77,6 +80,7 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     console.log(`${predictions.length}/${requests.length} request ${r.no}: ${review.mode}, ${predictions.at(-1)!.seconds.toFixed(1)} s`)
   }
 }))
+writeFileSync(join(folder, `reviews-PRIVATE-${set}.json`), JSON.stringify(briefs, null, 1))
 const cents = cost(used) / requests.length
 predictions.forEach(p => { p.cents = cents })
 predictions.sort((a, b) => Number(a.no) - Number(b.no))
