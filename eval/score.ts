@@ -22,3 +22,33 @@ export function agreement(pairs: [string, string][]) {
   const both = pairs.filter(([a, b]) => a && b)
   return { pairs: both.length, same: both.filter(([a, b]) => a === b).length }
 }
+
+export interface HandLabel { no: string | number; decision: string; a: string; b: string }
+export interface Run { no: string | number; mode: string; app: Record<string, Label>; rules: Record<string, Label> }
+
+const TRUTH: Record<string, Scored['truth']> = { S: 'stated', U: 'unclear', N: 'not_stated' }
+
+/** Puts each hand label beside what the app said, keeping only points where both people agree. */
+export function join(labels: HandLabel[], runs: Run[]) {
+  const byNumber = new Map(runs.map(r => [String(r.no), r]))
+  const mine = labels.filter(l => byNumber.has(String(l.no)))
+  const agreed = mine.filter(l => l.a in TRUTH && l.a === l.b)
+  const rows = (which: 'app' | 'rules'): Scored[] =>
+    agreed.map(l => ({ truth: TRUTH[l.a], app: byNumber.get(String(l.no))![which][l.decision] }))
+  return {
+    mine, agreed, app: rows('app'), rules: rows('rules'),
+    leftOut: mine.length - agreed.length, blank: mine.filter(l => !l.a || !l.b).length,
+  }
+}
+
+/** Reasons not to publish a run. An empty run would otherwise look like a perfect score. */
+export function problems(joined: ReturnType<typeof join>, runs: Run[]): string[] {
+  const out: string[] = []
+  if (joined.blank) out.push(`${joined.blank} labels are still empty`)
+  const unmatched = runs.filter(r => !joined.mine.some(l => String(l.no) === String(r.no)))
+  if (unmatched.length) out.push(`no labels match request ${unmatched.map(r => r.no).join(', ')}`)
+  if (!joined.agreed.length) out.push('there is nothing to score')
+  const backup = runs.filter(r => r.mode !== 'ai').length
+  if (backup) out.push(`${backup} requests ran in backup mode, so this doesn't measure the AI`)
+  return out
+}
