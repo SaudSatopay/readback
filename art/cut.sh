@@ -3,8 +3,8 @@
 # Frames 1 to 48: the markers drop. Frames 49 to 192: the loop.
 set -e
 W=$1
-LOOK="[0]split[a][b];[b]colorlevels=rimin=.42:gimin=.42:bimin=.42,gblur=sigma=26[g];[a][g]blend=all_mode=screen:all_opacity=.20,vignette=angle=PI/5:x0=w*.55,noise=alls=3:allf=t,format=yuv420p"
-cut() { ffmpeg -v error -y -framerate 24 -start_number "$1" -i "$W/hero/%04d.jpg" -frames:v "$2" -filter_complex "$LOOK" -c:v libx264 -preset slower -crf "$3" -tune film -pix_fmt yuv420p -movflags +faststart -an "public/film/$4.mp4"; }
+LOOK="[0]format=gbrp,split[a][b];[b]colorlevels=rimin=.42:gimin=.42:bimin=.42,gblur=sigma=26[g];[a][g]blend=all_mode=screen:all_opacity=.20,format=yuv444p,noise=alls=3:allf=t,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
+cut() { ffmpeg -v error -y -framerate 24 -start_number "$1" -i "$W/hero/%04d.jpg" -frames:v "$2" -filter_complex "$LOOK" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slower -crf "$3" -tune film -pix_fmt yuv420p -movflags +faststart -an "public/film/$4.mp4"; }
 cut 1 48 25 drop &
 cut 49 144 25 loop &
 wait
