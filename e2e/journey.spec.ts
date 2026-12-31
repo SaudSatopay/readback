@@ -1,0 +1,234 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { bakeryReview, MESSAGE } from './bakery'
+import { expect, test } from './browser'
+
+const lines = (...x: unknown[]) => x.map(l => JSON.stringify(l)).join('\n') + '\n'
+async function mock(page: Page, review: unknown = bakeryReview(), wait = 0) {
+  const calls: string[] = []
+  await page.route('**/api/review', async route => {
+    calls.push(route.request().postData()!)
+    if (wait) await new Promise(r => setTimeout(r, wait))
+    await route.fulfill({ contentType: 'application/x-ndjson', body: lines({ type: 'step', step: 'reading', done: 5, total: 5 }, { type: 'review', review }) }).catch(() => {})
+  })
+  return calls
+}
+async function open(page: Page, message = MESSAGE) {
+  await page.goto('/')
+  await page.getByLabel('Client’s message').fill(message)
+  await page.getByRole('button', { name: 'Read it back' }).click()
+  await expect(page.getByRole('heading', { name: 'The brief' })).toBeVisible()
+}
+const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText())
+
+test.describe('on a computer', () => {
+  test.beforeEach(({ context }) => context.grantPermissions(['clipboard-read', 'clipboard-write']))
+
+  test('paste, review, open a marker, edit, tick, copy the brief and the reply', async ({ page }) => {
+    await mock(page)
+    await open(page)
+    await expect(page.getByText('4 of 11 points settled')).toBeVisible()
+    await expect(page.getByLabel('Client’s message')).toContainText('Crumb & Co')
+
+    await page.getByRole('button', { name: /Rounds of changes/ }).first().click()
+    await expect(page.getByText('All five readers guessed 2 rounds. The client never said it.')).toBeVisible()
+    await expect(page.getByText('20 of 20 real requests left this out too.')).toBeVisible()
+
+    await page.getByRole('textbox', { name: 'Rounds of changes' }).fill('Two rounds, agreed by phone')
+    await expect(page.getByText('5 of 11 points settled')).toBeVisible()
+    await page.getByRole('checkbox', { name: /Contact form/ }).check()
+
+    await page.getByRole('button', { name: 'Copy brief' }).click()
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
+    const brief = await clipboard(page)
+    expect(brief).toContain('Rounds of changes: Two rounds, agreed by phone (added by us)')
+    expect(brief).toContain('Pages: To be confirmed')
+    expect(brief).toContain('[x] Contact form: “a contact form”')
+
+    const reply = page.getByRole('textbox', { name: 'Your reply' })
+    await expect(reply).toHaveValue(/You wrote “5–10 page website”\. How many pages exactly/)
+    await expect(reply).not.toHaveValue(/rounds of changes/)
+    await reply.fill('Hi Meera, one question: how many pages?')
+    await page.getByRole('button', { name: 'Copy reply' }).click()
+    await expect.poll(() => clipboard(page)).toBe('Hi Meera, one question: how many pages?')
+  })
+
+  test('two fast clicks send one request, and edits survive a refresh', async ({ page }) => {
+    const calls = await mock(page, bakeryReview(), 400)
+    await page.goto('/')
+    await page.getByLabel('Client’s message').fill(MESSAGE)
+    await page.getByRole('button', { name: 'Read it back' }).dblclick()
+    await expect(page.getByRole('heading', { name: 'The brief' })).toBeVisible()
+    expect(calls).toHaveLength(1)
+    await page.getByRole('textbox', { name: 'Payments' }).fill('No payments')
+    await page.reload()
+    await expect(page.getByRole('textbox', { name: 'Payments' })).toHaveValue('No payments')
+    expect(calls).toHaveLength(1)
+  })
+
+  test('contact details never leave the browser, and still show on screen', async ({ page }) => {
+    const calls = await mock(page, { mode: 'ai', scope: 'website', readers: 5, points: [] })
+    await open(page, 'We need a site for our shop. Call Asha on 98765 43210.')
+    expect(calls[0]).not.toContain('98765')
+    await expect(page.getByLabel('Client’s message')).toContainText('98765 43210')
+  })
+
+  test('changing the reply style never throws away the user’s own words without asking', async ({ page }) => {
+    await mock(page)
+    await open(page)
+    const reply = page.getByRole('textbox', { name: 'Your reply' })
+    await page.getByRole('radio', { name: 'Formal' }).check({ force: true })
+    await expect(reply).toHaveValue(/^Hello,/)
+    await reply.fill('My words')
+    await page.getByRole('radio', { name: 'Short' }).click({ force: true })
+    await expect(reply).toHaveValue('My words')
+    await page.getByRole('button', { name: 'Replace my text' }).click()
+    await expect(reply).toHaveValue(/^Hi, a few questions/)
+  })
+
+  test('the client’s answer clears markers, and a failure changes nothing', async ({ page }) => {
+    await mock(page)
+    await open(page)
+    await page.route('**/api/reply', r => r.fulfill({ status: 502, json: { error: 'ai_failed' } }))
+    await page.getByRole('button', { name: 'Paste the answer' }).click()
+    await page.getByLabel('Client’s answer').fill('6 pages please')
+    await page.getByRole('button', { name: 'Clear the markers' }).click()
+    await expect(page.getByText('We couldn’t read that answer')).toBeVisible()
+    await expect(page.getByText('4 of 11 points settled')).toBeVisible()
+    await page.unroute('**/api/reply')
+    await page.route('**/api/reply', r => r.fulfill({ json: { points: [{
+      id: 'pages', kind: 'decision', title: 'Pages', label: 'confirmed', category: 'deliverable', quote: '6 pages', span: null, answers: [], question: null, from: 'reply', value: '6',
+      trace: { quoted: 1, total: 1, verdict: 'settles', rule: 'The client’s reply answers this, and the check agreed' } }] } }))
+    await page.getByRole('button', { name: 'Clear the markers' }).click()
+    await expect(page.getByText('5 of 11 points settled')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Pages', exact: true })).toHaveValue('6 pages')
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/^Hi, thanks for the answers/)
+  })
+
+  test('guess first: the user’s guesses are scored against the client’s words', async ({ page }) => {
+    await mock(page, bakeryReview(), 1500)
+    await page.goto('/')
+    await page.getByLabel('Client’s message').fill(MESSAGE)
+    await page.getByRole('button', { name: 'Read it back' }).click()
+    await page.getByRole('button', { name: '5 pages' }).click()
+    await page.getByRole('button', { name: 'Open the brief' }).click()
+    await expect(page.getByText('You guessed 1 point. The client had settled 0 of them.')).toBeVisible()
+  })
+
+  test('when copying is blocked, the text is selected for copying by hand', async ({ page }) => {
+    await mock(page)
+    await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
+    await open(page)
+    await page.getByRole('button', { name: 'Copy brief' }).click()
+    await expect(page.getByText('Your browser blocked copying')).toBeVisible()
+    expect(await page.evaluate(() => { const t = document.activeElement as HTMLTextAreaElement; return t.value.slice(t.selectionStart, t.selectionEnd) })).toContain('PROJECT BRIEF')
+  })
+})
+
+test.describe('when something goes wrong', () => {
+  const send = async (page: Page, message: string) => {
+    await page.goto('/')
+    await page.getByLabel('Client’s message').fill(message)
+    await page.getByRole('button', { name: 'Read it back' }).click()
+  }
+  test('too short and too long say what to do, and keep the text', async ({ page }) => {
+    await send(page, 'a website')
+    await expect(page.locator('.notice')).toContainText('at least 20 characters')
+    await expect(page.getByLabel('Client’s message')).toHaveValue('a website')
+    await send(page, 'a '.repeat(3100))
+    await expect(page.locator('.notice')).toContainText('6,000')
+  })
+  for (const [name, status, text] of [['rate limited', 429, 'ten minutes'], ['server down', 500, 'didn’t answer']] as const)
+    test(`${name}: explains, and offers backup mode`, async ({ page }) => {
+      await page.route('**/api/review', r => r.fulfill({ status, body: 'x' }))
+      await send(page, MESSAGE)
+      await expect(page.locator('.notice')).toContainText(text)
+      await page.getByRole('button', { name: 'Use backup mode' }).click()
+      await expect(page.getByRole('heading', { name: 'The brief' })).toBeVisible()
+      await expect(page.getByText('This is backup mode')).toBeVisible()
+      await expect(page.getByRole('textbox', { name: 'Pages', exact: true })).toHaveValue('')
+    })
+  test('offline: explains, and backup mode works with no connection', async ({ page }) => {
+    await page.route('**/api/review', r => r.abort())
+    await send(page, MESSAGE)
+    await expect(page.locator('.notice')).toContainText('connection')
+    await page.getByRole('button', { name: 'Use backup mode' }).click()
+    await expect(page.getByText('This is backup mode')).toBeVisible()
+  })
+  test('a recipe is not a request', async ({ page }) => {
+    await mock(page, { mode: 'ai', scope: 'not_a_request', readers: 5, points: [] })
+    await send(page, 'Mix two cups of flour with water and salt.')
+    await expect(page.locator('.notice')).toContainText('doesn’t ask for any work')
+  })
+  test('the real server without a key answers in backup mode', async ({ page }) => {
+    await send(page, 'Build a modern website quickly')
+    await expect(page.getByText('This is backup mode')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/“quickly”[\s\S]*“modern”/)
+  })
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+  test('one point at a time, then the brief and reply', async ({ page }) => {
+    await mock(page)
+    await page.goto('/')
+    await page.getByLabel('Client’s message').fill(MESSAGE)
+    await page.getByRole('button', { name: 'Read it back' }).click()
+    await expect(page.getByRole('heading', { name: '“5–10 page website” doesn’t settle it' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ask this' })).toBeInViewport({ ratio: 1 })
+    await page.getByRole('button', { name: 'I already know this' }).click()
+    await page.getByLabel('Your answer').fill('6 pages')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Ask this' }).click()
+    await page.getByRole('button', { name: 'Brief and reply' }).click()
+    await expect(page.getByRole('textbox', { name: 'Pages', exact: true })).toHaveValue('6 pages')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  })
+})
+
+for (const [name, width] of [['computer', 1440], ['tablet', 820], ['phone', 375]] as const)
+  test(`no serious accessibility problems and no sideways scrolling: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mock(page)
+    const check = async () => {
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' | ')}`)).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    }
+    await page.goto('/')
+    await check()
+    await page.getByLabel('Client’s message').fill(MESSAGE)
+    await page.getByRole('button', { name: 'Read it back' }).click()
+    await expect(page.getByText('of 11 points settled')).toBeVisible()
+    await page.waitForTimeout(600)
+    await check()
+    if (name === 'phone') {
+      await page.getByRole('button', { name: 'Brief and reply' }).click()
+      await check()
+    }
+  })
+
+test('the whole journey works by keyboard', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await mock(page)
+  await page.goto('/')
+  await page.getByLabel('Client’s message').focus()
+  await page.keyboard.insertText(MESSAGE)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'The brief' })).toBeVisible()
+  const copy = page.getByRole('button', { name: 'Copy reply' })
+  for (let i = 0; i < 120 && !(await copy.evaluate(e => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+  await expect(copy).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => clipboard(page)).toContain('Before we quote')
+})
+
+test('the proof page shows a result or says it is not measured', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'How accurate is it?' }).click()
+  await expect(page.getByRole('heading', { name: 'How accurate is it?' })).toBeVisible()
+  const cells = await page.locator('td').allTextContents()
+  expect(cells.every(c => c.trim())).toBe(true)
+  expect(cells.join()).not.toMatch(/null|NaN|undefined/)
+})

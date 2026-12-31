@@ -1,0 +1,145 @@
+'use client'
+import Link from 'next/link'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { newMessage, startReview } from '@/lib/app'
+import { briefToText } from '@/lib/export'
+import { decision } from '@/lib/decisions'
+import { scoreGuess } from '@/lib/guess'
+import { view as work, type Session, type View } from '@/lib/session'
+import { Checklist } from './Checklist'
+import { CopyButton } from './Copy'
+import { Message } from './Message'
+import { Reply, ReplyRound } from './Reply'
+import { Rows } from './Rows'
+import { Strip } from './Strip'
+import { TwoSites } from './TwoSites'
+import { Walk } from './Walk'
+
+const PHONE = '(max-width: 767px)'
+const usePhone = () => useSyncExternalStore(
+  l => { const m = matchMedia(PHONE); m.addEventListener('change', l); return () => m.removeEventListener('change', l) },
+  () => matchMedia(PHONE).matches, () => false)
+
+function Notices({ session }: { session: Session }) {
+  const { mode, scope, failed, readers } = session.review
+  return (
+    <>
+      {mode === 'rules' && (
+        <p className="banner">
+          <b>This is backup mode.</b> The AI didn’t answer, so simple rules read the message. They can confirm only an exact page count or a date.{' '}
+          <button type="button" className="link" onClick={() => void startReview()}>Try the AI again</button>
+        </p>
+      )}
+      {mode === 'saved' && <p className="banner"><b>Saved result.</b> The AI read this example earlier. Paste your own message to run it live.</p>}
+      {failed?.includes('check') && <p className="banner"><b>The quote check failed,</b> so nothing is marked Confirmed. <button type="button" className="link" onClick={() => void startReview()}>Try again</button></p>}
+      {failed?.includes('extract') && <p className="banner"><b>We couldn’t list the extra details</b> the client gave, so only the nine main decisions are here. <button type="button" className="link" onClick={() => void startReview()}>Try again</button></p>}
+      {scope === 'other' && <p className="banner"><b>This may not be a website job.</b> We only know which questions to ask about websites.</p>}
+      {mode === 'ai' && readers > 0 && readers < 5 && <p className="banner">{readers} of 5 readers finished. The labels follow the same rules.</p>}
+    </>
+  )
+}
+
+function Guesses({ session }: { session: Session }) {
+  const scored = scoreGuess(session.guess, session.review)
+  if (!scored.length) return null
+  const said = scored.filter(s => s.saidByClient).length
+  return (
+    <div className="guesses">
+      <p>You guessed {scored.length} {scored.length === 1 ? 'point' : 'points'}. The client had settled {said} of them.</p>
+      <ul>{scored.map(s => <li key={s.id} className={s.saidByClient ? 'said' : ''}>{decision(s.id)!.title}: {decision(s.id)!.show(s.guess)} <small>{s.saidByClient ? 'settled by the client' : 'your guess'}</small></li>)}</ul>
+    </div>
+  )
+}
+
+function download(text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
+  Object.assign(document.createElement('a'), { href: url, download: 'brief.txt' }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function Paper({ view }: { view: View }) {
+  return (
+    <article className="paper" aria-hidden>
+      <h1>Project brief</h1>
+      <table><tbody>{view.rows.map(r => <tr key={r.id}><th>{r.title}</th><td>{r.value}{r.state === 'yours' && ' (added by us)'}</td></tr>)}</tbody></table>
+      <h2>Checklist</h2>
+      <ul>{view.checklist.filter(t => t.text.trim()).map(t => <li key={t.id}>{t.done ? '☑' : '☐'} {t.text}</li>)}</ul>
+      {view.questions.length > 0 && <><h2>Still to ask</h2><ol>{view.questions.map(q => <li key={q.id}>{q.text}</li>)}</ol></>}
+    </article>
+  )
+}
+
+export function Result({ session }: { session: Session }) {
+  const phone = usePhone()
+  const view = useMemo(() => work(session), [session])
+  const [open, setOpen] = useState<string | null>(() => view.rows.find(r => r.number === 1)?.id ?? null)
+  const [walking, setWalking] = useState<boolean | null>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const walk = walking ?? phone
+
+  useEffect(() => { if (walk && !phone) dialog.current?.showModal() }, [walk, phone])
+
+  const show = (id: string) => {
+    setOpen(id)
+    const row = document.getElementById(`row-${id}`)
+    row?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    row?.querySelector<HTMLElement>('.row-toggle')?.focus({ preventScroll: true })
+  }
+  const walkView = <Walk session={session} view={view} onDone={() => setWalking(false)} />
+
+  return (
+    <>
+      <div className={`result${phone && walk ? ' walking' : ''}`}>
+        <header className="top">
+          <p className="logo">Readback</p>
+          {!(phone && walk) && <Strip view={view} active={open} onOpen={show} />}
+          <nav>
+            {phone && walk
+              ? <button type="button" className="link" onClick={() => setWalking(false)}>Brief and reply</button>
+              : <button type="button" className="button dark" onClick={() => setWalking(true)}>Walk me through it</button>}
+            <button type="button" className={phone ? 'link' : 'button dark'} onClick={newMessage}>New message</button>
+          </nav>
+        </header>
+
+        {phone && walk ? <main><h1 className="sr">Review</h1><Notices session={session} />{walkView}</main> : (
+          <main className="columns">
+            <h1 className="sr">Review of the client’s message</h1>
+            <section className="col blue">
+              <div className="stay">
+                <h2>Client’s message</h2>
+                <Message session={session} onOpen={show} active={open} />
+                <TwoSites review={session.review} />
+              </div>
+            </section>
+            <section className="col paper-col" aria-labelledby="brief-title">
+              <h2 id="brief-title">The brief</h2>
+              <Notices session={session} />
+              <Guesses session={session} />
+              <Rows rows={view.rows} open={open} onOpen={setOpen} />
+              <Checklist tasks={view.checklist} />
+              <div className="actions">
+                <CopyButton text={briefToText(view)} label="Copy brief" className="line" />
+                <button type="button" className="button line" onClick={() => download(briefToText(view))}>Download</button>
+                <button type="button" className="button line" onClick={() => window.print()}>Print</button>
+              </div>
+              <p className="small">Only the client’s own words can confirm a point. <Link href="/proof">How accurate is it?</Link></p>
+            </section>
+            <section className="col yellow-col">
+              <div className="stay">
+                <Reply session={session} view={view} />
+                <ReplyRound />
+              </div>
+            </section>
+          </main>
+        )}
+        {walk && !phone && (
+          <dialog ref={dialog} className="walk-dialog" aria-label="One point at a time" onClose={() => setWalking(null)}>
+            <button type="button" className="close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
+            <Walk session={session} view={view} onDone={() => dialog.current?.close()} />
+          </dialog>
+        )}
+      </div>
+      <Paper view={view} />
+    </>
+  )
+}

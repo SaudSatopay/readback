@@ -1,0 +1,13 @@
+{
+  "date": null,
+  "requests": null,
+  "points": null,
+  "leftOut": null,
+  "falseConfirmed": { "readback": null, "rules": null },
+  "gapsMissed": { "readback": null, "rules": null },
+  "overAsked": { "readback": null, "rules": null },
+  "centsPerRequest": null,
+  "secondsMedian": null,
+  "usersFinished": null,
+  "usersTotal": null
+}
