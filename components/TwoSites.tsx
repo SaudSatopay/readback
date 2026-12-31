@@ -30,11 +30,10 @@ export function TwoSites({ review }: { review: Review }) {
     <section className="two" aria-labelledby="two-title">
       <svg className="sr" aria-hidden>
         <filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" result="rough" />
-          <feTurbulence type="fractalNoise" baseFrequency=".38" numOctaves="3" seed="9" />
-          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.05" result="holes" />
-          <feComposite in="rough" in2="holes" operator="in" />
+          <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="rough" />
+          <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .9 0 0 0 .42" result="dust" />
+          <feComposite in="rough" in2="dust" operator="in" />
         </filter>
       </svg>
       <h2 id="two-title">Two websites fit this message</h2>
