@@ -1,0 +1,45 @@
+import { DECISIONS, type Decision } from './decisions'
+import type { Labelled } from './label'
+import type { Category, Point, Reading, Verdict } from './types'
+import { findVague } from './vague'
+
+/** The question that fits a label: quote the client, name our guess, or ask openly. */
+function ask(d: Decision, l: Labelled, answers: Reading[]) {
+  if (l.label === 'confirmed') return null
+  if (l.label === 'unclear') return d.ask.unclear(l.quote!)
+  return l.label === 'assumed' ? d.ask.assumed(answers[0].answer) : d.ask.open
+}
+
+/** "No payments" is a limit on the job, not something to build. */
+const category = (d: Decision, answers: Reading[], quote: string | null): Category =>
+  d.category === 'feature' && answers.find(a => a.quote && quote)?.answer === 'no' ? 'constraint' : d.category
+
+export function decisionPoint(d: Decision, answers: Reading[], l: Labelled, verdict: Verdict, quoted: number): Point {
+  return {
+    id: d.id, kind: 'decision', title: d.title, label: l.label, category: category(d, answers, l.quote),
+    quote: l.quote, span: l.span, answers: answers.map(({ reader, answer }) => ({ reader, answer })),
+    question: ask(d, l, answers),
+    trace: { quoted, total: answers.length, verdict, rule: l.rule },
+  }
+}
+
+/**
+ * Adds a point for each vague word. When the client gave no date, a word such as
+ * "quickly" becomes the unclear wording behind the deadline instead.
+ */
+export function withVagueWords(points: Point[], message: string): Point[] {
+  const words = findVague(message)
+  const deadline = DECISIONS[0]
+  const missing = points.find(p => p.id === 'deadline' && (p.label === 'assumed' || p.label === 'open'))
+  const time = missing && words.find(w => w.about === 'time')
+
+  const settled = points.map(p => (p !== missing || !time ? p : {
+    ...p, label: 'unclear' as const, quote: time.word, span: time.span, question: deadline.ask.unclear(time.word),
+    trace: p.trace && { ...p.trace, rule: `“${time.word}” is not a date` },
+  }))
+  const vague = words.filter(w => w !== time).map((w, i): Point => ({
+    id: `vague-${i}`, kind: 'vague', title: w.word, label: 'unclear', category: w.about === 'time' ? 'date' : null,
+    quote: w.word, span: w.span, answers: [], question: null, trace: null,
+  }))
+  return [...settled, ...vague]
+}
