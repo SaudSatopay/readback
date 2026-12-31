@@ -36,14 +36,14 @@ There is one rule: **only the client's own words can settle a point.** Agreement
 | <img src="docs/unclear.webp" width="34" alt=""> | **Unclear** | Their words leave room: "5–10 pages", "ASAP", "modern" | Asks which one they mean |
 | <img src="docs/missing.webp" width="34" alt=""> | **Missing** | They never mentioned it | Asks an open question, and shows you what the readers assumed |
 
-<img src="docs/laptop.webp" width="100%" alt="A laptop shows the brief beside the client's message: seven things still open. A phone shows the reply.">
+<img src="docs/laptop.webp" width="100%" alt="A laptop shows the brief beside the client's message: eight things still open. A phone shows the reply.">
 
 When the client answers, paste that too:
 
 - **A clear change is taken.** "Make it 4 pages, adding About" updates the brief. The old answer stays on record, and one click brings it back.
 - **A maybe changes nothing.** "6 pages if the budget allows" is shown to you, and the agreed answer stays.
 - **A contradiction is asked about.** A different answer without any sign of a change goes back to the client.
-- **Anything new is added.** "We also need a blog" becomes a new line.
+- **Anything new is added.** "We also need a blog" becomes a new line, and words that change nothing are listed.
 
 <details>
 <summary><b>Everything else inside</b></summary>
@@ -67,6 +67,7 @@ When the client answers, paste that too:
 - **A failed check never confirms.** If it fails, is refused or times out, the point is Unclear at best. If the readers fail, backup mode takes over: simple rules that can confirm only one exact page count or one exact date, and the site says so.
 - **A quote settles only what it talks about.** "No online orders" says nothing about payments, and "we'll send photos" says nothing about a logo. Code checks this, whatever the AI says.
 - **A quote is judged with its sentence.** "We do not want a blog" must not confirm "a blog".
+- **A client's answer goes through the same steps.** The stronger model says what each sentence does to a point: repeat, add, replace, contradict or only wish. Code can only hold it back: every word of a new line must be the client's, "maybe" changes nothing, and an agreed price never disappears.
 
 <details>
 <summary><b>Where each step lives in the code</b></summary>
@@ -79,7 +80,8 @@ When the client answers, paste that too:
 | Match quotes, and read the sentence around them | [`lib/match.ts`](lib/match.ts), [`lib/context.ts`](lib/context.ts) |
 | Check: 1 Claude Opus call | [`lib/ai/check.ts`](lib/ai/check.ts) |
 | Label rules | [`lib/label.ts`](lib/label.ts) |
-| Join the steps, 45-second limit | [`lib/review.ts`](lib/review.ts), [`lib/reply.ts`](lib/reply.ts) |
+| Read a client's answer, and hold it back | [`lib/reply.ts`](lib/reply.ts), [`lib/change.ts`](lib/change.ts), [`lib/merge.ts`](lib/merge.ts) |
+| Join the steps, 45-second limit | [`lib/review.ts`](lib/review.ts) |
 | Backup mode | [`lib/rules-only.ts`](lib/rules-only.ts) |
 | Screens | [`components/`](components), [`lib/session.ts`](lib/session.ts) |
 | 3D scenes and film | [`art/`](art) |
@@ -123,25 +125,35 @@ We set our targets before we wrote any code, and we publish what we measure, goo
 
 | What we measure | Target | Result |
 |---|---|---|
-| Marked Confirmed when the client hadn't settled it | 2% or less | **2.3%** (1 of 44). We just missed this one |
-| Real gaps it missed | 10% or less | **0.3%** (1 of 286) |
-| Asked about something the client did say | None, always shown | **23%** (13 of 56) |
-| Time from paste to reply | 20 seconds or less | **5.6 seconds** in the middle case, 8.9 at most |
+| Marked Confirmed when the client hadn't settled it | 2% or less | **0%** (0 of 30) |
+| Real gaps it missed | 10% or less | **0%** (0 of 328) |
+| Asked about something the client did say | None, always shown | **27%** (11 of 41) |
+| Time from paste to reply | 20 seconds or less | **5.7 seconds** in the middle case, 10.7 at most |
 | Cost of one review | About 4 US cents | **1.3 US cents** on average |
-| AI visitors who finished alone, on their first visit | None set | **5 of 5** |
+| AI visitors who finished alone, on their first visit | None set | **5 of 5**, on an earlier version |
 | First-time users who finished alone | 4 of 5 | Not tested with people yet |
 
-Speed was timed on the live site with 20 public requests. Cost is the average of 40. Both were measured on 31 December 2026.
+Speed was timed on the live site with 10 public requests, and cost is the average of 40. Both were measured on 31 December 2026.
 
-**How we tested accuracy.** We took 60 public website requests, tuned on 20, then ran the other 40 once. The run is final: we didn't repeat it for a better number.
+**What these numbers can't show.** The sample is small. With 30 confirmed points and no mistake, the true rate of wrong ones could still be as high as 11.4% (95% interval, wider in practice because points from one message are related). Proving our 2% target would take about 180 confirmed points without a mistake.
 
-**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with the instructions we had written for people, and without Readback's answers. They agreed on 342 of the 360 final points, and we scored those. Readback also runs on Claude, so it may share their blind spots. **What the numbers can't show.** One wrong label is behind both of the first two rows. With 44 confirmed points, the true rate of wrong ones could be anywhere from 0.4% to 11.8% (95% interval, wider in practice because points from one message are related). The test describes the version of 31 December, 16:12. We changed how payments, logos and page lists are read after that, and have not tested the new version on fresh requests yet.
+**How we tested accuracy.** We took 40 public website requests that we had never seen, froze the code, and ran them once. We don't repeat a test for a better number.
 
-Every label is in [`eval/labels.csv`](eval/labels.csv), and more is on the [accuracy page](https://readback-rouge.vercel.app/proof).
+**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 369 of 400 points, and we scored those. Readback also runs on Claude, so it may share their blind spots.
+
+**It is our second test.** The first one, of an earlier version on 40 other requests, had 2.3% wrongly Confirmed (1 of 44), 0.3% of real gaps missed (1 of 286), and asked about 23% of what the client did say (13 of 56). The requests differ, so this doesn't prove that the new version is better.
+
+**Five readers don't make it more accurate.** One reader with the second check did as well on 60 requests, and so did one strong model with a single prompt. The second check matters most: without it, 37 of 103 Confirmed labels were wrong. We keep five readers because they show what everybody assumes when nobody said it. The comparison is in [our audit page](docs/AUDIT.md#do-five-ai-readers-help).
+
+**Client answers were tested separately.** 48 answers that change, add, contradict or only wish all came out right with the real AI, but we had tuned on them. An AI reviewer then wrote 30 new ones, and 29 came out right on the first run. The one miss was a wording check.
+
+Every label and answer is in [`eval/`](eval), and more is on the [accuracy page](https://readback-rouge.vercel.app/proof).
 
 **The five visitors were AI agents too.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
-**307 unit tests** cover the label rules and everything around them. **27 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**505 unit tests** cover the label rules and everything around them. **36 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+
+An audit on 31 December found where our own site broke its promise. [What we changed, and what we didn't](docs/AUDIT.md).
 
 Our research is open too: 20 labelled public requests and 280 reader answers in [`data/research/`](data/research).
 
@@ -161,10 +173,10 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 | `npm test` | Unit tests |
 | `npm run test:e2e` | Browser tests with made-up answers, so they never spend credit. Run `npx playwright install chromium` first |
 | `npm run typecheck`, `npm run lint` | Code checks |
-| `npm run eval -- tune <folder>` | Accuracy test. Uses credit |
+| `npm run eval -- tune <folder>` | Accuracy test on 20 tuning requests. Uses credit |
 | `npm run speed -- <folder>` | Times the live site. Uses credit |
 | `npm run compare -- <folder>` | One, three or five readers on the same messages. Shows the price first |
-| `npm run cases` | 29 hard messages with the real AI. Shows the price first |
+| `npm run cases`, `npm run replies` | 29 hard messages and 48 client answers with the real AI. Shows the price first |
 
 <h2><img src="docs/6-next.webp" width="100%" alt="6. What's next"></h2>
 
