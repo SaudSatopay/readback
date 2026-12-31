@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { Logo, Scene } from '@/components/Shared'
 import first from '@/eval/results.json'
-import results from '@/eval/results-2.json'
+import second from '@/eval/results-2.json'
+import results from '@/eval/results-3.json'
 import { interval } from '@/eval/score'
 
 export const metadata: Metadata = { title: 'Readback: how accurate is it?', description: 'Our test results, cost, speed and known limits.' }
@@ -12,13 +13,15 @@ const percent = (v: Value) => (v === null ? NONE : `${(v * 100).toFixed(1)}%`)
 const r = results as Record<string, unknown> as {
   date: string | null; requests: Value; points: Value; leftOut: Value; labelledBy: string[] | null
   counts: { confirmed: number; wrong: number; gaps: number; said: number; asked: number } | null
+  /** What the client asks for beyond the ten decisions, and how much of it reached the brief. */
+  requestsKept?: { stated: number; kept: number }
   /** AI agents who had never seen the site and used it alone. They are not people, so they have a row of their own. */
   aiVisitorsFinished: Value; aiVisitorsTotal: Value
   falseConfirmed: Record<'readback' | 'rules', Value>; gapsMissed: Record<'readback' | 'rules', Value>; overAsked: Record<'readback' | 'rules', Value>
   centsPerRequest: Value; centsRequests: Value; secondsMedian: Value; secondsSlowest: Value; secondsRequests: Value; usersFinished: Value; usersTotal: Value
 }
 
-/** results.json holds the first test and never changes. results-2.json is the test of this version. */
+/** Each test has its own file and never changes afterwards. results-3.json belongs to this version. */
 const share = (v: number, part: number, whole: number) => `${percent(v)} (${part} of ${whole})`
 
 /** Says who made the labels. If an AI did, that comes first. */
@@ -37,12 +40,13 @@ export default function Proof() {
     { name: 'Marked Confirmed when the client hadn’t settled it', target: '2% or less', of: r.counts && `${r.counts.wrong} of ${r.counts.confirmed}`, ...r.falseConfirmed },
     { name: 'Real gaps it missed', target: '10% or less', of: r.counts && `${r.counts.wrong} of ${r.counts.gaps}`, ...r.gapsMissed },
     { name: 'Asked about something the client did say', target: 'No target, always shown', of: r.counts && `${r.counts.asked} of ${r.counts.said}`, ...r.overAsked },
+    ...(r.requestsKept ? [{ name: 'Other requests that reached the brief', target: 'No target, always shown', of: `${r.requestsKept.kept} of ${r.requestsKept.stated}`, readback: r.requestsKept.kept / r.requestsKept.stated, rules: null }] : []),
   ]
   const rest = [
     { name: 'Cost of one review', target: 'About 4 US cents', value: r.centsPerRequest === null ? NONE : `${r.centsPerRequest.toFixed(1)} US cents, the average of ${r.centsRequests} public requests` },
     { name: 'Time from paste to reply', target: '20 seconds or less', value: r.secondsMedian === null || r.secondsSlowest === null ? NONE : `${r.secondsMedian.toFixed(1)} seconds in the middle case, ${r.secondsSlowest.toFixed(1)} at most, for ${r.secondsRequests} public requests on this site` },
     { name: 'AI visitors who finished alone, on their first visit to an earlier version', target: 'None set', value: r.aiVisitorsFinished === null ? NONE : `${r.aiVisitorsFinished} of ${r.aiVisitorsTotal}` },
-    { name: 'First-time users who finished alone', target: '4 of 5', value: r.usersFinished === null ? 'Not tested with people yet' : `${r.usersFinished} of ${r.usersTotal}` },
+    { name: 'First-time users who finished alone, on an earlier version', target: '4 of 5', value: r.usersFinished === null ? 'Not tested with people yet' : `${r.usersFinished} of ${r.usersTotal}` },
   ]
   return (
     <Scene>
@@ -80,7 +84,10 @@ export default function Proof() {
                 The last row counts points left open in the brief. When Readback is unsure it asks, so it also asks about some things the client did say. A reply holds at most six questions, so fewer reach the client.
               </p>
               <p>
-                <b>It is our second test.</b> The first one, of an earlier version on 40 other requests, had {share(first.falseConfirmed.readback, first.counts.wrong, first.counts.confirmed)} wrongly Confirmed, {share(first.gapsMissed.readback, first.counts.wrong, first.counts.gaps)} of real gaps missed, and asked about {share(first.overAsked.readback, first.counts.asked, first.counts.said)} of what the client did say. The requests differ, so the two results don’t prove that the new version is better.
+                <b>It is our third test.</b> Each one used new requests and a newer version, and ran once. Wrongly Confirmed: {share(first.falseConfirmed.readback, first.counts.wrong, first.counts.confirmed)} in the first, {share(second.falseConfirmed.readback, second.counts.wrong, second.counts.confirmed)} in the second, {share(r.falseConfirmed.readback!, r.counts.wrong, r.counts.confirmed)} in this one. Together that is {first.counts.wrong + second.counts.wrong + r.counts.wrong} of {first.counts.confirmed + second.counts.confirmed + r.counts.confirmed}. The requests differ, so this doesn’t show which version is best.
+              </p>
+              <p>
+                <b>Other requests</b> are what a client asks for beyond the ten decisions, such as a booking page or a language. We counted those that both labellers had listed. One of the 25 texts turned out to describe finished work, not a request. Readback said so and wrote no brief, and its 11 “requests” count as missed here.
               </p>
             </details>
           </>

@@ -62,11 +62,11 @@
         "answers": [
           {
             "reader": "freelancer",
-            "answer": "6"
+            "answer": "5"
           },
           {
             "reader": "studio",
-            "answer": "5"
+            "answer": "6"
           },
           {
             "reader": "shop",
@@ -74,7 +74,7 @@
           },
           {
             "reader": "budget",
-            "answer": "5"
+            "answer": "6"
           },
           {
             "reader": "agency",
@@ -371,7 +371,7 @@
         "id": "logo",
         "kind": "decision",
         "title": "Logo",
-        "label": "open",
+        "label": "assumed",
         "category": "responsibility",
         "quote": null,
         "span": null,
@@ -382,7 +382,7 @@
           },
           {
             "reader": "studio",
-            "answer": "has_one"
+            "answer": "needs_one"
           },
           {
             "reader": "shop",
@@ -402,13 +402,13 @@
           "quoted": 0,
           "total": 5,
           "verdict": "failed",
-          "rule": "No reader could quote the client, and the answers differ"
+          "rule": "No reader could quote the client, yet all five gave the same answer"
         }
       },
       {
         "id": "stated-0",
         "kind": "stated",
-        "title": "Core page list",
+        "title": "Page list",
         "label": "confirmed",
         "category": "deliverable",
         "quote": "Core pages are Home, Menu, About and Contact",

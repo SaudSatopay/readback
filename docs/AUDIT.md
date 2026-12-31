@@ -50,21 +50,40 @@ We checked the audit before following it, and found more:
 
 - **More payment and design decisions.** The audit suggested separate states for checkout, links, deposits, fonts and more. That would mean more questions for every client. We added one decision, the logo.
 - **Changing the old score.** At least one of the 14 mismatches in our first accuracy test looks like a wrong label, not a wrong answer. We left the published result as it was.
-- **Proving the 2% target.** With 30 or 40 confirmed points no test can do that. It would take about 180 of them without a single mistake.
+- **Proving the 2% target.** With 25 to 44 confirmed points no test can do that. It would take about 180 of them without a single mistake.
 
 ## Accuracy after the changes
 
-We collected 40 new public requests, had two AI models label them alone, froze the code, and ran the test once.
+For each test we collected new public requests, had two AI models label them alone, froze the code, and ran it once.
 
-| | First test, earlier version | Second test, this version |
-|---|---|---|
-| Wrongly Confirmed | 2.3% (1 of 44) | 0% (0 of 30) |
-| Real gaps missed | 0.3% (1 of 286) | 0% (0 of 328) |
-| Said, but still asked | 23% (13 of 56) | 27% (11 of 41) |
+| | First test, before the audit | Second, after the audit | Third, after the judges |
+|---|---|---|---|
+| Wrongly Confirmed | 2.3% (1 of 44) | 0% (0 of 30) | 4% (1 of 25) |
+| Real gaps missed | 0.3% (1 of 286) | 0% (0 of 328) | 0.5% (1 of 204) |
+| Said, but still asked | 23% (13 of 56) | 27% (11 of 41) | 27% (9 of 33) |
+| Other requests that reached the brief | Not measured | Not measured | 81% (130 of 160) |
 
-The requests differ, so this doesn't prove that the new version is better. With 30 confirmed points and no mistake, the true rate of wrong ones could still be as high as 11.4%. After the test we fixed one rule for extra details, where the page name "About" was read as "about". It doesn't touch the ten decisions that were scored.
+The requests differ, so this doesn't show which version is best. The third test misses our 2% target, and all three are too small to prove or rule it out: together, 2 of 99 Confirmed labels were wrong. One of the last 25 texts described finished work, not a request. Readback said so, and its 11 "requests" count as missed.
 
 Client answers aren't part of that test, so we checked them apart. All 48 answers in [`eval/replies.ts`](../eval/replies.ts) came out right with the real AI, but we had tuned on them. An AI reviewer who hadn't written the code then wrote 30 more, and 29 came out right on the first run. The miss was "a new logo" where the check looked for the words "new one".
+
+## Then four blind judges
+
+After the audit, three AI judges who knew nothing about us, and GPT, scored the live site with the event's own scoring. All four landed between 7.6 and 8.1 out of 10. They found faults that our tests could not see:
+
+| They wrote | What went wrong | Now |
+|---|---|---|
+| "online appointment booking and a WhatsApp button" | The button was lost | Both have a line |
+| "a WordPress website live by 15 March" | WordPress was hidden in the deadline | It has its own line |
+| "Photos - we have around 200 on the phone" | It still asked who supplies the photos | Recognised |
+| "It is finished when a customer can book and pay" | Dropped, because it fits none of three usual answers | Taken |
+| "can you do it under 15k?" | Not shown | Waits for the freelancer's answer, and is never sent back |
+| "could you maybe also do Instagram posts?" | Not shown | The reply asks if it should be included |
+| "I only want a logo and posts, no website" | It asked about pages and payments | Only the questions that fit |
+
+The checklist had two or three items. Now it names every page and the work that falls to the freelancer.
+
+An independent AI reviewer then broke our first fixes with ordinary sentences: a price of ₹45,000 was cut to ₹45, and "we don't want ads" lost its "don't". So the rule became: when unsure, keep the whole sentence. A repeated line is a small mistake, a lost request is a big one.
 
 ## Do five AI readers help?
 
@@ -92,7 +111,7 @@ We had seen these requests during development, so compare the rows with each oth
 | The three failures as tests | [`audit-reply`](../tests/audit-reply.test.ts), [`audit-evidence`](../tests/audit-evidence.test.ts), [`corrections`](../tests/corrections.test.ts) |
 | 29 hard messages for the real AI | [`eval/cases.ts`](../eval/cases.ts), run with `npm run cases` |
 | 48 client answers for the real AI | [`eval/replies.ts`](../eval/replies.ts), run with `npm run replies` |
-| Both accuracy tests, every label and every answer | [`eval/`](../eval) |
+| All three accuracy tests, every label and every answer | [`eval/`](../eval) |
 | Instructions for testing with people | [`docs/evaluation/`](evaluation) |
 
 No old test was removed or switched off. Where the behaviour changed on purpose, the old expectation changed with it, for example from "nine decisions" to "ten".
@@ -101,4 +120,5 @@ No old test was removed or switched off. Where the behaviour changed on purpose,
 
 - People haven't labelled the accuracy test. Four freelancers and designers have tried the site for the first time, and all four finished alone. That is our own report, and we publish no times or notes.
 - A list of pages written as bullets can't be quoted in one piece, so the site asks about pages once more than it should.
+- About one in five other requests still doesn't reach the brief as a line of its own. The client's message stays beside it.
 - We don't ask about a missing budget, domain or hosting.
