@@ -41,7 +41,7 @@ There is one rule: **only the client's own words can settle a point.** Agreement
 
 <img src="docs/laptop.webp" width="100%" alt="A laptop shows the brief beside the client's message: eight things still open. A phone shows the reply.">
 
-**A message can contradict itself.** "Our budget is 15k", and later "20k max". Both are real quotes, so Readback confirms neither and asks one question that quotes both. The same goes for two page counts, two dates, or a blog that is wanted and then ruled out.
+**A message can contradict itself.** "Our budget is 15k", and later "20k max". Both are real quotes, so Readback confirms neither and asks one question that quotes both. The same goes for two page counts, two dates, online payments that are ruled out and then required, or a blog that is wanted and then not.
 
 When the client answers, paste that too:
 
@@ -92,6 +92,7 @@ When the client answers, paste that too:
 | Read a client's answer, and hold it back | [`lib/reply.ts`](lib/reply.ts), [`lib/change.ts`](lib/change.ts), [`lib/merge.ts`](lib/merge.ts) |
 | Join the steps, 45-second limit | [`lib/review.ts`](lib/review.ts) |
 | Two answers in one message | [`lib/clash.ts`](lib/clash.ts) |
+| Lists such as "Features:", which the AI may cut short | [`lib/listed.ts`](lib/listed.ts) |
 | Questions you can add | [`lib/also-ask.ts`](lib/also-ask.ts) |
 | Backup mode | [`lib/rules-only.ts`](lib/rules-only.ts) |
 | Screens | [`components/`](components), [`lib/session.ts`](lib/session.ts) |
@@ -151,7 +152,7 @@ Speed was timed on the live site with 8 public requests, and cost is the average
 
 **See every label.** [One page](https://readback-rouge.vercel.app/eval) shows all 25 requests against all ten decisions, with each mistake marked. It is counted from the published files, and `npm test` counts them again.
 
-**We changed the site after this test.** The clash check, the extra questions and three small fixes came later. They can lower a label or add a question, but they never confirm anything new.
+**We changed the site after this test.** The clash check, the extra questions and four small fixes came later. They can lower a label or add a question. One addition can confirm more: code now also reads lists such as "Features:", and each item it finds must pass the same check. This test doesn't measure that yet.
 
 **AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 237 of 250 points, and we scored those. Readback also runs on Claude, so it may share their blind spots.
 
@@ -184,7 +185,7 @@ Every label and answer is in [`eval/`](eval), and more is on the [accuracy page]
 
 **The five AI visitors are a separate group.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
-**644 unit tests** cover the label rules and everything around them. **42 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**678 unit tests** cover the label rules and everything around them. **43 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 An audit on 31 December found where our own site broke its promise. [What we changed, and what we didn't](docs/AUDIT.md).
 

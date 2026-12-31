@@ -73,12 +73,35 @@ function opposites(points: Point[], message: string): { yes: Place; no: Place; l
   return null
 }
 
+/** Words that say people pay on the site itself. An order or a cart alone says nothing about paying. */
+const PAY_ONLINE = /\b(?:pay(?:s|ing)?|payments?)\s+(?:\w+\s+){0,2}?(?:online|on (?:the|our|this) (?:web)?site)\b|\bonline (?:payments?|checkout)\b/i
+const REFUSED = /\b(?:no|not|never|without|cannot|(?:do|does|did|should|must|ca|wo)n['’]?t)\b/i
+/** Not a decision for this site: a doubt, another time, or what the client pays the builder. */
+const ELSEWHERE = /\b(?:maybe|perhaps|might|could|would|if|whether|later|used to|currently|now|today|at the moment|old|previous\w*|not (?:needed|required|necessary)|optional|(?:i|we)(?:['’]ll| will| can| must)? pay|pay you)\b/i
+/** Two clauses that settle online payment in opposite ways: "no online payments", and "customers must pay online". */
+function payments(message: string): [Place, Place] | null {
+  const said = [...message.matchAll(/[^.!?\n]+[.!?]?/g)].filter(m => !/\?\s*$/.test(m[0])).flatMap(m => {
+    const out: (Place & { no: boolean })[] = []
+    let from = 0
+    for (const cut of [...m[0].matchAll(/[,;:]\s*(?:(?:but|and|however|so)\s+)?|\s+(?:but|however|and)\s+/gi), null]) {
+      const words = m[0].slice(from, cut?.index), lead = words.match(/^\s*/)![0].length, start = m.index + from + lead
+      from = cut ? cut.index + cut[0].length : from
+      if (!PAY_ONLINE.test(words) || ELSEWHERE.test(words)) continue
+      const span = trimEnd(message, { start, end: start + words.length - lead })
+      out.push({ quote: message.slice(span.start, span.end), span, no: REFUSED.test(words) })
+    }
+    return out
+  })
+  const other = said.find(x => x.no !== said[0].no)
+  return other ? [said[0], other] : null
+}
+
 const RULE = 'The message gives two different answers'
-function clash(p: Point, one: Place, two: Place): Point {
+function clash(p: Point, one: Place, two: Place, ask = 'Which one is right?'): Point {
   const [a, b] = one.span.start <= two.span.start ? [one, two] : [two, one]
   return {
     ...p, label: 'unclear', quote: a.quote, span: a.span, also: { quote: b.quote, span: b.span },
-    question: `You wrote ${quoted(a.quote)} and also ${quotedEnd(b.quote)} Which one is right?`, trace: { ...(p.trace ?? { quoted: 1, total: 1, verdict: 'partly' }), rule: RULE },
+    question: `You wrote ${quoted(a.quote)} and also ${quotedEnd(b.quote)} ${ask}`, trace: { ...(p.trace ?? { quoted: 1, total: 1, verdict: 'partly' }), rule: RULE },
   }
 }
 
@@ -91,6 +114,15 @@ export function markClashes(points: Point[], message: string): Point[] {
     const two = rivals(said, message)
     // When the AI says the words are about something else, the point stays open and is asked openly.
     if (two) out = out.map(p => (p.id === id && (p.label === 'confirmed' || p.label === 'unclear') ? clash(p, at(two[0]), at(two[1])) : p))
+  }
+
+  const paying = payments(message)
+  if (paying) {
+    out = out.flatMap(p => {
+      if (p.id === 'payments') return [clash(p, ...paying, 'Should visitors be able to pay on the site?')]
+      // The same words as a line of their own would still look settled.
+      return p.kind === 'stated' && !p.asks && p.span && PAY_ONLINE.test(p.quote ?? '') && paying.some(x => !apart(x.span, p.span!)) ? [] : [p]
+    })
   }
 
   const money = rivals(budgets(message), message)

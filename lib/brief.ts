@@ -77,7 +77,7 @@ function toDo(p: Point): Task[] {
   // "WhatsApp button: a WhatsApp button" says it twice.
   const words = p.text ?? p.quote ?? '', same = words.toLowerCase().replace(/^(?:an?|the)\s+/, '')
   if (p.kind === 'stated' && same === p.title.toLowerCase()) return [task(p.title)]
-  return [task(p.kind === 'stated' && p.text && same.startsWith(p.title.toLowerCase()) ? words[0].toUpperCase() + words.slice(1) : `${p.title}: ${settledValue(p, true)}`)]
+  return [task(p.kind === 'stated' && (p.text || p.id.startsWith('listed-')) && same.startsWith(p.title.toLowerCase()) ? words[0].toUpperCase() + words.slice(1) : `${p.title}: ${settledValue(p, true)}`)]
 }
 
 /** Builds the brief from confirmed points only. Everything else reads "To be confirmed". */

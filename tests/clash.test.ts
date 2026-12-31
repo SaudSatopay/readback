@@ -98,6 +98,30 @@ describe('two different page counts or dates', () => {
   })
 })
 
+describe('online payments, wanted and ruled out', () => {
+  const asks = (a: string, b: string) => `You wrote “${a}” and also “${b}”. Should visitors be able to pay on the site?`
+  test('one question quotes both, also when the readers saw only one side', async () => {
+    const m = 'Shop site. No online payments. We ship by post. Customers must pay online.'
+    for (const said of ['No online payments', 'Customers must pay online']) {
+      const r = await first(m, [['Online payment', 'Customers must pay online', 'feature']], { payments: [said.startsWith('No') ? 'no' : 'yes', said] })
+      expect(sure(r)).toEqual([])
+      expect(open(r)).toEqual([asks('No online payments', 'Customers must pay online')])
+    }
+    expect(open(rulesOnly(m))).toEqual([asks('No online payments', 'Customers must pay online')])
+  })
+  test('two halves of one sentence', async () => {
+    const m = 'Shop site. We want no online payments, but customers should pay on the website.'
+    expect(open(await first(m))).toEqual([asks('We want no online payments', 'customers should pay on the website')])
+  })
+  test.each([
+    'No online orders. Customers must pay online.', 'We used to take online payments. No online payments now.', 'Could we take online payments? No online payments for now.',
+    'No online payments. We don’t accept payments online.', 'We need online payments. Customers must pay online.', 'No online payments. We will pay you online for the website.',
+    'No online payments. If it grows, customers could pay online.', 'Online payments are not required. Customers may pay online.', 'No online payments. Patients pay at the clinic.', 'No online payments. Maybe customers pay online later.',
+  ])('no clash in: %s', async m => {
+    expect(JSON.stringify(await first(`Shop site. ${m}`, [], { payments: ['no', m.split('. ')[0]] }))).not.toContain('and also')
+  })
+})
+
 describe('wanted and ruled out', () => {
   test('a blog and no blog', async () => {
     const r = await first('Gym site. We need a blog. Call me. We do not want a blog.', [['Blog', 'We need a blog', 'feature'], ['No blog', 'We do not want a blog']])

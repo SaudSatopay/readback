@@ -122,11 +122,11 @@ No old test was removed or switched off. Where the behaviour changed on purpose,
 - A list of pages written as bullets can't be quoted in one piece, so the site asks about pages once more than it should.
 - About one in five other requests still doesn't reach the brief as a line of its own. The client's message stays beside it.
 - We ask about a missing budget, domain or hosting only when the user taps that question.
-- The clash check knows budgets, page counts, dates, and one thing both wanted and ruled out. It was quiet on all 125 public requests we have, so it is tested on made-up messages only.
+- The clash check knows budgets, page counts, dates, online payments, and one thing both wanted and ruled out. It was quiet on all 125 public requests we have, so it is tested on made-up messages only.
 
 ## After the audit
 
-On the evening of 31 December we read four rival projects and let two AI reviewers compare three sites. That showed more faults in ours, all fixed the same day:
+On the evening of 31 December we read four rival projects, let two AI reviewers compare three sites, and asked another AI what to improve. That showed more faults in ours, all fixed the same day:
 
 | Fault | Now |
 |---|---|
@@ -134,3 +134,6 @@ On the evening of 31 December we read four rival projects and let two AI reviewe
 | A sentence about money and a date was quoted back to ask what "finished" means | The question is asked openly |
 | "Skip the Hindi version" became a task on the checklist | It stays in the brief as a limit |
 | "New message" threw the brief away | One click brings it back |
+| Text typed in the first moment after a refresh could lose to an older draft, on a slow computer | The newer text wins |
+| "No online payments", then "customers must pay online": nobody asked | One question quotes both |
+| The AI names at most twelve requests, so a long "Features:" list was cut short | Code reads the list too, up to twenty lines. Each item must pass the same check |

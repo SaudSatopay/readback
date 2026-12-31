@@ -5,6 +5,7 @@ import { extractStated } from './ai/extract'
 import { readAll } from './ai/readers'
 import { DECISIONS } from './decisions'
 import { labelDecision, leadIn, onSubject, otherReadings, pickQuote } from './label'
+import { listed } from './listed'
 import { OTHER_DATE, sentenceAt } from './context'
 import { mask } from './mask'
 import { wrote } from './say'
@@ -49,7 +50,7 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
   if (stated?.scope === 'not_a_request' && !anyway) return { mode: 'ai', scope: 'not_a_request', readers, points: [] }
 
   const of = (id: string): Reading[] => readings.filter(r => r.decision === id)
-  const found = locate(stated?.items ?? [], message)
+  const named = locate(stated?.items ?? [], message), fromLists = listed(message, named), found: Found[] = [...named, ...fromLists]
   const items: Item[] = [
     ...DECISIONS.flatMap(d => {
       const pick = pickQuote(of(d.id), message)
@@ -59,7 +60,7 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
       // "200 on the phone, you can pick": some readers hear that the client has the photos, some that the builder finds them.
       return [item, ...(d.answers === 'number' ? [] : otherReadings(of(d.id), message).filter(a => d.check(a) !== item.question).map(a => ({ ...item, id: `${d.id}~${a}`, question: d.check(a) })))]
     }),
-    ...found.map(f => ({ id: f.id, question: `Does the client ask for this: ${f.title}?`, answer: 'yes', quote: f.quote, sentence: sentenceAt(message, f.span).slice(0, 400) })),
+    ...found.map(f => ({ id: f.id, question: `Does the client ask for this: ${f.title}?`, answer: 'yes', quote: f.quote, sentence: fromLists.find(l => l.id === f.id)?.sentence ?? sentenceAt(message, f.span).slice(0, 400) })),
   ]
   onStep({ type: 'step', step: 'checking', done: 0, total: 1 })
   const verdicts = await checkQuotes(items, signal)
@@ -105,7 +106,7 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
   if (items.length && Object.values(verdicts).every(v => v === 'failed')) failed.push('check')
   return {
     mode: 'ai', scope: other ? 'other' : 'website', readers,
-    points: withVagueWords(markClashes([...decisions.filter(p => !other || (p.label !== 'assumed' && p.label !== 'open') || !DECISIONS.find(d => d.id === p.id)!.web), ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f))).filter(p => p.label === 'confirmed' || !wholeJob(p.quote!)),
+    points: withVagueWords(markClashes([...decisions.filter(p => !other || (p.label !== 'assumed' && p.label !== 'open') || !DECISIONS.find(d => d.id === p.id)!.web), ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f))).filter(p => p.label === 'confirmed' || (!wholeJob(p.quote!) && !fromLists.some(l => l.id === p.id))),
       ...wishes.map(wishPoint), ...asked.map(theirQuestion)], message), message),
     ...(failed.length && { failed }),
   }
