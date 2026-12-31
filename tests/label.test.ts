@@ -10,17 +10,18 @@ const five = <T,>(v: T): T[] => [v, v, v, v, v]
 const none = five(null)
 const r = (decision: DecisionId, answers: (string | number)[], quotes: (string | null)[]): Reading[] =>
   answers.map((a, i) => ({ reader: READERS[i], decision, answer: String(a), quote: quotes[i] }))
-const label = (d: DecisionId, answers: (string | number)[], quotes: (string | null)[], verdict: Verdict) =>
-  labelDecision(r(d, answers, quotes), MESSAGE, verdict)
+const CLEAR = 'I need a website by Friday, with 4 pages.'
+const label = (d: DecisionId, answers: (string | number)[], quotes: (string | null)[], verdict: Verdict, message = MESSAGE) =>
+  labelDecision(r(d, answers, quotes), message, verdict)
 
 describe('labelDecision', () => {
   test('a page range stays unclear even when all five readers agree (the case that fooled all five)', () => {
     expect(label('pages', five(5), five('5–10 page website'), 'settles').label).toBe('unclear')
   })
   test('a quote that settles the point confirms it, with the client’s own words and place', () => {
-    const got = label('deadline', five(3), five('BY friday'), 'settles')
+    const got = label('deadline', five(3), five('BY friday'), 'settles', CLEAR)
     expect(got).toMatchObject({ label: 'confirmed', quote: 'by Friday' })
-    expect(MESSAGE.slice(got.span!.start, got.span!.end)).toBe('by Friday')
+    expect(CLEAR.slice(got.span!.start, got.span!.end)).toBe('by Friday')
   })
   test('full agreement with no quote is only an assumption', () => {
     expect(label('payments', five('no'), none, 'failed')).toMatchObject({ label: 'assumed', quote: null, span: null })
@@ -41,7 +42,7 @@ describe('labelDecision', () => {
     expect(got.rule).toBe('The check failed, so we treat this as unclear')
   })
   test('two readers with a quote are not enough', () => {
-    const got = label('pages', five(4), ['4 pages', '4 pages', null, null, null], 'settles')
+    const got = label('pages', five(4), ['4 pages', '4 pages', null, null, null], 'settles', CLEAR)
     expect(got.label).toBe('unclear')
     expect(got.rule).toBe('Only two of five readers could quote the client')
   })

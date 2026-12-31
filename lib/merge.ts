@@ -1,8 +1,17 @@
 import { commonAnswer } from './answers'
 import type { Point, Review } from './types'
 
-const sameAnswer = (id: string, a: string | undefined, b: string | undefined) =>
-  a !== undefined && (a === b || (id === 'deadline' && Math.abs(Number(a) - Number(b)) <= 1))
+const DAY = /\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?[a-z]{3,9}\b/i
+
+/** True when a new, settled answer repeats the old one. A vaguer answer never does. */
+function repeats(old: Point, now: Point) {
+  const before = commonAnswer(old)
+  if (now.label !== 'confirmed' || before === undefined) return false
+  // Days are counted from today, so the same date can come out one day apart.
+  const day = (q: string | null) => q?.match(DAY)?.[0].toLowerCase()
+  if (old.id === 'deadline' && Math.abs(Number(before) - Number(now.value)) === 1) return day(old.quote) !== undefined && day(old.quote) === day(now.quote)
+  return before === now.value
+}
 
 /** Adds what the client's reply settled. A reply that contradicts them makes the point unclear again. */
 export function mergeReply(review: Review, found: Point[]): Review {
@@ -12,7 +21,7 @@ export function mergeReply(review: Review, found: Point[]): Review {
     const now = found.find(p => p.id === old.id)
     if (!now) return old
     if (old.label !== 'confirmed') return { ...now, answers: old.answers }
-    if (sameAnswer(old.id, commonAnswer(old), now.value)) return old
+    if (repeats(old, now)) return old
     return {
       ...now, label: 'unclear' as const, answers: old.answers,
       question: `First you wrote “${old.quote}”, then “${now.quote}”. Which one is right?`,

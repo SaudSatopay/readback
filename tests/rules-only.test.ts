@@ -13,8 +13,8 @@ test.each([
   ['I need a 6 page site', '6 page'], ['We want five pages', 'five pages'], ['a one-page site', 'one-page'],
 ])('confirms an exact page count: %s', (m, quote) => expect(confirmed(m)).toEqual([['pages', quote]]))
 test.each([
-  ['Done by Friday please', 'by Friday'], ['live by 20 January', 'by 20 January'], ['by January 20th, 2027', 'by January 20th, 2027'],
-  ['within 3 weeks', 'within 3 weeks'], ['by 15/02/2027', 'by 15/02/2027'],
+  ['Done by Friday please', 'by Friday'], ['live by 20 January', 'by 20 January'], ['The site goes live by January 20th, 2027', 'by January 20th, 2027'],
+  ['Ready within 3 weeks', 'within 3 weeks'], ['Launch by 15/02/2027', 'by 15/02/2027'],
 ])('confirms a named date: %s', (m, quote) => expect(confirmed(m)).toEqual([['deadline', quote]]))
 test.each(['a 5-10 page site', 'about 5 pages', 'a landing page', 'by my partner', 'within budget', 'made by hand'])(
   'confirms nothing for: %s', m => expect(confirmed(m)).toEqual([]))
