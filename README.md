@@ -76,8 +76,6 @@ When the client answers, paste that too:
 - **A failed check never confirms.** If it fails, is refused or times out, the point is Unclear at best. If the readers fail, backup mode takes over: simple rules that can confirm only one exact page count or one exact date, and the site says so.
 - **A quote settles only what it talks about.** "No online orders" says nothing about payments, and "we'll send photos" says nothing about a logo. Code checks this, whatever the AI says.
 - **A quote is judged with its sentence.** "We do not want a blog" must not confirm "a blog".
-- **Conflicting payment instructions stay open.** When one part rules out online payments and another requires them, both quotes appear beside a question about whether visitors should pay online. This also works in backup mode. The rule covers explicit wording and can miss indirect contradictions.
-- **Explicit feature lists get a second look.** Items under headings such as `Features:` or `Deliverables:` are checked even if the extractor missed them. Uncertain or negative bullets are left to the usual review. A failed check keeps an item out of the checklist.
 - **A client's answer goes through the same steps.** The stronger model says what each sentence does to a point: repeat, add, replace, contradict or only wish. Code can only hold it back: every word of a new line must be the client's, "maybe" changes nothing, and an agreed price never disappears.
 
 <details>
@@ -90,7 +88,6 @@ When the client answers, paste that too:
 | Read: 5 Claude Haiku readers and 1 extractor, at the same time | [`lib/ai/readers.ts`](lib/ai/readers.ts), [`lib/ai/extract.ts`](lib/ai/extract.ts) |
 | Match quotes, and read the sentence around them | [`lib/match.ts`](lib/match.ts), [`lib/context.ts`](lib/context.ts) |
 | Check: 1 Claude Opus call | [`lib/ai/check.ts`](lib/ai/check.ts) |
-| Compare explicit payment statements and recover missed list items | [`lib/payment-clash.ts`](lib/payment-clash.ts), [`lib/listed.ts`](lib/listed.ts) |
 | Label rules | [`lib/label.ts`](lib/label.ts) |
 | Read a client's answer, and hold it back | [`lib/reply.ts`](lib/reply.ts), [`lib/change.ts`](lib/change.ts), [`lib/merge.ts`](lib/merge.ts) |
 | Join the steps, 45-second limit | [`lib/review.ts`](lib/review.ts) |
