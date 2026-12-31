@@ -27,6 +27,8 @@ describe('callClaude', () => {
     parse.mockResolvedValue(ok({ a: 'x' }))
     expect(await ask()).toEqual({ a: 'x' })
     expect(sent()).toMatchObject({ max_tokens: 4000, output_config: { effort: 'low' } })
+    // The account refuses bursts. Several visitors at once must wait a moment, not land in backup mode.
+    expect(parse.mock.calls[0][1].maxRetries).toBeGreaterThanOrEqual(4)
     for (const key of ['temperature', 'top_p', 'top_k']) expect(sent()).not.toHaveProperty(key)
   })
   test.each(['refusal', 'max_tokens', 'schema_enforcement_failed'])('%s is an error, never an answer', async stop_reason => {
