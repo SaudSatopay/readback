@@ -4,8 +4,8 @@
 
 Readback is our answer to the "BriefReady: Project Brief Review" brief, built by team ALL STARS for BuildWithBold India 2026.
 
-- Live site: _added when it is deployed_
-- Accuracy, cost and limits: `/proof` on the live site
+- Live site: **https://readback-rouge.vercel.app** (no sign-in needed)
+- Accuracy, cost and limits: https://readback-rouge.vercel.app/proof
 
 ## Why
 
@@ -88,6 +88,7 @@ message -> hide contact details -> drop older quoted emails
 - The browser hides emails, payment ids, phone numbers and links **before** anything is sent. The server hides them again. Names and street addresses are not hidden.
 - We store nothing on a server. Your work stays in your browser tab until you close it. The AI provider may keep the cleaned text for up to 30 days.
 - The message is treated as text to read, never as instructions.
+- Each visitor can send 20 AI requests in 10 minutes. A Vercel firewall rule enforces this.
 - The API key stays on the server. Logs hold error types only, never message text.
 - A person edits everything and sends the reply themselves.
 
