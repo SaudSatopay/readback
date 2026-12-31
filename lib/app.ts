@@ -30,7 +30,10 @@ export const app = createStore<AppState>(FIRST)
 export function keepInThisTab() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
-    if (saved) app.set({ draft: saved.draft ?? '', session: saved.session ?? null, screen: saved.session ? 'result' : 'start' })
+    // Anything typed before the page was ready is newer than the saved draft.
+    const typed = document.querySelector<HTMLTextAreaElement>('#message')?.value
+    if (typed) app.set({ draft: typed })
+    else if (saved) app.set({ draft: saved.draft ?? '', session: saved.session ?? null, screen: saved.session ? 'result' : 'start' })
   } catch { /* storage is blocked or damaged: start fresh */ }
   return app.subscribe(() => {
     const { draft, session } = app.get()
@@ -42,7 +45,7 @@ let running: AbortController | null = null
 
 export function openBrief(review: Review, kept: Partial<Session> = {}) {
   const { draft, guess } = app.get()
-  app.set({ screen: 'result', session: { ...newSession(draft, review, guess), ...kept }, ready: null, step: null, notice: null })
+  app.set({ screen: 'result', session: { ...newSession(draft, review, guess), ...kept }, ready: null, step: null, notice: null }, 'open')
 }
 
 /** What the user did with a brief, carried over when the AI reads the same message again. */
@@ -57,31 +60,31 @@ export async function startReview({ retry = false, anyway = false } = {}) {
   if (bad) return app.set({ notice: bad })
 
   const mine = running = new AbortController()
-  app.set({ screen: 'reading', draft: message, notice: null, step: null, ready: null, guess: {} })
+  app.set({ screen: 'reading', draft: message, notice: null, step: null, ready: null, guess: {} }, 'read')
   try {
     const review = withOriginalWords(await requestReview(mask(message), step => app.set({ step }), mine.signal, anyway), message)
     if (before && review.mode === 'rules') back(before, 'server')
     else if (before) openBrief(review, work(before))
-    else if (review.scope === 'not_a_request') app.set({ screen: 'start', notice: 'not_a_request' })
+    else if (review.scope === 'not_a_request') app.set({ screen: 'start', notice: 'not_a_request' }, 'back')
     else if (Object.keys(app.get().guess).length) app.set({ ready: review })
     else openBrief(review)
   } catch (error) {
     const notice = error instanceof RequestError ? error.code : 'server'
     if (mine.signal.aborted) return
     if (before) back(before, notice)
-    else app.set({ screen: 'start', notice })
+    else app.set({ screen: 'start', notice }, 'back')
   } finally {
     if (running === mine) running = null
   }
 }
 
 /** The retry failed, so the brief the user already had comes back untouched. */
-const back = (session: Session, notice: Notice) => app.set({ screen: 'result', session, notice, step: null, ready: null })
+const back = (session: Session, notice: Notice) => app.set({ screen: 'result', session, notice, step: null, ready: null }, 'open')
 
 export function stopReview() {
   running?.abort()
   running = null
-  app.set({ screen: app.get().session ? 'result' : 'start', step: null, ready: null })
+  app.set({ screen: app.get().session ? 'result' : 'start', step: null, ready: null }, 'back')
 }
 
 /** Simple rules, in the browser. Works without the server or a connection. */
@@ -98,7 +101,7 @@ export function openSample(sample: Sample) {
   else void startReview()
 }
 
-export const newMessage = () => app.set({ ...FIRST })
+export const newMessage = () => app.set({ ...FIRST }, 'back')
 
 export function edit(change: (s: Session) => Partial<Session>) {
   const { session } = app.get()

@@ -9,9 +9,10 @@ export const CHECKER_MODEL = 'claude-opus-5-6'
 export class AiError extends Error {}
 
 export interface Usage { model: string; input: number; output: number }
-let onUsage: (u: Usage) => void = () => {}
-/** Lets the accuracy test count tokens. The app itself never sets this. */
-export const countUsage = (sink: typeof onUsage) => { onUsage = sink }
+type Sink = (u: Usage) => void
+const shared = globalThis as typeof globalThis & { readbackUsage?: Sink }
+/** Lets the accuracy test count tokens. The app itself never sets this. Global, because a script can load this file twice. */
+export const countUsage = (sink: Sink) => { shared.readbackUsage = sink }
 
 let client: Anthropic | undefined
 
@@ -28,7 +29,7 @@ export async function callClaude<T>(opts: {
       messages: [{ role: 'user', content: opts.user }],
       output_config: { effort: 'low', format: zodOutputFormat(opts.schema) },
     }, { timeout: 20_000, maxRetries: 1, signal: opts.signal })
-    onUsage({ model: opts.model, input: reply.usage.input_tokens, output: reply.usage.output_tokens })
+    shared.readbackUsage?.({ model: opts.model, input: reply.usage.input_tokens, output: reply.usage.output_tokens })
     if (reply.stop_reason !== 'end_turn' || reply.parsed_output == null) throw new AiError(`stopped: ${reply.stop_reason}`)
     return reply.parsed_output as T
   } catch (error) {

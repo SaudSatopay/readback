@@ -66,13 +66,18 @@ export async function readReply({ reply, sent, extra }: ReplyInput, signal?: Abo
     const { answer, quote, asked } = read[d.id]
     const at = locate(quote)
     if (!at || answer == null) continue
-    const value = typeof answer === 'number' ? String(Math.max(1, Math.round(answer))) : answer
+    const value = typeof answer === 'number' ? String(Math.max(0, Math.round(answer))) : answer
     const question = asked && findQuote(sent, asked) ? asked : null
     // "Yes" means nothing unless we know which question it answers.
     const lost = bareYes(at.quote) && !question
     const range = isRange(d.id, at.quote)
     drafts.push({
-      item: { id: d.id, question: question ?? d.check ?? d.reader, answer: question || !d.check ? d.show(value) : 'yes', quote: at.quote, sentence: at.sentence },
+      // Name the point in the answer. A bare "Yes" beside "We would plan no payments, is that right?" can be read either way.
+      item: {
+        id: d.id, quote: at.quote, sentence: at.sentence,
+        question: question ? `${d.reader} The builder had asked: “${question}”` : d.check ?? d.reader,
+        answer: d.check && !question ? 'yes' : `${d.title}: ${d.answers === 'number' ? d.show(value) : value.replace(/_/g, ' ')}`,
+      },
       build: verdict => {
         const settled = verdict === 'settles' && !range && !lost
         return {

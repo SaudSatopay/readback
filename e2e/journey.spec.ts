@@ -18,7 +18,10 @@ async function open(page: Page, message = MESSAGE) {
   await page.getByLabel('Client’s message').fill(message)
   await page.getByRole('button', { name: 'Read it back' }).click()
   await expect(page.getByRole('heading', { name: 'The brief' })).toBeVisible()
+  await settled(page)
 }
+/** Waits until everything has landed, as a person would before clicking. */
+const settled = (page: Page) => page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || Number(a.effect?.getComputedTiming().endTime) > 5000))
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText())
 
 test.describe('on a computer', () => {
@@ -46,7 +49,7 @@ test.describe('on a computer', () => {
     expect(brief).toContain('[x] Contact form: “a contact form”')
 
     const reply = page.getByRole('textbox', { name: 'Your reply' })
-    await expect(reply).toHaveValue(/You wrote “5–10 page website”\. How many pages exactly/)
+    await expect(reply).toHaveValue(/You wrote “5–10 page”\. How many pages exactly/)
     await expect(reply).not.toHaveValue(/rounds of changes/)
     await reply.fill('Hi Meera, one question: how many pages?')
     await page.getByRole('button', { name: 'Copy reply' }).click()
@@ -148,6 +151,15 @@ test.describe('when something goes wrong', () => {
     await page.getByLabel('Client’s message').fill(message)
     await page.getByRole('button', { name: 'Read it back' }).click()
   }
+  test('text typed before the page is ready is never replaced by an older draft', async ({ page }) => {
+    await send(page, 'an old draft')
+    await expect(page.locator('.notice')).toContainText('at least 20')
+    await page.route('**/*.js', async r => { await new Promise(x => setTimeout(x, 700)); await r.continue() })
+    await page.goto('/', { waitUntil: 'commit' })
+    await page.getByLabel('Client’s message').fill('A newer message about a website')
+    await page.waitForTimeout(1500)
+    await expect(page.getByLabel('Client’s message')).toHaveValue('A newer message about a website')
+  })
   test('too short and too long say what to do, and keep the text', async ({ page }) => {
     await send(page, 'a website')
     await expect(page.locator('.notice')).toContainText('at least 20 characters')
@@ -195,12 +207,25 @@ test.describe('on a phone', () => {
     await expect(page.getByText('This is backup mode')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Ask this' })).toBeInViewport({ ratio: 1 })
   })
+  test('the row of markers stays on screen while the cards change', async ({ page }) => {
+    await mock(page)
+    await page.goto('/')
+    await page.getByLabel('Client’s message').fill(MESSAGE)
+    await page.getByRole('button', { name: 'Read it back' }).click()
+    await expect(page.getByRole('heading', { name: '“5–10 page” doesn’t settle it' })).toBeVisible()
+    await settled(page)
+    await page.getByRole('button', { name: 'Ask this' }).click()
+    const layers = await page.waitForFunction(() => { const l = document.getAnimations().map(a => (a.effect as KeyframeEffect)?.pseudoElement ?? '').filter(p => p.startsWith('::view-transition-')); return l.length ? l.join() : null })
+    expect(await layers.jsonValue()).toContain('(strip)')
+    await settled(page)
+    await expect(page.locator('.walk .strip')).toBeInViewport({ ratio: 1 })
+  })
   test('one point at a time, then the brief and reply', async ({ page }) => {
     await mock(page)
     await page.goto('/')
     await page.getByLabel('Client’s message').fill(MESSAGE)
     await page.getByRole('button', { name: 'Read it back' }).click()
-    await expect(page.getByRole('heading', { name: '“5–10 page website” doesn’t settle it' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '“5–10 page” doesn’t settle it' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Ask this' })).toBeInViewport({ ratio: 1 })
     await expect(page.locator('.bubble .active').first()).toBeInViewport()
     await page.getByRole('button', { name: 'I already know this' }).click()
@@ -227,10 +252,11 @@ for (const [name, width] of [['computer', 1440], ['tablet', 820], ['phone', 375]
     await page.getByLabel('Client’s message').fill(MESSAGE)
     await page.getByRole('button', { name: 'Read it back' }).click()
     await expect(page.getByText('of 11 points settled')).toBeVisible()
-    await page.waitForTimeout(600)
+    await settled(page)
     await check()
     if (name === 'phone') {
       await page.getByRole('button', { name: 'Brief and reply' }).click()
+      await settled(page)
       await check()
     }
   })
@@ -260,13 +286,12 @@ test('every card of the walk-through has its own picture, and dawn waits until n
   await page.getByRole('button', { name: 'Read it back' }).click()
   await page.getByRole('button', { name: 'Use backup mode' }).click()
   await page.getByRole('button', { name: 'Walk me through it' }).click()
-  const picture = () => page.locator('.walk-film').evaluate(e => getComputedStyle(e).backgroundImage.match(/film\/([^"]+)/)![1])
-  const seen: string[] = []
-  for (let i = 0; i < 10; i++) {
-    seen.push(await picture())
+  const picture = () => page.locator('.walk-film').evaluate(e => getComputedStyle(e).backgroundImage.match(/film\/([^"]+)/)?.[1])
+  for (const name of ['w1.webp', 'w2.webp', ...[3, 4, 5, 6, 7, 8, 9, 10].map(n => `y${n}.webp`)]) {
+    await expect.poll(picture).toBe(name)
+    await settled(page)
     await page.locator('.walk-actions .big').click()
   }
-  expect(seen).toEqual(['w1.webp', 'w2.webp', ...[3, 4, 5, 6, 7, 8, 9, 10].map(n => `y${n}.webp`)])
   await expect(page.getByRole('heading', { name: 'Your reply is ready' })).toBeVisible()
   expect(await picture()).toBe('start.jpg')
   await page.waitForLoadState('networkidle')
@@ -284,6 +309,32 @@ test('the film starts by itself, then loops, and never blocks the paste box', as
   await page.waitForTimeout(400)
   expect(await at()).not.toBe(first)
   await expect(page.getByLabel('Client’s message')).toHaveValue('A site for our shop, please')
+})
+
+test('screens change with one camera move, and the brief never flashes before it lands', async ({ page }) => {
+  await mock(page, bakeryReview(), 300)
+  await page.addInitScript(() => {
+    const log: string[] = []
+    Object.assign(window, { moves: log })
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (o => { const t = start(o); log.push([...(typeof o === 'object' && o?.types ? o.types : [])].join()); return t }) as typeof document.startViewTransition
+    new MutationObserver(() => { const c = document.querySelector('.columns'); if (c && !log.includes('landing') && !log.includes('flash')) log.push(c.classList.contains('landing') ? 'landing' : 'flash') }).observe(document, { childList: true, subtree: true })
+  })
+  await open(page)
+  await page.waitForTimeout(900)
+  await page.getByRole('button', { name: 'Walk me through it' }).click()
+  await page.getByRole('button', { name: 'Ask this' }).click()
+  await expect(page.getByRole('heading', { name: '“easy to update” doesn’t settle it' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'The brief' })).toBeVisible()
+  await expect(page.getByText('They wrote “easy to update”.')).toBeVisible()
+  await page.waitForTimeout(900)
+  await page.getByRole('link', { name: 'How accurate is it?' }).click()
+  await expect(page.getByRole('heading', { name: 'How accurate is it?' })).toBeVisible()
+  await page.waitForTimeout(900)
+  expect(await page.evaluate(() => (window as unknown as { moves: string[] }).moves)).toEqual(['read', 'open', 'landing', 'closer', 'next', 'away', 'proof'])
+  await page.getByRole('link', { name: 'Readback' }).click()
+  await expect(page.getByRole('heading', { name: 'The brief' })).toBeVisible()
 })
 
 test('visitors who ask for less motion get the still picture, not the film', async ({ page }) => {

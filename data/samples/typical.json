@@ -1,1 +1,422 @@
-{ "id": "typical", "title": "typical", "message": "Hi! I need a simple 5–10 page website for my bakery, Crumb & Co. Core pages are Home, Menu, About and Contact, with a contact form. I will send the photos.\n\nWe open on 20 January, so it should be live by then. Make it modern and easy to update.\n\nThanks, Meera", "review": null }
+{
+  "id": "typical",
+  "title": "typical",
+  "message": "Hi! I need a simple 5–10 page website for my bakery, Crumb & Co. Core pages are Home, Menu, About and Contact, with a contact form. I will send the photos.\n\nWe open on 20 January, so it should be live by then. Make it modern and easy to update.\n\nThanks, Meera",
+  "review": {
+    "mode": "saved",
+    "scope": "website",
+    "readers": 5,
+    "points": [
+      {
+        "id": "deadline",
+        "kind": "decision",
+        "title": "Deadline",
+        "label": "confirmed",
+        "category": "date",
+        "quote": "We open on 20 January, so it should be live by then",
+        "span": {
+          "start": 157,
+          "end": 208
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "20"
+          },
+          {
+            "reader": "studio",
+            "answer": "20"
+          },
+          {
+            "reader": "shop",
+            "answer": "20"
+          },
+          {
+            "reader": "budget",
+            "answer": "20"
+          },
+          {
+            "reader": "agency",
+            "answer": "20"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "pages",
+        "kind": "decision",
+        "title": "Pages",
+        "label": "unclear",
+        "category": "deliverable",
+        "quote": "5–10 page",
+        "span": {
+          "start": 20,
+          "end": 29
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "7"
+          },
+          {
+            "reader": "studio",
+            "answer": "7"
+          },
+          {
+            "reader": "shop",
+            "answer": "7"
+          },
+          {
+            "reader": "budget",
+            "answer": "7"
+          },
+          {
+            "reader": "agency",
+            "answer": "6"
+          }
+        ],
+        "question": "You wrote “5–10 page”. How many pages exactly, and which ones?",
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "partly",
+          "rule": "The client gave a range, not one answer"
+        }
+      },
+      {
+        "id": "payments",
+        "kind": "decision",
+        "title": "Payments",
+        "label": "assumed",
+        "category": "feature",
+        "quote": null,
+        "span": null,
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "no"
+          },
+          {
+            "reader": "studio",
+            "answer": "no"
+          },
+          {
+            "reader": "shop",
+            "answer": "no"
+          },
+          {
+            "reader": "budget",
+            "answer": "no"
+          },
+          {
+            "reader": "agency",
+            "answer": "no"
+          }
+        ],
+        "question": "We would plan no online payments. Is that right?",
+        "trace": {
+          "quoted": 0,
+          "total": 5,
+          "verdict": "failed",
+          "rule": "No reader could quote the client, yet all five gave the same answer"
+        }
+      },
+      {
+        "id": "text_by",
+        "kind": "decision",
+        "title": "Page text",
+        "label": "assumed",
+        "category": "responsibility",
+        "quote": null,
+        "span": null,
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "client"
+          },
+          {
+            "reader": "studio",
+            "answer": "client"
+          },
+          {
+            "reader": "shop",
+            "answer": "client"
+          },
+          {
+            "reader": "budget",
+            "answer": "client"
+          },
+          {
+            "reader": "agency",
+            "answer": "client"
+          }
+        ],
+        "question": "We would expect you to write the text. Is that right?",
+        "trace": {
+          "quoted": 0,
+          "total": 5,
+          "verdict": "failed",
+          "rule": "No reader could quote the client, yet all five gave the same answer"
+        }
+      },
+      {
+        "id": "photos_by",
+        "kind": "decision",
+        "title": "Photos and logo",
+        "label": "confirmed",
+        "category": "responsibility",
+        "quote": "I will send the photos",
+        "span": {
+          "start": 132,
+          "end": 154
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "client"
+          },
+          {
+            "reader": "studio",
+            "answer": "client"
+          },
+          {
+            "reader": "shop",
+            "answer": "client"
+          },
+          {
+            "reader": "budget",
+            "answer": "client"
+          },
+          {
+            "reader": "agency",
+            "answer": "client"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "revisions",
+        "kind": "decision",
+        "title": "Rounds of changes",
+        "label": "assumed",
+        "category": "constraint",
+        "quote": null,
+        "span": null,
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "2"
+          },
+          {
+            "reader": "studio",
+            "answer": "2"
+          },
+          {
+            "reader": "shop",
+            "answer": "2"
+          },
+          {
+            "reader": "budget",
+            "answer": "2"
+          },
+          {
+            "reader": "agency",
+            "answer": "2"
+          }
+        ],
+        "question": "We would plan 2 rounds of changes. Is that right?",
+        "trace": {
+          "quoted": 0,
+          "total": 5,
+          "verdict": "failed",
+          "rule": "No reader could quote the client, yet all five gave the same answer"
+        }
+      },
+      {
+        "id": "finished_when",
+        "kind": "decision",
+        "title": "Finished when",
+        "label": "unclear",
+        "category": "constraint",
+        "quote": "We open on 20 January, so it should be live by then",
+        "span": {
+          "start": 157,
+          "end": 208
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "site_live"
+          },
+          {
+            "reader": "studio",
+            "answer": "site_live"
+          },
+          {
+            "reader": "shop",
+            "answer": "site_live"
+          },
+          {
+            "reader": "budget",
+            "answer": "site_live"
+          },
+          {
+            "reader": "agency",
+            "answer": "site_live"
+          }
+        ],
+        "question": "You wrote “We open on 20 January, so it should be live by then”. What has to be true for you to call this finished?",
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "partly",
+          "rule": "The client’s words only partly answer this"
+        }
+      },
+      {
+        "id": "enquiry_form",
+        "kind": "decision",
+        "title": "Contact form",
+        "label": "confirmed",
+        "category": "feature",
+        "quote": "with a contact form",
+        "span": {
+          "start": 111,
+          "end": 130
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "yes"
+          },
+          {
+            "reader": "studio",
+            "answer": "yes"
+          },
+          {
+            "reader": "shop",
+            "answer": "yes"
+          },
+          {
+            "reader": "budget",
+            "answer": "yes"
+          },
+          {
+            "reader": "agency",
+            "answer": "yes"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "self_edit",
+        "kind": "decision",
+        "title": "Editing it later",
+        "label": "unclear",
+        "category": "feature",
+        "quote": "Make it modern and easy to update",
+        "span": {
+          "start": 210,
+          "end": 243
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "yes"
+          },
+          {
+            "reader": "studio",
+            "answer": "yes"
+          },
+          {
+            "reader": "shop",
+            "answer": "yes"
+          },
+          {
+            "reader": "budget",
+            "answer": "yes"
+          },
+          {
+            "reader": "agency",
+            "answer": "yes"
+          }
+        ],
+        "question": "You wrote “Make it modern and easy to update”. Do you want to edit the site yourself later?",
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "partly",
+          "rule": "The client’s words only partly answer this"
+        }
+      },
+      {
+        "id": "stated-0",
+        "kind": "stated",
+        "title": "Core pages",
+        "label": "confirmed",
+        "category": "deliverable",
+        "quote": "Core pages are Home, Menu, About and Contact, with a contact form",
+        "span": {
+          "start": 65,
+          "end": 130
+        },
+        "answers": [],
+        "question": null,
+        "trace": {
+          "quoted": 1,
+          "total": 1,
+          "verdict": "settles",
+          "rule": "The client states this, and the check agreed"
+        }
+      },
+      {
+        "id": "vague-0",
+        "kind": "vague",
+        "title": "simple",
+        "label": "unclear",
+        "category": null,
+        "quote": "simple",
+        "span": {
+          "start": 13,
+          "end": 19
+        },
+        "answers": [],
+        "question": null,
+        "trace": null
+      },
+      {
+        "id": "vague-1",
+        "kind": "vague",
+        "title": "modern",
+        "label": "unclear",
+        "category": null,
+        "quote": "modern",
+        "span": {
+          "start": 218,
+          "end": 224
+        },
+        "answers": [],
+        "question": null,
+        "trace": null
+      }
+    ]
+  }
+}

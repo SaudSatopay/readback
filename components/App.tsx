@@ -1,16 +1,21 @@
 'use client'
-import { useEffect } from 'react'
-import { app, keepInThisTab } from '@/lib/app'
+import { useLayoutEffect, useRef } from 'react'
 import { Reading } from './Reading'
 import { Result } from './Result'
 import { Start } from './Start'
+import { AppState, useApp } from './state'
 
-export function App() {
-  const { screen, session } = app.use()
-  useEffect(() => keepInThisTab(), [])
-  useEffect(() => { if (screen !== 'start') window.scrollTo(0, 0) }, [screen])
+function Screen() {
+  const { screen, session, move } = useApp()
+  const last = useRef(screen)
+  useLayoutEffect(() => {
+    if (last.current !== screen) window.scrollTo(0, 0)
+    last.current = screen
+  }, [screen])
 
   if (screen === 'reading') return <Reading />
-  if (screen === 'result' && session) return <Result session={session} />
+  if (screen === 'result' && session) return <Result session={session} landing={move === 'open'} />
   return <Start />
 }
+
+export const App = () => <AppState><Screen /></AppState>

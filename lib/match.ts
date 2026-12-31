@@ -32,6 +32,12 @@ function find(message: string, wanted: string): Span | null {
   return null
 }
 
+/** Drops a full stop or comma from the end of a span. */
+export function trimEnd(message: string, span: Span): Span {
+  const extra = message.slice(span.start, span.end).match(/[\s.,;:!]+$/)?.[0].length ?? 0
+  return { start: span.start, end: span.end - extra }
+}
+
 /** Finds a quote word for word. Returns where it sits in the original message, or null. */
 export function findQuote(message: string, quote: string): Span | null {
   const wanted = fold(quote).out.trim()

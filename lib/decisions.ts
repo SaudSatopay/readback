@@ -76,6 +76,7 @@ export const DECISIONS: Decision[] = [
   {
     id: 'photos_by', title: 'Photos and logo', category: 'responsibility', answers: ['client', 'builder'],
     reader: 'Who supplies the photos and logo?',
+    check: 'Do these words say who supplies the photos?',
     guess: 'who supplies the photos',
     show: a => (a === 'client' ? 'Client' : 'You'),
     ask: {
@@ -99,6 +100,7 @@ export const DECISIONS: Decision[] = [
     id: 'finished_when', title: 'Finished when', category: 'constraint',
     answers: ['client_approves', 'site_live', 'files_handed_over'],
     reader: 'What makes the job finished: the client approves it, the site is live, or the files are handed over?',
+    check: 'Does the sentence with these words say what must be true for the whole job to count as finished?',
     guess: 'when this job is finished',
     show: a => ({ client_approves: 'Client approves', site_live: 'Site is live', files_handed_over: 'Files handed over' })[a] ?? a,
     ask: {

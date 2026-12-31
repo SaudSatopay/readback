@@ -1,16 +1,18 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { app, newMessage, startReview } from '@/lib/app'
+import { addTransitionType, startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { newMessage, startReview } from '@/lib/app'
 import { briefToText } from '@/lib/export'
 import { decision } from '@/lib/decisions'
 import { scoreGuess } from '@/lib/guess'
-import { view as work, type Session, type View } from '@/lib/session'
+import { view as work, type Row, type Session, type View } from '@/lib/session'
 import { Checklist } from './Checklist'
 import { CopyButton } from './Copy'
 import { Message } from './Message'
 import { Reply, ReplyRound } from './Reply'
 import { Rows } from './Rows'
+import { Logo, Scene, Stage, Travelling } from './Shared'
+import { useApp } from './state'
 import { Stay } from './Stay'
 import { Strip } from './Strip'
 import { TwoSites } from './TwoSites'
@@ -23,9 +25,9 @@ const usePhone = () => useSyncExternalStore(
 
 function Notices({ session }: { session: Session }) {
   const { mode, scope, failed, readers, older } = session.review
-  const { notice } = app.use()
+  const { notice } = useApp()
   return (
-    <>
+    <div className="notices">
       {mode === 'rules' && (
         <p className="banner">
           <b>This is backup mode.</b> <span className="more">The AI didn’t answer, so simple rules read the message. They can confirm only an exact page count or a date. </span>
@@ -39,7 +41,7 @@ function Notices({ session }: { session: Session }) {
       {failed?.includes('extract') && <p className="banner"><b>We couldn’t list the extra details</b> the client gave, so only the nine main decisions are here. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
       {scope === 'other' && <p className="banner"><b>This may not be a website job.</b> We only know which questions to ask about websites.</p>}
       {mode === 'ai' && readers > 0 && readers < 5 && <p className="banner">{readers} of 5 readers finished. The labels follow the same rules.</p>}
-    </>
+    </div>
   )
 }
 
@@ -73,15 +75,16 @@ function Paper({ view }: { view: View }) {
   )
 }
 
-export function Result({ session }: { session: Session }) {
+const isOpen = (r: Row) => r.state === 'unclear' || r.state === 'missing'
+
+/** The brief, or the walk-through. `landing` drops the phone, the report and the pad onto the road once. */
+export function Result({ session, landing }: { session: Session; landing: boolean }) {
   const phone = usePhone()
   const view = useMemo(() => work(session), [session])
   const [open, setOpen] = useState<string | null>(() => view.rows.find(r => r.number === 1)?.id ?? null)
+  const [at, setAt] = useState<string | null>(() => view.rows.find(isOpen)?.id ?? null)
   const [walking, setWalking] = useState<boolean | null>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
   const walk = walking ?? phone
-
-  useEffect(() => { if (walk && !phone) dialog.current?.showModal() }, [walk, phone])
 
   const show = (id: string) => {
     setOpen(id)
@@ -89,30 +92,58 @@ export function Result({ session }: { session: Session }) {
     row?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     row?.querySelector<HTMLElement>('.row-toggle')?.focus({ preventScroll: true })
   }
-  const walkView = <Walk session={session} view={view} onDone={() => setWalking(false)} />
+  /** Zooms into a marker, or back out to its line in the brief. */
+  const setWalk = (on: boolean) => startTransition(() => {
+    addTransitionType(on ? 'closer' : 'away')
+    if (on) setAt(view.rows.find(r => r.id === open && isOpen(r))?.id ?? view.rows.find(isOpen)?.id ?? null)
+    else if (at) setOpen(at)
+    setWalking(on)
+  })
+  /** Moves to another card. Later points come in from the right, earlier ones from the left. */
+  const turn = (id: string | null) => startTransition(() => {
+    const place = (x: string | null) => (x === null ? view.rows.length : view.rows.findIndex(r => r.id === x))
+    addTransitionType(id === null ? 'end' : place(id) >= place(at) ? 'next' : 'prev')
+    setAt(id)
+  })
+
+  const leave = useEffectEvent((e: KeyboardEvent) => { if (e.key === 'Escape' && walk && !phone) setWalk(false) })
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => leave(e)
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [])
+  useLayoutEffect(() => { if (walking !== null) window.scrollTo(0, 0) }, [walking])
 
   return (
     <>
-      <div className={`result${phone && walk ? ' walking' : ''}`}>
+      <Scene>
+      <div className={`result${walk ? ' walking' : ''}`}>
         <header className="top">
-          <p className="logo">Readback</p>
-          {!(phone && walk) && <Strip view={view} active={open} onOpen={show} />}
+          <Logo />
+          {!(phone && walk) && <Strip view={view} active={walk ? at : open} onOpen={walk ? turn : show} />}
           <nav>
-            {phone && walk
-              ? <button type="button" className="link" onClick={() => setWalking(false)}>Brief and reply</button>
-              : <button type="button" className="button dark" onClick={() => setWalking(true)}>Walk me through it</button>}
+            <button type="button" className={phone && walk ? 'link' : 'button dark'} onClick={() => setWalk(!walk)}>{walk ? 'Brief and reply' : 'Walk me through it'}</button>
             <button type="button" className={phone ? 'link' : 'button dark'} onClick={newMessage} aria-label="New message">{phone ? 'New' : 'New message'}</button>
           </nav>
         </header>
 
-        {phone && walk ? <main><h1 className="sr">Review</h1><Notices session={session} />{walkView}</main> : (
-          <main className="columns">
+        {walk ? (
+          <Stage key="walk">
+          <main>
+            <h1 className="sr">Review, one point at a time</h1>
+            <Notices session={session} />
+            <Walk session={session} view={view} at={at} turn={turn} phone={phone} entered={walking === true} onDone={() => setWalk(false)} />
+          </main>
+          </Stage>
+        ) : (
+          <Stage key="brief">
+          <main className={`columns${landing && walking === null ? ' landing' : ''}`}>
             <h1 className="sr">Review of the client’s message</h1>
             <Stay>
               <section className="handset">
                 <div className="handset-bar" aria-hidden><span>23:14</span><i /></div>
                 <h2><span className="face" aria-hidden>C</span>Client</h2>
-                <Message session={session} onOpen={show} active={open} />
+                <Travelling><Message session={session} onOpen={show} active={open} /></Travelling>
                 <p className="delivered" aria-hidden>Delivered</p>
               </section>
               <TwoSites review={session.review} />
@@ -129,21 +160,17 @@ export function Result({ session }: { session: Session }) {
                 <button type="button" className="button line" onClick={() => download(briefToText(view))}>Download</button>
                 <button type="button" className="button line" onClick={() => window.print()}>Print</button>
               </div>
-              <p className="small">Only the client’s own words can confirm a point. <Link href="/proof">How accurate is it?</Link></p>
+              <p className="small">Only the client’s own words can confirm a point. <Link href="/proof" transitionTypes={['proof']}>How accurate is it?</Link></p>
             </section>
             <Stay>
               <Reply session={session} view={view} />
               <ReplyRound />
             </Stay>
           </main>
-        )}
-        {walk && !phone && (
-          <dialog ref={dialog} className="walk-dialog" aria-label="One point at a time" onClose={() => setWalking(null)}>
-            <button type="button" className="close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
-            <Walk session={session} view={view} onDone={() => dialog.current?.close()} />
-          </dialog>
+          </Stage>
         )}
       </div>
+      </Scene>
       <Paper view={view} />
     </>
   )

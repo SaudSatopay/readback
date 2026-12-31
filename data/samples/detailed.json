@@ -1,1 +1,421 @@
-{ "id": "detailed", "title": "detailed", "message": "Hello,\n\nOur physiotherapy clinic needs a new website with exactly 6 pages: Home, Services, Our Team, Prices, FAQ and Contact.\n\n- It must be live by 15 February 2027.\n- No online payments. Patients pay at the clinic.\n- We will write all the text ourselves and send you our logo and photos.\n- The Contact page needs a form that asks for name, phone number and preferred time.\n- We want to change prices and opening hours ourselves after launch.\n- Please include two rounds of changes in your price.\n- Our budget is ₹45,000.\n\nWe will call it finished when all six pages are live on our own domain and our manager has approved them.\n\nRegards,\nFaisal", "review": null }
+{
+  "id": "detailed",
+  "title": "detailed",
+  "message": "Hello,\n\nOur physiotherapy clinic needs a new website with exactly 6 pages: Home, Services, Our Team, Prices, FAQ and Contact.\n\n- It must be live by 15 February 2027.\n- No online payments. Patients pay at the clinic.\n- We will write all the text ourselves and send you our logo and photos.\n- The Contact page needs a form that asks for name, phone number and preferred time.\n- We want to change prices and opening hours ourselves after launch.\n- Please include two rounds of changes in your price.\n- Our budget is ₹45,000.\n\nWe will call it finished when all six pages are live on our own domain and our manager has approved them.\n\nRegards,\nFaisal",
+  "review": {
+    "mode": "saved",
+    "scope": "website",
+    "readers": 5,
+    "points": [
+      {
+        "id": "deadline",
+        "kind": "decision",
+        "title": "Deadline",
+        "label": "confirmed",
+        "category": "date",
+        "quote": "It must be live by 15 February 2027",
+        "span": {
+          "start": 129,
+          "end": 164
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "46"
+          },
+          {
+            "reader": "studio",
+            "answer": "46"
+          },
+          {
+            "reader": "shop",
+            "answer": "46"
+          },
+          {
+            "reader": "budget",
+            "answer": "46"
+          },
+          {
+            "reader": "agency",
+            "answer": "46"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "pages",
+        "kind": "decision",
+        "title": "Pages",
+        "label": "confirmed",
+        "category": "deliverable",
+        "quote": "exactly 6 pages: Home, Services, Our Team, Prices, FAQ and Contact",
+        "span": {
+          "start": 58,
+          "end": 124
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "6"
+          },
+          {
+            "reader": "studio",
+            "answer": "6"
+          },
+          {
+            "reader": "shop",
+            "answer": "6"
+          },
+          {
+            "reader": "budget",
+            "answer": "6"
+          },
+          {
+            "reader": "agency",
+            "answer": "6"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "payments",
+        "kind": "decision",
+        "title": "Payments",
+        "label": "confirmed",
+        "category": "constraint",
+        "quote": "No online payments. Patients pay at the clinic",
+        "span": {
+          "start": 168,
+          "end": 214
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "no"
+          },
+          {
+            "reader": "studio",
+            "answer": "no"
+          },
+          {
+            "reader": "shop",
+            "answer": "no"
+          },
+          {
+            "reader": "budget",
+            "answer": "no"
+          },
+          {
+            "reader": "agency",
+            "answer": "no"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "text_by",
+        "kind": "decision",
+        "title": "Page text",
+        "label": "confirmed",
+        "category": "responsibility",
+        "quote": "We will write all the text ourselves",
+        "span": {
+          "start": 218,
+          "end": 254
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "client"
+          },
+          {
+            "reader": "studio",
+            "answer": "client"
+          },
+          {
+            "reader": "shop",
+            "answer": "client"
+          },
+          {
+            "reader": "budget",
+            "answer": "client"
+          },
+          {
+            "reader": "agency",
+            "answer": "client"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "photos_by",
+        "kind": "decision",
+        "title": "Photos and logo",
+        "label": "confirmed",
+        "category": "responsibility",
+        "quote": "send you our logo and photos",
+        "span": {
+          "start": 259,
+          "end": 287
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "client"
+          },
+          {
+            "reader": "studio",
+            "answer": "client"
+          },
+          {
+            "reader": "shop",
+            "answer": "client"
+          },
+          {
+            "reader": "budget",
+            "answer": "client"
+          },
+          {
+            "reader": "agency",
+            "answer": "client"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "revisions",
+        "kind": "decision",
+        "title": "Rounds of changes",
+        "label": "confirmed",
+        "category": "constraint",
+        "quote": "Please include two rounds of changes in your price",
+        "span": {
+          "start": 445,
+          "end": 495
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "2"
+          },
+          {
+            "reader": "studio",
+            "answer": "2"
+          },
+          {
+            "reader": "shop",
+            "answer": "2"
+          },
+          {
+            "reader": "budget",
+            "answer": "2"
+          },
+          {
+            "reader": "agency",
+            "answer": "2"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "finished_when",
+        "kind": "decision",
+        "title": "Finished when",
+        "label": "confirmed",
+        "category": "constraint",
+        "quote": "We will call it finished when all six pages are live on our own domain and our manager has approved them",
+        "span": {
+          "start": 523,
+          "end": 627
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "client_approves"
+          },
+          {
+            "reader": "studio",
+            "answer": "client_approves"
+          },
+          {
+            "reader": "shop",
+            "answer": "client_approves"
+          },
+          {
+            "reader": "budget",
+            "answer": "client_approves"
+          },
+          {
+            "reader": "agency",
+            "answer": "client_approves"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "enquiry_form",
+        "kind": "decision",
+        "title": "Contact form",
+        "label": "confirmed",
+        "category": "feature",
+        "quote": "The Contact page needs a form that asks for name, phone number and preferred time",
+        "span": {
+          "start": 291,
+          "end": 372
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "yes"
+          },
+          {
+            "reader": "studio",
+            "answer": "yes"
+          },
+          {
+            "reader": "shop",
+            "answer": "yes"
+          },
+          {
+            "reader": "budget",
+            "answer": "yes"
+          },
+          {
+            "reader": "agency",
+            "answer": "yes"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "self_edit",
+        "kind": "decision",
+        "title": "Editing it later",
+        "label": "confirmed",
+        "category": "feature",
+        "quote": "We want to change prices and opening hours ourselves after launch",
+        "span": {
+          "start": 376,
+          "end": 441
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "yes"
+          },
+          {
+            "reader": "studio",
+            "answer": "yes"
+          },
+          {
+            "reader": "shop",
+            "answer": "yes"
+          },
+          {
+            "reader": "budget",
+            "answer": "yes"
+          },
+          {
+            "reader": "agency",
+            "answer": "yes"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "stated-4",
+        "kind": "stated",
+        "title": "Budget",
+        "label": "confirmed",
+        "category": "constraint",
+        "quote": "Our budget is ₹45,000",
+        "span": {
+          "start": 499,
+          "end": 520
+        },
+        "answers": [],
+        "question": null,
+        "trace": {
+          "quoted": 1,
+          "total": 1,
+          "verdict": "settles",
+          "rule": "The client states this, and the check agreed"
+        }
+      },
+      {
+        "id": "stated-5",
+        "kind": "stated",
+        "title": "Own domain",
+        "label": "confirmed",
+        "category": "constraint",
+        "quote": "all six pages are live on our own domain",
+        "span": {
+          "start": 553,
+          "end": 593
+        },
+        "answers": [],
+        "question": null,
+        "trace": {
+          "quoted": 1,
+          "total": 1,
+          "verdict": "settles",
+          "rule": "The client states this, and the check agreed"
+        }
+      }
+    ]
+  }
+}

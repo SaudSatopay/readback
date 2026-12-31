@@ -1,6 +1,7 @@
-import { contradicted, COUNT, undercut } from './context'
-import { findQuote } from './match'
+import { contradicted, COUNT, mentions, sentenceSpan, undercut } from './context'
+import { findQuote, trimEnd } from './match'
 import type { DecisionId, Label, Reading, Span, Verdict } from './types'
+import { findVague } from './vague'
 
 export interface Labelled { label: Label; quote: string | null; span: Span | null; rule: string }
 
@@ -24,9 +25,20 @@ export function isRange(decision: DecisionId, quote: string): boolean {
 
 const quoted = (readings: Reading[], message: string) =>
   readings.flatMap(r => {
-    const span = r.quote ? findQuote(message, r.quote) : null
-    return span ? [{ answer: r.answer, quote: message.slice(span.start, span.end), span }] : []
+    const at = r.quote ? findQuote(message, r.quote) : null
+    if (!at) return []
+    // "Finished" often has two conditions, so show the client's whole sentence when it isn't too long.
+    const whole = r.decision === 'finished_when' ? sentenceSpan(message, at) : at
+    const span = trimEnd(message, whole.end - whole.start <= 200 ? whole : at)
+    return [{ answer: r.answer, quote: message.slice(span.start, span.end), span }]
   })
+
+/** The unclear words themselves, without the rest of the sentence around them. */
+function tight(decision: DecisionId, message: string, span: Span): Span {
+  const inside = (x: Span) => x.start >= span.start && x.end <= span.end
+  const words = mentions(decision, message).map(m => m.span).find(inside)
+  return words ?? (decision === 'deadline' ? findVague(message).find(v => v.about === 'time' && inside(v.span))?.span : undefined) ?? span
+}
 
 /** Two readers can count the days to one date differently. The same words mean the same date. */
 function sameAnswers(decision: DecisionId, found: { answer: string; span: Span }[]) {
@@ -34,12 +46,12 @@ function sameAnswers(decision: DecisionId, found: { answer: string; span: Span }
   return new Set(found.map(f => f.answer)).size === 1
 }
 
-/** The shortest found quote from the largest group of matching answers. This is what gets checked. */
+/** The fullest found quote from the largest group of matching answers. This is what gets checked and shown. */
 export function pickQuote(readings: Reading[], message: string): { answer: string; quote: string } | null {
   const found = quoted(readings, message)
   if (!found.length) return null
   const size = (answer: string) => found.filter(f => f.answer === answer).length
-  const [best] = [...found].sort((a, b) => size(b.answer) - size(a.answer) || a.quote.length - b.quote.length)
+  const [best] = [...found].sort((a, b) => size(b.answer) - size(a.answer) || b.quote.length - a.quote.length)
   return { answer: best.answer, quote: best.quote }
 }
 
@@ -49,9 +61,13 @@ export function pickQuote(readings: Reading[], message: string): { answer: strin
  */
 export function labelDecision(readings: Reading[], message: string, verdict: Verdict): Labelled {
   const found = quoted(readings, message)
+  const decision = readings[0]?.decision
   const total = TOTAL[readings.length] ?? String(readings.length)
 
   if (!found.length || verdict === 'unrelated') {
+    // The readers may skip a phrase such as "5–10 pages" because it gives no single answer. It still shows the client raised it.
+    const hint = decision && mentions(decision, message).find(m => !m.other)
+    if (hint) return { label: 'unclear', quote: hint.quote, span: hint.span, rule: 'The client mentions this, but gives no single clear answer' }
     const why = found.length ? 'The quote is about something else' : 'No reader could quote the client'
     const agree = readings.length > 0 && new Set(readings.map(r => r.answer)).size === 1
     return agree
@@ -61,10 +77,13 @@ export function labelDecision(readings: Reading[], message: string, verdict: Ver
 
   const { quote } = pickQuote(readings, message)!
   const span = found.find(f => f.quote === quote)!.span
-  const unclear = (rule: string): Labelled => ({ label: 'unclear', quote, span, rule })
+  const unclear = (rule: string, from = span): Labelled => {
+    const at = tight(readings[0].decision, message, from)
+    return { label: 'unclear', quote: message.slice(at.start, at.end), span: at, rule }
+  }
   const range = found.find(f => isRange(readings[0].decision, f.quote))
 
-  if (range) return { label: 'unclear', quote: range.quote, span: range.span, rule: 'The client gave a range, not one answer' }
+  if (range) return unclear('The client gave a range, not one answer', range.span)
   if (verdict === 'failed') return unclear('The check failed, so we treat this as unclear')
   if (!sameAnswers(readings[0].decision, found)) return unclear('Readers took the client’s words in different ways')
   if (contradicted(readings[0].decision, message, span)) return unclear('The message says more than one thing about this')

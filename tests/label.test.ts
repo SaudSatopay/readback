@@ -27,7 +27,7 @@ describe('labelDecision', () => {
     expect(label('payments', five('no'), none, 'failed')).toMatchObject({ label: 'assumed', quote: null, span: null })
   })
   test('different guesses with no quote leave the point open', () => {
-    expect(label('deadline', [21, 28, 21, 14, 21], none, 'failed').label).toBe('open')
+    expect(label('deadline', [21, 28, 21, 14, 21], none, 'failed', 'I need a website for my shop.').label).toBe('open')
   })
   test('a real quote about something else does not count', () => {
     expect(label('text_by', five('builder'), five('create the full landing page experience'), 'unrelated'))
@@ -71,8 +71,8 @@ describe('isRange', () => {
   test('other decisions have no ranges', () => expect(isRange('payments', '5-10')).toBe(false))
 })
 
-test('pickQuote takes the shortest found quote from the largest group', () => {
+test('pickQuote takes the fullest found quote from the largest group', () => {
   const readings = r('deadline', [3, 3, 3, 30, 3], ['website by Friday', 'by Friday', 'made up words', 'next month is fine', null])
-  expect(pickQuote(readings, MESSAGE)).toEqual({ answer: '3', quote: 'by Friday' })
+  expect(pickQuote(readings, MESSAGE)).toEqual({ answer: '3', quote: 'website by Friday' })
   expect(pickQuote(r('deadline', five(3), none), MESSAGE)).toBeNull()
 })

@@ -25,12 +25,21 @@ const OTHER_DATE = /\b(?:quotes?|quotation|proposal|estimate|call|meet(?:ing)?|r
 const OTHER_PAGES = /\b(?:current|existing|old|previous|competitors?|their|other)\b|\b(?:site|website|it|they)\s+(?:already\s+)?ha(?:s|ve|d)\b/i
 const ABOUT_JOB = /\b(?:site|website|web|pages?|shop|store|project|job|work|it|this|everything|done|ready|live|launch\w*|finish\w*|complet\w*|deliver\w*|need\w*|want\w*|deadline|required)\b/i
 
-/** The sentence around a place in the message. A line break ends a sentence too. */
-export function sentenceAt(message: string, span: Span): string {
+/** Where the sentence around a place starts and ends. A line break ends a sentence too. */
+export function sentenceSpan(message: string, span: Span): Span {
   const before = message.slice(0, span.start), after = message.slice(span.end)
   const from = Math.max(...[...before.matchAll(/[.!?](?=\s)|\n/g)].map(m => m.index + 1), 0)
-  const to = after.search(/[.!?](?=\s|$)|\n/)
-  return message.slice(from, to < 0 ? message.length : span.end + to + 1).trim()
+  const ended = /[.!?]\s*$/.test(message.slice(span.start, span.end))
+  const to = ended ? -1 : after.search(/[.!?](?=\s|$)|\n/)
+  const end = ended ? span.end : to < 0 ? message.length : span.end + to + 1
+  const lead = message.slice(from).match(/^[\s\-*•]*/)![0].length
+  return { start: Math.min(from + lead, span.start), end }
+}
+
+/** The sentence around a place in the message. */
+export function sentenceAt(message: string, span: Span): string {
+  const s = sentenceSpan(message, span)
+  return message.slice(s.start, s.end).trim()
 }
 
 export interface Mention { quote: string; span: Span; value: string; doubt: boolean; other: boolean }

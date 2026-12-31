@@ -31,9 +31,10 @@ export function withVagueWords(points: Point[], message: string): Point[] {
   const words = findVague(message)
   const deadline = DECISIONS[0]
   const missing = points.find(p => p.id === 'deadline' && (p.label === 'assumed' || p.label === 'open'))
-  const time = missing && words.find(w => w.about === 'time')
+  const used = points.find(p => p.id === 'deadline')?.span
+  const time = missing ? words.find(w => w.about === 'time') : words.find(w => used?.start === w.span.start && used.end === w.span.end)
 
-  const settled = points.map(p => (p !== missing || !time ? p : {
+  const settled = points.map(p => (!missing || p !== missing || !time ? p : {
     ...p, label: 'unclear' as const, quote: time.word, span: time.span, question: deadline.ask.unclear(time.word),
     trace: p.trace && { ...p.trace, rule: `“${time.word}” is not a date` },
   }))

@@ -6,10 +6,11 @@ import { DECISIONS } from './decisions'
 import { labelDecision, pickQuote } from './label'
 import { sentenceAt, undercut } from './context'
 import { mask } from './mask'
-import { findQuote } from './match'
+import { findQuote, trimEnd } from './match'
 import { decisionPoint, withVagueWords } from './points'
 import { ownWords } from './quoted'
 import { rulesOnly } from './rules-only'
+import { findVague } from './vague'
 import type { Point, Reading, Review, Span, Verdict } from './types'
 
 export interface Step { type: 'step'; step: 'reading' | 'checking'; done: number; total: number }
@@ -21,7 +22,9 @@ const EXTRACT_MS = 22_000
 
 interface Found { id: string; category: Point['category']; title: string; quote: string; span: Span }
 
-const SMALL = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'for', 'with', 'to', 'on', 'in', 'by'])
+/** Small words and plain headings, which add nothing the client didn't say. */
+const SMALL = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'for', 'with', 'to', 'on', 'in', 'by',
+  'page', 'pages', 'list', 'budget', 'form', 'field', 'detail', 'technology', 'platform', 'content', 'domain', 'hosting', 'language', 'feature', 'file'])
 const wordsOf = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(w => (w.length > 3 ? w.replace(/s$/, '') : w))
 
 /** Keeps a title only when every word and number in it comes from the client's message. */
@@ -33,7 +36,8 @@ function groundedTitle(title: string, quote: string, message: string) {
 function locate(items: Stated['items'], message: string): Found[] {
   const seen: Span[] = []
   return items.flatMap((item, i) => {
-    const span = findQuote(message, item.quote)
+    const at = findQuote(message, item.quote)
+    const span = at && trimEnd(message, at)
     if (!span || seen.some(s => same(s, span))) return []
     seen.push(span)
     const quote = message.slice(span.start, span.end)
@@ -47,14 +51,27 @@ function same(a: Span, b: Span) {
   return shared >= 0.6 * Math.max(a.end - a.start, b.end - b.start)
 }
 
-function statedPoint(f: Found, verdict: Verdict, message: string): Point {
+/** Words that say nothing about what to build, once the unclear part of a quote is gone. */
+const FILLER = /^(?:an?|the|of|and|or|for|with|to|on|in|by|it|is|be|we|i|you|my|our|us|me|this|that|as|so|very|really|please|want|wants|need|needs|would|like|make|build|create|design|get|looking|should|must|new|nice|web|site|website|websites|page|pages|online|business|company)$/i
+
+/** False when a quote only repeats words we already treat as unclear, as in "make it modern". */
+function saysMore(message: string, span: Span, doubted: Span[]) {
+  const inside = doubted.filter(d => d.start < span.end && d.end > span.start)
+  if (!inside.length) return true
+  const rest = [...message.slice(span.start, span.end)].map((c, i) => (inside.some(d => span.start + i >= d.start && span.start + i < d.end) ? ' ' : c)).join('')
+  const left = (rest.match(/[\p{L}\p{N}]+/gu) ?? []).filter(w => !FILLER.test(w))
+  // One leftover word beside an unclear decision, such as "for my bakery", is about the client, not the job.
+  return left.length > (message.slice(span.start, span.end).match(/\bfor (?:my|our|a|the)\b/i) ? 1 : 0)
+}
+
+function statedPoint(f: Found, verdict: Verdict, message: string, shaky: boolean): Point {
   const taken = undercut(message, f.span)
-  const settled = verdict === 'settles' && !taken
+  const settled = verdict === 'settles' && !taken && !shaky
   return {
     id: f.id, kind: 'stated', title: f.title, label: settled ? 'confirmed' : 'unclear', category: f.category,
     quote: f.quote, span: f.span, answers: [], question: settled ? null : `You wrote “${f.quote}”. What exactly do you need here?`,
     trace: { quoted: 1, total: 1, verdict, rule: verdict === 'failed' ? 'The check failed, so we treat this as unclear'
-      : taken ? 'The words around the quote take it back or soften it' : settled ? 'The client states this, and the check agreed' : 'The client’s words leave room for doubt' },
+      : taken ? 'The words around the quote take it back or soften it' : shaky ? 'The quote has words that can mean different things' : settled ? 'The client states this, and the check agreed' : 'The client’s words leave room for doubt' },
   }
 }
 
@@ -88,14 +105,18 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
     return decisionPoint(d, of(d.id), labelDecision(of(d.id), message, verdict), verdict, quoted)
   })
   // The nine decisions already cover these words, so the brief doesn't say them twice.
-  const extra = found.filter(f => !decisions.some(p => p.span && (p.label === 'confirmed' || f.category === 'date') && same(p.span, f.span)))
+  const vague = findVague(message).map(v => v.span)
+  const doubted = [...decisions.filter(p => p.label === 'unclear' && p.span).map(p => p.span!), ...vague]
+  const extra = found.filter(f =>
+    !decisions.some(p => p.span && (p.label === 'confirmed' || f.category === 'date') && same(p.span, f.span)) && saysMore(message, f.span, doubted))
+  const shaky = (f: Found) => doubted.some(d => d.start < f.span.end && d.end > f.span.start)
 
   const failed: Review['failed'] = []
   if (!stated) failed.push('extract')
   if (items.length && Object.values(verdicts).every(v => v === 'failed')) failed.push('check')
   return {
     mode: 'ai', scope: stated?.scope === 'other' ? 'other' : 'website', readers,
-    points: withVagueWords([...decisions, ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message))], message),
+    points: withVagueWords([...decisions, ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f)))], message),
     ...(failed.length && { failed }),
   }
 }

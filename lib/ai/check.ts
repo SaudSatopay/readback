@@ -10,8 +10,8 @@ const Results = z.object({
 
 const SYSTEM = `You check evidence. Each item has a question about a website job, an answer someone gave, the client's words they quoted for it, and the sentence those words came from. You see nothing else, on purpose.
 
-Decide what the quoted words do. Use the sentence only to see whether it takes the words back, softens them, or talks about something else:
-- settles: a careful builder could act on this answer from these words alone. No other answer fits them.
+Decide what the quoted words do, read inside their sentence. The sentence can complete their meaning, for example by saying what a date is for. It can also take them back, soften them, or show that they are about something else:
+- settles: a careful builder could act on this answer. No other answer fits what the client wrote.
 - partly: the words are about this question, but another answer would fit them too. Ranges, "about", "maybe", "soon" and "easy" are partly. So is anything the sentence softens.
 - unrelated: the words do not answer this question, or the sentence says the opposite, even if the answer sounds likely.
 

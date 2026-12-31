@@ -5,6 +5,8 @@ import { app, backupMode, openSample, startReview, type Notice } from '@/lib/app
 import { MAX_LENGTH } from '@/lib/limits'
 import { SAMPLES } from '@/lib/samples'
 import { Film } from './Film'
+import { Logo, prefetch, Scene, Travelling } from './Shared'
+import { useApp } from './state'
 
 const NOTICE: Record<Notice, string> = {
   too_short: 'Paste at least 20 characters. One sentence from the client is enough.',
@@ -18,30 +20,37 @@ const NOTICE: Record<Notice, string> = {
 const CAN_BACK_UP: Notice[] = ['rate_limited', 'offline', 'server']
 
 export function Start() {
-  const { draft, notice } = app.use()
+  const { draft, notice } = useApp()
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { if (notice) box.current?.focus() }, [notice])
+  useEffect(() => {
+    const t = setTimeout(prefetch, 1500, [0, 1, 2, 3, 4, 5].map(n => `read${n}.webp`))
+    return () => clearTimeout(t)
+  }, [])
 
   const send = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void startReview()
   }
 
   return (
+    <Scene>
     <main className="start">
       <Film />
       <div className="start-form">
-        <p className="logo">Readback</p>
+        <Logo />
         <h1>Nobody said it.</h1>
         <p className="lead">Paste a client’s message. See what they settled, what you’re about to guess, and the reply that fixes it.</p>
 
         <form onSubmit={e => { e.preventDefault(); void startReview() }}>
           <label htmlFor="message">Client’s message</label>
+          <Travelling>
           <textarea
             id="message" ref={box} value={draft} onKeyDown={send}
             onChange={e => app.set({ draft: e.target.value, notice: null })}
             placeholder="Paste an email or a chat message about a website"
             aria-describedby="message-note" aria-invalid={notice === 'too_short' || notice === 'too_long'}
           />
+          </Travelling>
           {draft.length > MAX_LENGTH - 500 && <p className="count">{draft.length.toLocaleString('en-IN')} of 6,000 characters</p>}
           <div role="alert" className="notice" hidden={!notice}>
             {notice && <p>{NOTICE[notice]}</p>}
@@ -65,8 +74,9 @@ export function Start() {
         <p id="message-note" className="small">
           We store nothing. We hide emails, phone numbers and links first. The AI provider may keep the cleaned text for up to 30 days.
         </p>
-        <p className="small"><Link href="/proof">How accurate is it?</Link></p>
+        <p className="small"><Link href="/proof" transitionTypes={['proof']}>How accurate is it?</Link></p>
       </div>
     </main>
+    </Scene>
   )
 }

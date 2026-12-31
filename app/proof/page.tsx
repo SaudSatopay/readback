@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { Logo, Scene } from '@/components/Shared'
 import results from '@/eval/results.json'
 
 export const metadata: Metadata = { title: 'Readback: how accurate is it?', description: 'Our test results, cost, speed and known limits.' }
@@ -25,9 +25,10 @@ export default function Proof() {
     { name: 'First-time users who finished alone', target: '4 of 5', value: r.usersFinished === null ? NONE : `${r.usersFinished} of ${r.usersTotal}` },
   ]
   return (
+    <Scene>
     <main className="proof">
       <header>
-        <Link href="/" className="logo">Readback</Link>
+        <Logo home />
         <div>
           <h1>How accurate is it?</h1>
           <p className="lead">We set these targets before we wrote any code. We publish what we measured, good or bad.</p>
@@ -72,5 +73,6 @@ export default function Proof() {
       </section>
       </div>
     </main>
+    </Scene>
   )
 }
