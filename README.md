@@ -43,13 +43,15 @@ When the client answers, paste that too:
 - **A clear change is taken.** "Make it 4 pages, adding About" updates the brief. The old answer stays on record, and one click brings it back.
 - **A maybe changes nothing.** "6 pages if the budget allows" is shown to you, and the agreed answer stays.
 - **A contradiction is asked about.** A different answer without any sign of a change goes back to the client.
+- **A question to you waits for you.** "Can you do it under 15k?" is never sent back. Type your answer, and the reply carries it.
 - **Anything new is added.** "We also need a blog" becomes a new line, and words that change nothing are listed.
 
 <details>
 <summary><b>Everything else inside</b></summary>
 <br>
 
-- An editable brief and checklist. Anything unsettled reads "To be confirmed".
+- An editable brief. Anything unsettled reads "To be confirmed".
+- A checklist with every named page, every feature, and the work that falls to you, such as writing the text or making the logo.
 - Guess first: say what you would build while the AI reads, then see which answers the client really gave.
 - Two websites: the smallest and the largest one that fit the same message.
 - "How we decided" for every label.
@@ -125,31 +127,41 @@ We set our targets before we wrote any code, and we publish what we measure, goo
 
 | What we measure | Target | Result |
 |---|---|---|
-| Marked Confirmed when the client hadn't settled it | 2% or less | **0%** (0 of 30) |
-| Real gaps it missed | 10% or less | **0%** (0 of 328) |
-| Asked about something the client did say | None, always shown | **27%** (11 of 41) |
-| Time from paste to reply | 20 seconds or less | **5.7 seconds** in the middle case, 10.7 at most |
-| Cost of one review | About 4 US cents | **1.3 US cents** on average |
+| Marked Confirmed when the client hadn't settled it | 2% or less | **4%** (1 of 25). We missed this one |
+| Real gaps it missed | 10% or less | **0.5%** (1 of 204) |
+| Asked about something the client did say | None, always shown | **27%** (9 of 33) |
+| Other requests that reached the brief, such as a booking page | None, always shown | **81%** (130 of 160) |
+| Time from paste to reply | 20 seconds or less | **6.8 seconds** in the middle case, 10.8 at most |
+| Cost of one review | About 4 US cents | **1.5 US cents** on average |
+| First-time users who finished alone | 4 of 5 | **4 of 4**, on an earlier version |
 | AI visitors who finished alone, on their first visit | None set | **5 of 5**, on an earlier version |
-| First-time users who finished alone | 4 of 5 | **4 of 4** |
 
-Speed was timed on the live site with 10 public requests, and cost is the average of 40. Both were measured on 31 December 2026.
+Speed was timed on the live site with 8 public requests, and cost is the average of 25. Both were measured on 31 December 2026.
 
-**What these numbers can't show.** The sample is small. With 30 confirmed points and no mistake, the true rate of wrong ones could still be as high as 11.4% (95% interval, wider in practice because points from one message are related). Proving our 2% target would take about 180 confirmed points without a mistake.
+**What these numbers can't show.** The sample is small. With 25 confirmed points and one mistake, the true rate of wrong ones could be anywhere from 0.7% to 19.5% (95% interval, wider in practice because points from one message are related). Simple word rules make no mistakes in the first two rows either, because they confirm almost nothing: they asked about everything the client had said.
 
-**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 369 of 400 points, and we scored those. Readback also runs on Claude, so it may share their blind spots.
+**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 237 of 250 points, and we scored those. Readback also runs on Claude, so it may share their blind spots.
 
 <details>
 <summary><b>How we tested, and what else we learned</b></summary>
 <br>
 
-**How we tested accuracy.** We took 40 public website requests that we had never seen, froze the code, and ran them once. We don't repeat a test for a better number.
+**How we tested accuracy.** We took public website requests that we had never seen, froze the code, and ran them once. We don't repeat a test for a better number.
 
-**It is our second test.** The first one, of an earlier version on 40 other requests, had 2.3% wrongly Confirmed (1 of 44), 0.3% of real gaps missed (1 of 286), and asked about 23% of what the client did say (13 of 56). The requests differ, so this doesn't prove that the new version is better.
+**This is our third test.** Each one used new requests and a newer version. The requests differ, so this doesn't show which version is best.
+
+| | First, 40 requests | Second, 40 requests | Third, 25 requests |
+|---|---|---|---|
+| Wrongly Confirmed | 1 of 44 | 0 of 30 | 1 of 25 |
+| Real gaps missed | 1 of 286 | 0 of 328 | 1 of 204 |
+| Asked although said | 13 of 56 | 11 of 41 | 9 of 33 |
+| Other requests kept | Not measured | Not measured | 130 of 160 |
+
+**Why we count other requests.** Blind judges asked for a booking page and a WhatsApp button, and the button vanished. Our first two tests could not see that. One of the 25 texts turned out to describe finished work, not a request. Readback said so and wrote no brief, and its 11 "requests" count as missed.
 
 **Five readers don't make it more accurate.** One reader with the second check did as well on 60 requests, and so did one strong model with a single prompt. The second check matters most: without it, 37 of 103 Confirmed labels were wrong. We keep five readers because they show what everybody assumes when nobody said it. The comparison is in [our audit page](docs/AUDIT.md#do-five-ai-readers-help).
 
-**Client answers were tested separately.** 48 answers that change, add, contradict or only wish all came out right with the real AI, but we had tuned on them. An AI reviewer then wrote 30 new ones, and 29 came out right on the first run. The one miss was a wording check.
+**Client answers were tested separately.** 48 answers that change, add, contradict or only wish came out right with the real AI, but we had tuned on them. An AI reviewer then wrote 30 new ones, and 29 came out right on the first run. The one miss was a wording check.
 
 </details>
 
@@ -159,11 +171,36 @@ Every label and answer is in [`eval/`](eval), and more is on the [accuracy page]
 
 **The five AI visitors are a separate group.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
-**505 unit tests** cover the label rules and everything around them. **36 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**585 unit tests** cover the label rules and everything around them. **39 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 An audit on 31 December found where our own site broke its promise. [What we changed, and what we didn't](docs/AUDIT.md).
 
 Our research is open too: 20 labelled public requests and 280 reader answers in [`data/research/`](data/research).
+
+<details>
+<summary><b>Round 1 plan against what we built</b></summary>
+<br>
+
+| We planned | Now |
+|---|---|
+| Paste a request, no sign-up | Built |
+| Five AI readers, exact quotes, a second check, fixed rules in code | Built |
+| Vague words flagged, quotes marked in the message | Built |
+| Editable brief and checklist, "To be confirmed" for the rest | Built |
+| A reply with at most six questions, copied and sent by you | Built, in three tones |
+| Show how many real requests left the same point out | Built, under "How we decided" |
+| Backup mode when the AI fails | Built |
+| Guess first, two websites, the reply round (planned for Round 3) | Built early, because the event dropped that round |
+| Yes-or-no question when all readers guess the same | Changed. It put our guess in the client's mouth, so we ask openly |
+| Eight decisions | Changed to ten: what counts as finished, and the logo apart from the photos |
+| 2% or fewer false "Confirmed" labels | Missed in the last test: 1 of 25. Over all three: 2 of 99 |
+| 10% or fewer gaps missed, 20 seconds or less | Met |
+| 60 new requests, labelled by hand twice | Changed. 105 requests in three tests, labelled twice by AI, not by hand |
+| 4 of 5 first-time users finish alone | 4 of 4 |
+| Talk to three freelancers | Not done |
+| Publish the research data | Done, in [`data/research/`](data/research) |
+
+</details>
 
 <h2><img src="docs/5-run-it.webp" width="100%" alt="5. Run it"></h2>
 

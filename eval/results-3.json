@@ -16,12 +16,12 @@
     "rules": 1
   },
   "centsPerRequest": 1.5330744,
-  "secondsMedian": null,
+  "secondsMedian": 6.814121449999998,
   "usersFinished": 4,
   "usersTotal": 4,
   "centsRequests": 25,
-  "secondsSlowest": null,
-  "secondsRequests": null,
+  "secondsSlowest": 10.824365300000002,
+  "secondsRequests": 8,
   "labelledBy": [
     "Claude Sonnet 5.6",
     "Claude Opus 5.6"
