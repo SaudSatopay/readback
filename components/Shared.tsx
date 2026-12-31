@@ -24,6 +24,9 @@ const SHOTS = { closer: 'zoom', away: 'zoom', next: 'dolly-next', prev: 'dolly-p
 export const Shot = ({ children, on = true }: { children: ReactNode; on?: boolean }) =>
   on ? <ViewTransition name="shot" share={SHOTS} default="none">{children}</ViewTransition> : children
 
+/** The dark side behind the words. It holds still while the pictures move underneath. */
+export const Shade = () => <div className="walk-shade" aria-hidden />
+
 /** The name in the corner. It glides between screens instead of blinking. */
 export const Logo = ({ home }: { home?: boolean }) => (
   <ViewTransition name="logo" share="glide" default="none">

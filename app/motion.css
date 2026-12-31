@@ -16,7 +16,6 @@
 /* Clicks reach the page while a move is still running. */
 ::view-transition { pointer-events: none; background: #07080c; }
 ::view-transition-group(*) { animation-duration: .6s; animation-timing-function: var(--glide); }
-::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; }
 
 /* Whole screens. The zoom centre is the middle of the window, even on a long page. */
 ::view-transition-old(.read), ::view-transition-new(.read), ::view-transition-old(.open), ::view-transition-new(.open),
@@ -58,13 +57,14 @@ html:active-view-transition-type(closer)::view-transition-new(.zoom) { animation
 html:active-view-transition-type(away)::view-transition-old(.zoom) { animation: gone .3s .3s ease-in both; }
 html:active-view-transition-type(away)::view-transition-new(.zoom) { animation: seen .26s .42s ease-out both; object-fit: contain; }
 
-/* Card to card: the picture dollies sideways, the words follow a beat later */
-::view-transition-old(.dolly-next) { animation: dolly-out .62s var(--glide) both; --by: -7%; }
-::view-transition-new(.dolly-next) { animation: dolly-in .62s var(--glide) both; --by: 9%; }
-::view-transition-old(.dolly-prev) { animation: dolly-out .62s var(--glide) both; --by: 7%; }
-::view-transition-new(.dolly-prev) { animation: dolly-in .62s var(--glide) both; --by: -9%; }
+/* Card to card: the picture dollies sideways, the words follow a beat later.
+   The old picture stays solid underneath while the new one fades in on top, so nothing darkens in between. */
+::view-transition-old(.dolly-next) { animation: dolly-out .62s var(--glide) both; --by: -3%; }
+::view-transition-new(.dolly-next) { animation: dolly-in .62s var(--glide) both; --by: 5%; }
+::view-transition-old(.dolly-prev) { animation: dolly-out .62s var(--glide) both; --by: 3%; }
+::view-transition-new(.dolly-prev) { animation: dolly-in .62s var(--glide) both; --by: -5%; }
 ::view-transition-image-pair(.dolly-next), ::view-transition-image-pair(.dolly-prev), ::view-transition-image-pair(.dissolve) { overflow: clip; }
-::view-transition-old(.dissolve) { animation: gone 1s ease-in-out both; }
+::view-transition-old(.dissolve) { animation: none; }
 ::view-transition-new(.dissolve) { animation: seen 1.1s ease-in-out both; }
 ::view-transition-old(.words-next), ::view-transition-old(.words-prev) { animation: words-out .2s ease-in both; }
 ::view-transition-new(.words-next), ::view-transition-new(.words-prev) { animation: words-in .46s .14s var(--land) both; }
@@ -74,11 +74,25 @@ html:active-view-transition-type(away)::view-transition-new(.zoom) { animation: 
 ::view-transition-old(.words-next) { --by: -26px; } ::view-transition-new(.words-next) { --by: 44px; }
 ::view-transition-old(.words-prev) { --by: 26px; } ::view-transition-new(.words-prev) { --by: -44px; }
 
+/* The dark side behind the words: one steady layer above the pictures and below the words */
+.walk-shade { view-transition-name: shade; }
+::view-transition-group(shade) { z-index: 1; animation: none; }
+::view-transition-old(shade) { display: none; }
+::view-transition-new(shade) { animation: none; }
+html:active-view-transition-type(closer)::view-transition-new(shade) { animation: seen .4s .4s both; }
+html:active-view-transition-type(away)::view-transition-old(shade) { display: block; animation: gone .16s both; }
+::view-transition-group(.travel), ::view-transition-group(.glide) { z-index: 2; }
+
 .top { view-transition-name: top-bar; }
 /* These sit on top of the picture, so they need their own layer while it moves. */
 .walk .strip { view-transition-name: strip; }
 .walking .notices:not(:empty) { view-transition-name: notices; }
 ::view-transition-group(strip), ::view-transition-group(notices) { z-index: 5; }
+/* Between cards the bar and the markers don't change place, so they switch at once instead of fading through dark. */
+html:is(:active-view-transition-type(next), :active-view-transition-type(prev), :active-view-transition-type(end)) {
+  &::view-transition-old(top-bar), &::view-transition-old(strip), &::view-transition-old(notices), &::view-transition-old(logo) { display: none; }
+  &::view-transition-new(top-bar), &::view-transition-new(strip), &::view-transition-new(notices), &::view-transition-new(logo) { animation: none; }
+}
 ::view-transition-group(top-bar) { z-index: 5; }
 ::view-transition-group(.glide-logo), ::view-transition-group(logo) { z-index: 6; }
 
@@ -93,8 +107,8 @@ html:active-view-transition-type(away)::view-transition-new(.zoom) { animation: 
 @keyframes tilt-in { from { translate: 0 -12%; scale: 1.1; opacity: 0; } 45% { opacity: 1; } }
 @keyframes rise-in { from { translate: 0 9%; opacity: 0; } 50% { opacity: 1; } }
 @keyframes sink-out { to { translate: 0 9%; opacity: 0; } }
-@keyframes dolly-out { to { translate: var(--by) 0; scale: 1.05; opacity: 0; } }
-@keyframes dolly-in { from { translate: var(--by) 0; scale: 1.08; opacity: 0; } 55% { opacity: 1; } }
+@keyframes dolly-out { to { translate: var(--by) 0; scale: 1.08; } }
+@keyframes dolly-in { from { translate: var(--by) 0; scale: 1.12; opacity: 0; } 60% { opacity: 1; } }
 @keyframes words-out { to { translate: var(--by) 0; opacity: 0; } }
 @keyframes words-in { from { translate: var(--by) 0; opacity: 0; } }
 
@@ -115,7 +129,6 @@ html:active-view-transition-type(away)::view-transition-new(.zoom) { animation: 
 .fold.shut { grid-template-rows: 0fr; opacity: 0; }
 .turn { animation: words-in .36s var(--land) both; --by: 28px; }
 .button { transition: transform .14s ease-out, background-color .16s, box-shadow .16s; }
-.strip .tent { transition: translate .22s var(--land); }
 .notice:not([hidden]), .banner, .reply-own { animation: write .3s ease-out both; }
 .start-form > :not(form), .start-form form { animation: write .5s ease-out both; }
 .start-form form { animation-delay: .06s; }

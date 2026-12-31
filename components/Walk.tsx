@@ -7,7 +7,7 @@ import { headline, leftOut } from '@/lib/words'
 import { CopyButton } from './Copy'
 import { Answers, pinAsk, toggleAsk } from './Detail'
 import { Message } from './Message'
-import { Shot, Travelling } from './Shared'
+import { Shade, Shot, Travelling } from './Shared'
 import { Strip } from './Strip'
 
 const short = (q: string) => (q.length > 70 ? `${q.slice(0, 68).trimEnd()}…` : q)
@@ -110,6 +110,7 @@ export function Walk({ session, view, at, turn, phone, entered, onDone }: WalkPr
       <Shot key={shot}>
         <div className="walk-film" aria-hidden style={{ backgroundImage: `url(/film/${shot}), url(/film/read5.webp)` }} />
       </Shot>
+      <Shade />
       {phone && <Strip view={view} active={at} onOpen={turn} />}
       <div className="walk-card">
         <Travelling>

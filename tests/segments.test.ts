@@ -18,6 +18,10 @@ test('where quotes overlap, the unclear one shows', () => {
     ['a ', 'pages'], ['simple', 'vague-0'], [' page', 'pages'], [' site', null],
   ])
 })
+test('words that settle one point and not another show as confirmed', () => {
+  const m = 'We open on 20 January.'
+  expect(cut(m, p('finished_when', 0, 21, 'unclear'), p('deadline', 0, 21, 'confirmed'))).toEqual([['We open on 20 January', 'deadline'], ['.', null]])
+})
 test('no quotes, or a quote from the later reply, leaves the message whole', () => {
   expect(cut('hello')).toEqual([['hello', null]])
   expect(cut('hello', { ...p('pages', 0, 1, 'confirmed'), span: null })).toEqual([['hello', null]])

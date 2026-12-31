@@ -1,5 +1,5 @@
 import { contradicted, COUNT, mentions, sentenceSpan, undercut } from './context'
-import { findQuote, trimEnd } from './match'
+import { locateQuote, trimEnd } from './match'
 import type { DecisionId, Label, Reading, Span, Verdict } from './types'
 import { findVague } from './vague'
 
@@ -25,7 +25,7 @@ export function isRange(decision: DecisionId, quote: string): boolean {
 
 const quoted = (readings: Reading[], message: string) =>
   readings.flatMap(r => {
-    const at = r.quote ? findQuote(message, r.quote) : null
+    const at = r.quote ? locateQuote(message, r.quote) : null
     if (!at) return []
     // "Finished" often has two conditions, so show the client's whole sentence when it isn't too long.
     const whole = r.decision === 'finished_when' ? sentenceSpan(message, at) : at

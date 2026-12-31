@@ -6,7 +6,7 @@ import { DECISIONS } from './decisions'
 import { labelDecision, pickQuote } from './label'
 import { sentenceAt, undercut } from './context'
 import { mask } from './mask'
-import { findQuote, trimEnd } from './match'
+import { findQuote, locateQuote, trimEnd } from './match'
 import { decisionPoint, withVagueWords } from './points'
 import { ownWords } from './quoted'
 import { rulesOnly } from './rules-only'
@@ -36,7 +36,7 @@ function groundedTitle(title: string, quote: string, message: string) {
 function locate(items: Stated['items'], message: string): Found[] {
   const seen: Span[] = []
   return items.flatMap((item, i) => {
-    const at = findQuote(message, item.quote)
+    const at = locateQuote(message, item.quote)
     const span = at && trimEnd(message, at)
     if (!span || seen.some(s => same(s, span))) return []
     seen.push(span)
@@ -44,6 +44,9 @@ function locate(items: Stated['items'], message: string): Found[] {
     return [{ id: `stated-${i}`, category: item.category, title: groundedTitle(item.text, quote, message), quote, span }]
   }).slice(0, 12)
 }
+
+const overlaps = (a: Span, b: Span) => a.start < b.end && a.end > b.start
+const INEXACT = /\b(?:about|around|approx\w*|roughly|nearly|almost|maybe|perhaps|probably|possibly|ideally|hopefully|preferably|not sure|might|or so|some kind)\b/i
 
 /** Two spans are the same point when they share most of the longer one. */
 function same(a: Span, b: Span) {
@@ -101,15 +104,15 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
 
   const decisions = DECISIONS.map(d => {
     const verdict = verdicts[d.id] ?? 'failed'
-    const quoted = of(d.id).filter(r => r.quote && findQuote(message, r.quote)).length
+    const quoted = of(d.id).filter(r => r.quote && locateQuote(message, r.quote)).length
     return decisionPoint(d, of(d.id), labelDecision(of(d.id), message, verdict), verdict, quoted)
   })
   // The nine decisions already cover these words, so the brief doesn't say them twice.
   const vague = findVague(message).map(v => v.span)
   const doubted = [...decisions.filter(p => p.label === 'unclear' && p.span).map(p => p.span!), ...vague]
   const extra = found.filter(f =>
-    !decisions.some(p => p.span && (p.label === 'confirmed' || f.category === 'date') && same(p.span, f.span)) && saysMore(message, f.span, doubted))
-  const shaky = (f: Found) => doubted.some(d => d.start < f.span.end && d.end > f.span.start)
+    !decisions.some(p => p.span && (f.category === 'date' ? overlaps(p.span, f.span) : p.label === 'confirmed' && same(p.span, f.span))) && saysMore(message, f.span, doubted))
+  const shaky = (f: Found) => INEXACT.test(f.quote) || doubted.some(d => overlaps(d, f.span))
 
   const failed: Review['failed'] = []
   if (!stated) failed.push('extract')

@@ -217,6 +217,9 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Ask this' }).click()
     const layers = await page.waitForFunction(() => { const l = document.getAnimations().map(a => (a.effect as KeyframeEffect)?.pseudoElement ?? '').filter(p => p.startsWith('::view-transition-')); return l.length ? l.join() : null })
     expect(await layers.jsonValue()).toContain('(strip)')
+    // The dark side has its own layer, and no animation, so it can't flicker.
+    expect(await page.locator('.walk-shade').evaluate(e => getComputedStyle(e).viewTransitionName)).toBe('shade')
+    expect(await layers.jsonValue()).not.toMatch(/new\(shade\)/)
     await settled(page)
     await expect(page.locator('.walk .strip')).toBeInViewport({ ratio: 1 })
   })

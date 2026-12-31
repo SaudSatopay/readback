@@ -7,7 +7,7 @@ import { sentenceAt } from './context'
 import { DECISIONS } from './decisions'
 import { isRange } from './label'
 import { mask } from './mask'
-import { findQuote } from './match'
+import { findQuote, locateQuote } from './match'
 import { ownWords } from './quoted'
 import type { Point } from './types'
 
@@ -54,7 +54,7 @@ export async function readReply({ reply, sent, extra }: ReplyInput, signal?: Abo
     user: [`Today is ${today()}.`, wrap('builder_message', sent), wrap('extra_details', extra.map(e => `${e.id}: ${e.question}`).join('\n')), wrap('client_reply', safe)].join('\n\n'),
   })
   const locate = (quote: string | null) => {
-    const span = quote ? findQuote(safe, quote) : null
+    const span = quote ? locateQuote(safe, quote) : null
     return span && { span, quote: safe.slice(span.start, span.end), sentence: sentenceAt(safe, span) }
   }
 

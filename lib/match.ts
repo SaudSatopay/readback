@@ -46,3 +46,26 @@ export function findQuote(message: string, quote: string): Span | null {
     // Readers sometimes wrap a quote in marks or add a full stop.
     ?? find(message, wanted.replace(/^[\s"'.,;:!…-]+|[\s"'.,;:!…-]+$/g, ''))
 }
+
+/** Words that change what a sentence means. A quote that added one of these is not the client's. */
+const MATTERS = /^(?:no|not|never|without|cannot|\w+n['’]?t|maybe|perhaps|possibly|probably|about|around|only|\d+)$/i
+
+/**
+ * Finds a quote, forgiving a reader who tidied its ends, as in "I need a site" for "we run a shop and need a site".
+ * It may drop up to two words, never one that changes the meaning, and returns only words the client wrote.
+ */
+export function locateQuote(message: string, quote: string): Span | null {
+  const exact = findQuote(message, quote)
+  if (exact) return exact
+  const words = quote.trim().split(/\s+/)
+  const tidy = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+  for (const [from, to] of [[1, 0], [0, 1], [2, 0], [1, 1], [0, 2]]) {
+    const dropped = [...words.slice(0, from), ...words.slice(words.length - to)]
+    const kept = words.slice(from, words.length - to)
+    if (kept.length < 3 || dropped.some(w => MATTERS.test(tidy(w)))) continue
+    const span = findQuote(message, kept.join(' '))
+    const before = span ? message.slice(0, span.start).trim().split(/\s+/).slice(-2) : []
+    if (span && !before.some(w => MATTERS.test(tidy(w)))) return span
+  }
+  return null
+}
