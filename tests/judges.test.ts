@@ -323,6 +323,9 @@ test('the checklist holds pages and work, not remarks', () => {
   const list = (...points: Point[]) => buildBrief({ mode: 'ai', scope: 'website', readers: 5, points }).checklist.map(t => t.text)
   expect(list(p('pages', '5 pages (mobile friendly, SEO ready)'))).toEqual(['Pages: “5 pages (mobile friendly, SEO ready)”'])
   expect(list(p('pages', '3 pages: Home, Menu, Contact, all in Hindi'))).toEqual(['Home page', 'Menu page', 'Contact page'])
+  // While the number is still open, the pages they did name are known.
+  expect(list(p('stated-1', 'Core pages are Home, Menu, About and Contact', { kind: 'stated', title: 'Page list', category: 'deliverable' }))).toEqual(['Home page', 'Menu page', 'About page', 'Contact page'])
+  expect(list(p('stated-2', 'a booking page and a gallery', { kind: 'stated', title: 'Booking page', category: 'deliverable' }))).toEqual(['Booking page: “a booking page and a gallery”'])
   expect(list(p('stated-0', 'Please note our domain is with GoDaddy', { kind: 'stated', title: 'Domain' }))).toEqual([])
 })
 test('many wishes never push the date and the pages out of the reply', () => {

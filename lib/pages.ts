@@ -7,7 +7,7 @@ const clean = (s: string) => s.replace(/^(?:an?|the|one|with|our)\s+/i, '').repl
 export function pageNames(text: string): string[] {
   // "Home (with the pictures), About" is two pages. A remark in brackets is no name.
   if (/pages?\b[^:(\n]{0,30}:/i.test(text)) text = text.replace(/\s*\([^)]*\)/g, '')
-  const listed = text.match(/pages?\b[^:(\n]{0,30}[:(–—]\s*([^)\n]+)/i)?.[1], after = listed ?? text
+  const listed = (text.match(/pages?\b[^:(\n]{0,30}[:(–—]\s*([^)\n]+)/i) ?? text.match(/pages?\s+(?:are|will be|include)\s+([^\n]+)/i))?.[1], after = listed ?? text
   const list = after.split(/[.!?](?:\s|$)/)[0]
   // "Books (all 10 titles); Terms and conditions" is split only at its semicolons.
   const names = list.split(list.includes(';') ? ';' : ITEM).map(clean).filter(Boolean)

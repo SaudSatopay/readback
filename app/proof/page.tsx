@@ -69,7 +69,7 @@ export default function Proof() {
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Accuracy results">
           <table>
             <thead><tr><th scope="col">What we counted</th><th scope="col">Target</th><th scope="col">Readback</th><th scope="col">Simple word rules</th></tr></thead>
-            <tbody>{accuracy.map(a => <tr key={a.name}><th scope="row">{a.name}</th><td data-label="Target">{a.target}</td><td data-label="Readback">{percent(a.readback)}{a.of && ` (${a.of})`}</td><td data-label="Simple word rules">{percent(a.rules)}</td></tr>)}</tbody>
+            <tbody>{accuracy.map(a => <tr key={a.name}><th scope="row">{a.name}</th><td data-label="Target">{a.target}</td><td data-label="Readback">{percent(a.readback)}{a.of && ` (${a.of})`}</td><td data-label="Simple word rules">{a.rules === null ? 'Not measured' : percent(a.rules)}</td></tr>)}</tbody>
           </table>
         </div>
         {r.counts && (

@@ -70,7 +70,7 @@ const WORK: Record<string, [answer: string, text: string]> = { text_by: ['builde
 function toDo(p: Point): Task[] {
   const task = (text: string, id = p.id): Task => ({ id, text, done: false })
   if (p.kind === 'decision' && WORK[p.id]) return commonAnswer(p) === WORK[p.id][0] ? [task(WORK[p.id][1])] : []
-  const pages = p.id === 'pages' ? pagesToBuild(p.text ?? p.quote ?? '') : []
+  const list = p.id === 'pages' || /^(?:core |main |named )?page(?:s| list| names)$/i.test(p.title), pages = list ? pagesToBuild(p.text ?? p.quote ?? '') : []
   if (pages.length) return pages.map(name => task(`${name} page`, `pages:${name.toLowerCase()}`))
   const mine = p.category === 'responsibility' && /^\W*(?:(?:you|aap)\b|(?:please|kindly) (?!note|see|find|be|let|call|send|check|remember))/i.test(p.quote ?? '')
   if (!mine && p.category !== 'deliverable' && p.category !== 'feature') return []
