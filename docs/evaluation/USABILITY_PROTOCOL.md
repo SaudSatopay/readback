@@ -1,6 +1,8 @@
 # First visits by real people
 
-**Status: ready, not done.** Five AI agents have used the site alone. They are not people, and we never count them as people.
+**Status: four first visits done, full protocol still open.** Four freelancers and designers outside the team used the site for the first time, without an explanation, and all four finished without help. That is the team's own report. The protocol below also asks for times, notes and a follow-up answer.
+
+Separately, five AI agents have used the site alone. They are not people, and we never count them as people.
 
 **Who:** five people who have never seen Readback. Freelancers, designers or developers if you can.
 **Target, set before we built it:** at least four of five finish both tasks without help.

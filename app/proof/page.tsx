@@ -103,6 +103,12 @@ export default function Proof() {
             <tbody>{rest.map(a => <tr key={a.name}><th scope="row">{a.name}</th><td data-label="Target">{a.target}</td><td data-label="Result">{a.value}</td></tr>)}</tbody>
           </table>
         </div>
+        {r.usersFinished !== null && (
+          <p>
+            <b>The first-time users are real people.</b> They are freelancers and designers outside our team. Nobody explained the site to them, and each had a reply ready without help.
+            We planned five people and reached four. This is our own team’s report, not an outside study.
+          </p>
+        )}
       </section>
 
       <section>

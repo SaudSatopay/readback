@@ -99,6 +99,6 @@ No old test was removed or switched off. Where the behaviour changed on purpose,
 
 ## Still open
 
-- People haven't labelled the test or tried the site for the first time. Both are prepared, and neither has happened.
+- People haven't labelled the accuracy test. Four freelancers and designers have tried the site for the first time, and all four finished alone. That is our own report, and we publish no times or notes.
 - A list of pages written as bullets can't be quoted in one piece, so the site asks about pages once more than it should.
 - We don't ask about a missing budget, domain or hosting.

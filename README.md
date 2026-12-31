@@ -131,7 +131,7 @@ We set our targets before we wrote any code, and we publish what we measure, goo
 | Time from paste to reply | 20 seconds or less | **5.7 seconds** in the middle case, 10.7 at most |
 | Cost of one review | About 4 US cents | **1.3 US cents** on average |
 | AI visitors who finished alone, on their first visit | None set | **5 of 5**, on an earlier version |
-| First-time users who finished alone | 4 of 5 | Not tested with people yet |
+| First-time users who finished alone | 4 of 5 | **4 of 4** |
 
 Speed was timed on the live site with 10 public requests, and cost is the average of 40. Both were measured on 31 December 2026.
 
@@ -155,7 +155,9 @@ Speed was timed on the live site with 10 public requests, and cost is the averag
 
 Every label and answer is in [`eval/`](eval), and more is on the [accuracy page](https://readback-rouge.vercel.app/proof).
 
-**The five visitors were AI agents too.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
+**Four real people have tried it.** They are freelancers and designers outside our team. They saw the site for the first time, nobody explained it, and all four had a reply ready without help. We planned five people and reached four. This is our own team's report, not an outside study, and we publish no times or notes.
+
+**The five AI visitors are a separate group.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
 **505 unit tests** cover the label rules and everything around them. **36 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
@@ -186,7 +188,7 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 
 <h2><img src="docs/6-next.webp" width="100%" alt="6. What's next"></h2>
 
-1. Labels and first visits by real people, to check the numbers above.
+1. Labels by people, to check the accuracy above, and first visits with times and notes.
 2. Questions about budget, domain and hosting. All five visitors wanted at least one of these asked too.
 3. Decision lists for apps, branding and events.
 4. A sign-off page, so the client confirms the final brief in writing.
