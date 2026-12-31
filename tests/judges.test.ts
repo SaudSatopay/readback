@@ -63,7 +63,7 @@ describe('a request that shares its sentence with a settled point gets its own l
     expect(Object.keys(got).filter(t => /UPI/.test(t))).toEqual([])
   })
   test.each([
-    ['We need a website', 'Gym website'], ['We need a website for our shop', 'Website for shop'], ['5 pages for our gym', 'Gym website'], ['We want a new site for my bakery', 'Bakery site'],
+    ['We need a website', 'Gym website'], ['We need a website for our shop', 'Website for shop'], ['5 pages for our gym', 'Gym website'], ['We want a new site for my bakery', 'Bakery site'], ['We need a website with 5 pages for our gym', 'Website for gym'],
   ])('the job itself is not a detail: %s', async (quote, text) => {
     expect((await first(`${quote}. Thanks.`, {}, { items: [{ category: 'deliverable', text, quote }] })).points.filter(p => p.kind === 'stated')).toEqual([])
   })
@@ -86,6 +86,10 @@ describe('a request that shares its sentence with a settled point gets its own l
   test('what the client rules out and what they want both stay', async () => {
     const got = values(await first('We don’t need a blog, but we need a news section.', {}, { items: [{ category: 'constraint', text: 'No blog', quote: 'We don’t need a blog' }, { category: 'feature', text: 'News section', quote: 'we need a news section' }] }))
     expect(Object.values(got).filter(v => /blog|news/.test(v))).toEqual(['confirmed: We don’t need a blog', 'confirmed: we need a news section'])
+  })
+  test('a quote does not start with "and" or a dash', async () => {
+    const got = await first('Show price and stock availability.\n- Selling guide\nOn our site.', {}, { items: [{ category: 'feature', text: 'Stock availability', quote: 'and stock availability' }, { category: 'feature', text: 'Selling guide', quote: '- Selling guide' }] })
+    expect(got.points.filter(p => p.kind === 'stated').map(p => p.quote)).toEqual(['stock availability', 'Selling guide'])
   })
   test('the page list does not come back as a detail', async () => {
     const quote = 'Five pages: Home, Workshops, Gallery, About and Contact'

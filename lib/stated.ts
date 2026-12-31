@@ -24,8 +24,10 @@ function groundedTitle(title: string, quote: string, message: string) {
 export function locate(items: Stated['items'], message: string, prefix = 'stated'): Found[] {
   const all = items.flatMap((item, i): Found[] => {
     const at = locateQuote(message, item.quote)
-    const span = at && trimEnd(message, at)
-    if (!span) return []
+    const end = at && trimEnd(message, at)
+    if (!end) return []
+    // "and stock availability", "- Selling guide"
+    const lead = message.slice(end.start, end.end).match(/^(?:[-•*]\s+|(?:and|also|plus)\s+)+(?=\S)/i)?.[0].length ?? 0, span = { start: end.start + lead, end: end.end }
     const quote = message.slice(span.start, span.end)
     return [{ id: `${prefix}-${i}`, category: item.category, title: groundedTitle(item.text, quote, message), name: item.text, quote, span }]
   })
@@ -91,7 +93,7 @@ export function onlyTheJob(quote: string): boolean {
   const words = wordsOf(quote.replace(/\bfor (?:my|our|a|an|the)\b.*$/i, ''))
   return words.some(w => /^(?:web|website|site|webpage|page)$/.test(w)) && words.every(w => JOB.has(w) || /^\d+$/.test(w))
 }
-const JOB = new Set(['i', 'we', 'my', 'our', 'us', 'me', 'a', 'an', 'the', 'need', 'want', 'would', 'like', 'looking', 'for', 'to', 'get', 'have', 'build', 'make', 'create', 'design', 'new', 'is', 'are', 'please', 'web', 'website', 'site', 'webpage', 'page', 'landing', 'online',
+const JOB = new Set(['i', 'we', 'my', 'our', 'us', 'me', 'a', 'an', 'the', 'need', 'want', 'would', 'like', 'looking', 'for', 'to', 'get', 'have', 'with', 'of', 'build', 'make', 'create', 'design', 'new', 'is', 'are', 'please', 'web', 'website', 'site', 'webpage', 'page', 'landing', 'online',
   'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'])
 
 /** "I want a new portfolio website" is the whole job, so asking about it helps nobody. */
