@@ -137,15 +137,21 @@ Speed was timed on the live site with 10 public requests, and cost is the averag
 
 **What these numbers can't show.** The sample is small. With 30 confirmed points and no mistake, the true rate of wrong ones could still be as high as 11.4% (95% interval, wider in practice because points from one message are related). Proving our 2% target would take about 180 confirmed points without a mistake.
 
-**How we tested accuracy.** We took 40 public website requests that we had never seen, froze the code, and ran them once. We don't repeat a test for a better number.
-
 **AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 369 of 400 points, and we scored those. Readback also runs on Claude, so it may share their blind spots.
+
+<details>
+<summary><b>How we tested, and what else we learned</b></summary>
+<br>
+
+**How we tested accuracy.** We took 40 public website requests that we had never seen, froze the code, and ran them once. We don't repeat a test for a better number.
 
 **It is our second test.** The first one, of an earlier version on 40 other requests, had 2.3% wrongly Confirmed (1 of 44), 0.3% of real gaps missed (1 of 286), and asked about 23% of what the client did say (13 of 56). The requests differ, so this doesn't prove that the new version is better.
 
 **Five readers don't make it more accurate.** One reader with the second check did as well on 60 requests, and so did one strong model with a single prompt. The second check matters most: without it, 37 of 103 Confirmed labels were wrong. We keep five readers because they show what everybody assumes when nobody said it. The comparison is in [our audit page](docs/AUDIT.md#do-five-ai-readers-help).
 
 **Client answers were tested separately.** 48 answers that change, add, contradict or only wish all came out right with the real AI, but we had tuned on them. An AI reviewer then wrote 30 new ones, and 29 came out right on the first run. The one miss was a wording check.
+
+</details>
 
 Every label and answer is in [`eval/`](eval), and more is on the [accuracy page](https://readback-rouge.vercel.app/proof).
 
