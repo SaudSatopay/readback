@@ -63,7 +63,7 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
     const quoted = of(d.id).filter(r => r.quote && onSubject(d.id, r.quote) && locateQuote(message, r.quote)).length
     return decisionPoint(d, of(d.id), labelDecision(of(d.id), message, verdict), verdict, quoted)
   })
-  // The nine decisions already cover these words, so the brief doesn't say them twice.
+  // The ten decisions already cover these words, so the brief doesn't say them twice.
   const vague = findVague(message).map(v => v.span)
   const doubted = [...decisions.filter(p => p.label === 'unclear' && p.span).map(p => p.span!), ...vague]
   const extra = found.filter(f =>

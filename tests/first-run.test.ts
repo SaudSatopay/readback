@@ -4,7 +4,7 @@ import { DECISIONS } from '@/lib/decisions'
 
 const callClaude = vi.fn(), checkQuotes = vi.fn()
 vi.mock('@/lib/ai/client', async original => ({ ...(await original<typeof import('@/lib/ai/client')>()), callClaude }))
-vi.mock('@/lib/ai/check', () => ({ checkQuotes }))
+vi.mock('@/lib/ai/check', async () => ({ checkQuotes, checkReply: (await import('./judge')).viaQuotes(checkQuotes) }))
 const { readAll } = await import('@/lib/ai/readers')
 const { runReview } = await import('@/lib/review')
 

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AiError } from '@/lib/ai/client'
 import { MAX_LENGTH, tooBig } from '@/lib/limits'
-import { readReply } from '@/lib/reply'
+import { readAnswer } from '@/lib/reply'
 
 export const maxDuration = 60
 
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const body = Body.safeParse(tooBig(request) ? null : await request.json().catch(() => null))
   if (!body.success) return Response.json({ error: 'bad_request' }, { status: 400 })
   try {
-    return Response.json({ points: await readReply(body.data, AbortSignal.any([request.signal, AbortSignal.timeout(45_000)])) })
+    return Response.json(await readAnswer(body.data, AbortSignal.any([request.signal, AbortSignal.timeout(45_000)])))
   } catch (error) {
     if (!(error instanceof AiError)) console.error('reply failed:', error instanceof Error ? error.name : 'unknown')
     return Response.json({ error: 'ai_failed' }, { status: 502 })

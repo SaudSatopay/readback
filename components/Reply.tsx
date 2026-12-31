@@ -48,15 +48,18 @@ export function ReplyRound() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState('')
+  const [unused, setUnused] = useState<string[]>([])
 
   const send = async () => {
     if (busy) return
     setBusy(true)
     setResult('')
+    setUnused([])
     const done = await sendAnswer(text)
     setBusy(false)
     if (!done) return setResult('We couldn’t read that answer, so nothing changed. Try again, or type the answers into the brief.')
-    if (Object.values(done).some(Boolean)) setText('')
+    if (done.settled || done.updated || done.reopened || done.added || done.maybe) setText('')
+    setUnused(done.unused)
     setResult(outcome(done))
   }
   return (
@@ -67,6 +70,12 @@ export function ReplyRound() {
         <textarea id="answer" rows={3} autoFocus value={text} onChange={e => setText(e.target.value)} placeholder="Paste what they wrote back" maxLength={6000} />
         <button className="button line" disabled={busy || text.trim().length < 2}>{busy ? 'Reading the answer' : 'Update the brief'}</button>
         <p role="status">{result}</p>
+        {unused.length > 0 && (
+          <details>
+            <summary>{unused.length === 1 ? '1 sentence changed nothing' : `${unused.length} sentences changed nothing`}</summary>
+            <ul>{unused.map(s => <li key={s}>“{s}”</li>)}</ul>
+          </details>
+        )}
       </form>
       )}
     </section>

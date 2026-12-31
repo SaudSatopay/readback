@@ -5,9 +5,9 @@ import type { Step } from './review'
 import { rulesOnly } from './rules-only'
 import type { Sample } from './samples'
 import { putBack } from './merge'
-import { afterReply, newSession, view, type Row, type Session } from './session'
+import { afterReply, newSession, upgrade, view, type Row, type Session } from './session'
 import { createStore } from './store'
-import type { Point, Review } from './types'
+import type { Point, Review, Span } from './types'
 import type { Outcome } from './words'
 
 export type Notice = RequestCode | 'not_a_request'
@@ -37,7 +37,7 @@ export function keepInThisTab() {
     // Anything typed before the page was ready is newer than the saved draft.
     const typed = document.querySelector<HTMLTextAreaElement>('#message')?.value
     if (typed) app.set({ draft: typed })
-    else if (saved) app.set({ draft: saved.draft ?? '', session: saved.session ?? null, screen: saved.session ? 'result' : 'start' })
+    else if (saved) app.set({ draft: saved.draft ?? '', session: saved.session ? upgrade(saved.session) : null, screen: saved.session ? 'result' : 'start' })
   } catch { /* storage is blocked or damaged: start fresh */ }
   return app.subscribe(() => {
     const { draft, session } = app.get()
@@ -49,7 +49,7 @@ let running: AbortController | null = null
 
 export function openBrief(review: Review, kept: Partial<Session> = {}) {
   const { draft, guess } = app.get()
-  app.set({ screen: 'result', session: { ...newSession(draft, review, guess), ...kept }, ready: null, step: null, notice: null }, 'open')
+  app.set({ screen: 'result', session: { ...newSession(draft, { ...review }, guess), ...kept }, ready: null, step: null, notice: null }, 'open')
 }
 
 /** What the user did with a brief, carried over when the AI reads the same message again. */
@@ -59,6 +59,8 @@ const work = ({ edits, tasks, skipped, pinned, reply, style, guess }: Session): 
 export async function startReview({ retry = false, anyway = false } = {}) {
   if (running) return
   const before = retry ? app.get().session : null
+  // Reading the first message again would throw away what the client answered since.
+  if (before && before.round > 1) return
   const message = before?.message ?? app.get().draft
   const bad: InputError | null = checkMessage(message)
   if (bad) return app.set({ notice: bad })
@@ -128,10 +130,10 @@ export async function sendAnswer(reply: string): Promise<Outcome | null> {
       body: JSON.stringify({ reply: mask(reply), sent: mask(before.sent ?? now.reply).slice(0, 6000), extra, settled }),
     })
     if (!response.ok) return null
-    const { points } = await response.json() as { points: Point[] }
+    const { points, unused = [] } = await response.json() as { points: Point[]; unused?: Span[] }
     const session = app.get().session
     // The user may have opened another message meanwhile, or a newer answer may already be in.
-    if (!session || session.message !== before.message || session.round !== before.round) return null
+    if (!session || session.review !== before.review || session.round !== before.round) return null
     const old = new Map(view(session).rows.map(r => [r.id, r]))
     edit(s => afterReply(s, withReplyWords(points, reply)))
     const rows = view(app.get().session!).rows
@@ -142,6 +144,7 @@ export async function sendAnswer(reply: string): Promise<Outcome | null> {
       reopened: count((r, was) => r.state !== 'confirmed' && was?.state === 'confirmed'),
       added: count((_r, was) => !was),
       maybe: count((r, was) => !!r.maybe && r.maybe !== was?.maybe),
+      unused: unused.map(u => reply.slice(u.start, u.end).trim()).filter(Boolean),
     }
   } catch { return null }
 }

@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-31T12:48:57.067Z",
+  "set": "all",
+  "failed": 0,
+  "note": "These requests were seen during development. Compare the rows with each other, not with the published accuracy.",
+  "table": [
+    {
+      "name": "simple word rules",
+      "requests": 60,
+      "points": 510,
+      "confirmed": 1,
+      "wrong": 0,
+      "wrongInterval": [
+        0,
+        0.7934567085261071
+      ],
+      "falseConfirmed": 0,
+      "said": 77,
+      "unresolved": 76,
+      "overAsked": 0.987012987012987,
+      "secondsMedian": 0,
+      "seconds95": 0,
+      "cents": 0
+    },
+    {
+      "name": "one strong model, one prompt",
+      "requests": 60,
+      "points": 510,
+      "confirmed": 53,
+      "wrong": 1,
+      "wrongInterval": [
+        0.0033383673867494,
+        0.09943143501149411
+      ],
+      "falseConfirmed": 0.018867924528301886,
+      "said": 77,
+      "unresolved": 25,
+      "overAsked": 0.3246753246753247,
+      "secondsMedian": 2.1316077500000246,
+      "seconds95": 4.920607755000002,
+      "cents": 0.8908200000000002
+    },
+    {
+      "name": "one reader, no check",
+      "requests": 60,
+      "points": 510,
+      "confirmed": 103,
+      "wrong": 37,
+      "wrongInterval": [
+        0.27316948614594705,
+        0.4554006588163149
+      ],
+      "falseConfirmed": 0.3592233009708738,
+      "said": 77,
+      "unresolved": 11,
+      "overAsked": 0.14285714285714285,
+      "secondsMedian": 4.275079099999989,
+      "seconds95": 7.0199026249999905,
+      "cents": 0.052452833333333324
+    },
+    {
+      "name": "one reader and the check",
+      "requests": 60,
+      "points": 510,
+      "confirmed": 55,
+      "wrong": 1,
+      "wrongInterval": [
+        0.0032166975922527864,
+        0.09606000460483226
+      ],
+      "falseConfirmed": 0.01818181818181818,
+      "said": 77,
+      "unresolved": 23,
+      "overAsked": 0.2987012987012987,
+      "secondsMedian": 5.255020849999972,
+      "seconds95": 8.907403444999998,
+      "cents": 0.4793128333333332
+    },
+    {
+      "name": "three readers and the check",
+      "requests": 60,
+      "points": 510,
+      "confirmed": 55,
+      "wrong": 1,
+      "wrongInterval": [
+        0.0032166975922527864,
+        0.09606000460483226
+      ],
+      "falseConfirmed": 0.01818181818181818,
+      "said": 77,
+      "unresolved": 23,
+      "overAsked": 0.2987012987012987,
+      "secondsMedian": 5.371847799999982,
+      "seconds95": 8.605799469999981,
+      "cents": 0.6307518333333334
+    },
+    {
+      "name": "five readers and the check (the live site)",
+      "requests": 60,
+      "points": 510,
+      "confirmed": 53,
+      "wrong": 1,
+      "wrongInterval": [
+        0.0033383673867494,
+        0.09943143501149411
+      ],
+      "falseConfirmed": 0.018867924528301886,
+      "said": 77,
+      "unresolved": 25,
+      "overAsked": 0.3246753246753247,
+      "secondsMedian": 5.438710150000029,
+      "seconds95": 8.585110384999963,
+      "cents": 0.7537041666666668
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { buildBrief, covers, MAX_QUESTIONS, openQuestions, pickSix, TBC, type Question, type Task } from './brief'
+import { decision, DECISIONS } from './decisions'
 import { replyText, type Style } from './export'
 import { mergeReply } from './merge'
 import type { DecisionId, Point, Review } from './types'
@@ -88,7 +89,7 @@ export function view(s: Session): View {
     ],
     questions,
     reply: s.reply ?? replyText(questions, s.style, s.round, rows.filter(r => r.updated && r.point?.changed === s.round)
-      .map(r => (r.point?.kind === 'decision' || r.title.split(' ').length < 3 ? r.title.toLowerCase() : `line “${r.title}”`))),
+      .map(r => (r.point?.kind === 'decision' || r.title.split(' ').length < 3 ? r.title.toLowerCase() : `“${r.title}”`))),
     full: open.filter(q => q.id === 'look' || s.pinned.includes(q.id)).length >= MAX_QUESTIONS,
   }
 }
@@ -99,6 +100,19 @@ export function afterReply(s: Session, found: Point[]): Partial<Session> {
   const review = mergeReply(s.review, found, round)
   if (!found.length) return { review }
   const before = new Map(s.review.points.map(p => [p.id, p]))
-  const answered = new Set(review.points.filter(p => { const old = before.get(p.id); return p !== old && !(old && p.maybe && p.quote === old.quote) }).map(p => p.id))
-  return { review, edits: Object.fromEntries(Object.entries(s.edits).filter(([id]) => !answered.has(id))), reply: null, sent: null, round }
+  const answered = new Set(review.points.filter(p => { const old = before.get(p.id); return !old || p.label !== old.label || p.quote !== old.quote || p.text !== old.text }).map(p => p.id))
+  const rest = <T>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).filter(([id]) => !answered.has(id)))
+  // A ticked item whose content changed is not done any more.
+  return { review, edits: rest(s.edits), tasks: { ...s.tasks, done: rest(s.tasks.done), text: rest(s.tasks.text) }, reply: null, sent: null, round }
+}
+
+/** A tab that was open during an update may hold old questions, which could repeat a guess, and miss a newer decision. */
+export function upgrade(s: Session): Session {
+  const points = s.review.points.map((p): Point => {
+    const d = p.kind === 'decision' ? decision(p.id) : undefined
+    return d ? { ...p, title: d.title, question: p.label === 'assumed' || p.label === 'open' ? d.ask.open : p.question } : p
+  })
+  const missing = DECISIONS.filter(d => !points.some(p => p.id === d.id))
+    .map((d): Point => ({ id: d.id, kind: 'decision', title: d.title, label: 'open', category: d.category, quote: null, span: null, answers: [], question: d.ask.open, trace: null }))
+  return { ...s, review: { ...s.review, points: [...points, ...missing] } }
 }

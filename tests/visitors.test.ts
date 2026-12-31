@@ -5,7 +5,7 @@ import { replyText, STYLES } from '@/lib/export'
 
 const callClaude = vi.fn(), checkQuotes = vi.fn()
 vi.mock('@/lib/ai/client', async original => ({ ...(await original<typeof import('@/lib/ai/client')>()), callClaude }))
-vi.mock('@/lib/ai/check', () => ({ checkQuotes }))
+vi.mock('@/lib/ai/check', async () => ({ checkQuotes, checkReply: (await import('./judge')).viaQuotes(checkQuotes) }))
 const { runReview } = await import('@/lib/review')
 
 type Answer = { answer: string | number; quote: string | null }
@@ -71,8 +71,8 @@ test('a date in the client’s answer is checked as a date, not as a number of d
   const sent = 'Hi, one question:\n\n1. What date do you need this by?'
   callClaude.mockResolvedValue({ ...Object.fromEntries(DECISIONS.map(d => [d.id, { answer: null, quote: null, asked: null }])), look: null, extra: [], deadline: { answer: 46, quote: 'We need it by 15 February.', asked: 'What date do you need this by?' } })
   await readReply({ reply: 'We need it by 15 February.', sent, extra: [] })
-  const item = checkQuotes.mock.calls[0][0][0] as { question: string; answer: string }
+  const item = checkQuotes.mock.calls[0][0][0] as { question: string; asked: string }
   expect(item.question).toMatch(/fix one date/)
-  expect(item.question).toContain('“What date do you need this by?”')
-  expect(`${item.question} ${item.answer}`).not.toMatch(/calendar days|46/)
+  expect(item.asked).toBe('What date do you need this by?')
+  expect(JSON.stringify(item)).not.toMatch(/calendar days|46/)
 })

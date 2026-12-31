@@ -99,8 +99,8 @@ export function labelDecision(readings: Reading[], message: string, verdict: Ver
   if (found[0].answer !== 'no' && undercut(message, span)) return unclear('The words around the quote take it back or soften it')
   const misfit = decision === 'pages' ? listMisfit(sentenceAt(message, span)) : null
   if (misfit) {
-    const { said, named } = misfit
-    return { ...unclear('The number of pages doesn’t match the list'), question: wrote(said.words, said.count > named ? `That names ${named} pages. Which others do you need?` : `That names ${named} pages, not ${said.count}. Which ones do you need?`) }
+    const { said, names } = misfit
+    return { ...unclear('The number of pages doesn’t match the list'), question: wrote(said.words, said.count > names.length ? `That names ${names.length} pages. Which others do you need?` : `That names ${names.length} pages, not ${said.count}. Which ones do you need?`) }
   }
   if (found.length < needed) return unclear(`${MANY[found.length]} of ${total} readers could quote the client`)
   if (verdict === 'partly') return unclear('The client’s words only partly answer this')

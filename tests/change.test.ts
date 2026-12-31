@@ -1,37 +1,43 @@
-/** The plain rules behind a client's answer, one sentence at a time. */
+/** The plain rules that can hold a client's answer back, one sentence at a time. */
 import { describe, expect, test } from 'vitest'
-import { changeIn } from '@/lib/change'
-import { dateIn } from '@/lib/context'
+import { amounts, theirWords, undecided } from '@/lib/change'
 import { rulesOnly } from '@/lib/rules-only'
-import { listMisfit, nextPages, pageNames, samePages } from '@/lib/pages'
+import { listMisfit, pageNames } from '@/lib/pages'
 import { CASES } from '@/eval/cases'
 
-describe('changeIn', () => {
-  test.each(['Make it 6 pages instead of 4.', 'Actually, we want 6 pages.', 'Replace the old deadline with 30 April 2027.', 'We no longer need a contact form.', 'Stay with four.', 'Correction: 6 pages.', 'We have decided on six.', 'Please extend it to May 5.'])('a change: %s', s => expect(changeIn(s)).toBe('replace'))
-  test.each(['Maybe we could do 6 pages.', '6 pages if the budget allows.', 'The marketing team wants six.', 'Can you make it 6 pages?', 'Friday would be great, but Monday is also fine.', 'Whatever you recommend.', 'We are still deciding.', 'Yes, but only after launch.', 'The third one depends on cost.', 'Actually, maybe six.'])('only a maybe: %s', s => expect(changeIn(s)).toBe('maybe'))
-  test.each(['We need 6 pages.', 'Yes.', 'Launch by 15 May 2027.', 'The site is live and a test enquiry reaches our inbox.', '3 rounds would be better.'])('a plain statement: %s', s => expect(changeIn(s)).toBeUndefined())
-  test('a change announced one sentence earlier counts, but does not leak into another topic', () => {
-    expect(changeIn('We need 6 pages.', 'Four no longer works.')).toBe('replace')
-    expect(changeIn('We need online deposits.', 'Replace the old deadline with 30 April 2027.')).toBeUndefined()
-  })
+describe('undecided: a sentence that leaves the quote open never settles it, whatever the AI says', () => {
+  test.each([
+    ['Maybe we could do 6 pages.', '6 pages'], ['We might increase it to 7 pages.', '7 pages'], ['Actually, maybe six.', 'six'], ['Can you make it 6 pages?', 'make it 6 pages'],
+    ['Can you make it 6 pages, and launch in March?', 'make it 6 pages'], ['We are not sure about the logo.', 'the logo'], ['How about 6 pages?', '6 pages'],
+  ])('%s', (sentence, quote) => expect(undecided(sentence, quote)).toBe(true))
+  test.each([
+    ['5 pages, we will send photos, logo is ready, when can you start?', '5 pages'], ['5 pages, we will send photos, logo is ready, when can you start?', 'logo is ready'], ['All text and photos will be provided by us.', 'All text and photos will be provided by us'],
+    ['We will send the photos, let me know if you need anything else.', 'We will send the photos'], ['My wife and I want 6 pages instead of 4.', '6 pages instead of 4'], ['We’ll send photos, maybe a video too.', 'We’ll send photos'],
+    ['Launch in May, no problem.', 'Launch in May'], ['Make it 4 pages and maybe add a blog later.', 'Make it 4 pages'],
+  ])('not held back: %s', (sentence, quote) => expect(undecided(sentence, quote)).toBe(false))
 })
+
+describe('theirWords: the brief may only be reworded with words the client wrote', () => {
+  const base = 'Exactly 3 pages: Home, Menu and Contact'
+  test.each([
+    ['30 April 2027', ['Launch by 15 March 2027', 'Change the deadline from 15 March 2027 to 30 April 2027.'], []], ['₹40,000, hosting included', ['Budget ₹40,000', 'with hosting included in the budget'], []],
+    ['6 pages', ['4 pages', 'Six is right.'], []], ['4 pages: Home, Menu, Contact and About', [base, 'adding About'], ['4']], ['3 pages: Home, Gallery and Contact', [base, 'Replace the Menu page with a Gallery page'], ['3']],
+  ])('%s', (text, sources, allowed) => expect(theirWords(text, sources, allowed)).toBe(text))
+  test.each([['29 March 2027', ['15 March 2027', 'extend it by two weeks']], ['₹45,000', ['₹40,000', 'hosting is extra']], ['a professional modern site', ['a site', 'ok']], ['5 pages', ['4 pages', 'one more please']], ['', ['x']], ['call [phone••••]', ['call [phone••••]']]])(
+    'not the client’s: %s', (text, sources) => expect(theirWords(text, sources)).toBeNull())
+  test('amounts are read whatever the commas', () => expect(amounts('₹40,000 for 4 pages')).toEqual(['40000', '4']))
+})
+
 describe('page lists', () => {
   test.each([
     ['Exactly 3 pages: Home, Menu and Contact', ['Home', 'Menu', 'Contact']], ['4 pages (Home, Classes, Prices & Contact)', ['Home', 'Classes', 'Prices', 'Contact']], ['five pages', []],
     ['Pages: Home; Books and gifts; Terms and conditions', ['Home', 'Books and gifts', 'Terms and conditions']], ['We need it quickly and cheaply, with a nice big picture of our lovely shop', []],
   ])('%s', (text, names) => expect(pageNames(text)).toEqual(names))
-  const base = ['Home', 'Menu', 'Contact']
+  test.each([['four pages: Home, Services, About', 3], ['2 pages: Home, Menu, Contact', 3], ['four pages (Home, Services, About)', 3]])('misfit: %s', (t, named) => expect(listMisfit(t)?.names).toHaveLength(named))
   test.each([
-    ['make it 4 pages, adding About', ['Home', 'Menu', 'Contact', 'About']], ['Replace Menu with About. Still 3 pages', ['Home', 'About', 'Contact']], ['Actually, remove Menu', ['Home', 'Contact']],
-    ['add About and Gallery', ['Home', 'Menu', 'Contact', 'About', 'Gallery']], ['Make it 2 pages: Home and Shop', ['Home', 'Shop']], ['drop the Menu page and add a Blog page', ['Home', 'Contact', 'Blog']], ['make it 6 pages', null], ['remove the slider', null],
-  ])('%s', (text, names) => expect(nextPages(base, text)).toEqual(names))
-  test('something added in the next sentence is not a page', () => expect(nextPages(base, 'Make it 4 pages.', 'Make it 4 pages. Add a contact form.')).toBeNull())
-  test('order and small words don’t matter', () => { expect(samePages(['Home', 'About us'], ['About', 'Homepage'])).toBe(true); expect(samePages(['Home', 'Menu'], ['Home', 'About'])).toBe(false) })
-  test.each([['four pages: Home, Services, About', 3], ['2 pages: Home, Menu, Contact', 3]])('misfit: %s', (t, named) => expect(listMisfit(t)?.named).toBe(named))
-  test.each(['5 pages: Home, About, Services, Contact, Terms and conditions', '6 pages: Home, About, Services, Contact, Terms and conditions', '4 pages for our shop', 'five pages. Home, Services'])('fits: %s', t => expect(listMisfit(t)).toBeNull())
-})
-test('dateIn finds the date, and nothing when there is none', () => {
-  expect(['Replace the old deadline with 30 April 2027', 'move it to next Friday', 'in two weeks', 'push it back a bit'].map(dateIn)).toEqual(['30 April 2027', 'next Friday', 'two weeks', null])
+    '5 pages: Home, About, Services, Contact, Terms and conditions', '6 pages: Home, About, Services, Contact, Terms and conditions', '4 pages for our shop', 'five pages. Home, Services',
+    '5 pages (mobile friendly, SEO ready)', '10 pages: home, about, 6 service pages, blog, contact', '4 pages: Home, About, Products (with 3 categories), Contact', '4 pages: Home, About, Services, Contact form', '3 pages - clean, fast, simple design, easy to edit',
+  ])('can’t be called wrong: %s', t => expect(listMisfit(t)).toBeNull())
 })
 describe('backup mode never confirms a trap', () => {
   const sure = (id: string) => rulesOnly(CASES.find(c => c.id === id)!.message)

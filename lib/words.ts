@@ -74,7 +74,7 @@ export function leftOut(id: string): string | null {
 }
 
 /** What a client's answer did to the brief. */
-export interface Outcome { settled: number; updated: number; reopened: number; added: number; maybe: number }
+export interface Outcome { settled: number; updated: number; reopened: number; added: number; maybe: number; /** The client's sentences that changed nothing, so that nothing is dropped without a word. */ unused: string[] }
 
 export function outcome(o: Outcome): string {
   const said = [

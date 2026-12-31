@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Verdict } from '../types'
+import type { Does, Verdict } from '../types'
 import { callClaude, CHECKER_MODEL, READ_ONLY, wrap } from './client'
 
 export interface Item { id: string; question: string; answer: string; quote: string; /** The sentence around the quote. */ sentence?: string }
@@ -30,4 +30,63 @@ export async function checkQuotes(items: Item[], signal?: AbortSignal): Promise<
     for (const r of results) if (r.id in verdicts) verdicts[r.id] = r.verdict
   } catch { /* every id stays "failed" */ }
   return verdicts
+}
+
+const DOES = ['answers', 'same', 'adds', 'replaces', 'differs', 'wish', 'partly', 'unrelated'] as const
+
+/** Words in the client's reply that someone filed under one point of the brief. */
+export interface Heard { id: string; point: string; question: string; /** What the client settled before. */ before: string | null; words: string; /** The builder's question they answer. */ asked?: string; /** What the words were taken to mean. */ reading?: string }
+/** One point of the brief, so that overlooked words can be filed too. */
+export interface Known { id: string; title: string; options?: string[]; settled?: string }
+export interface Judged { does: Does | 'failed'; now: string | null }
+export interface Missed { id: string; title: string; answer: string | null; quote: string }
+
+const Judgement = z.object({
+  results: z.array(z.object({ id: z.string(), does: z.enum(DOES), now: z.string().nullable() })),
+  missed: z.array(z.object({ id: z.string(), title: z.string(), answer: z.string().nullable(), quote: z.string() })),
+})
+
+const JUDGE = `A web builder sent a client some questions, and the client replied. You check what the reply does to the brief.
+
+You get the builder's message, the client's whole reply, the points of the brief, and items. Each item holds words from the reply that someone filed under one point. Someone else picked them, and may be wrong.
+
+For each item, say what the words do to that one point. Read them in their place in the reply. Other parts of the same sentence may do something else, so judge only this point.
+"before" is what the client settled earlier. "question" is what the words must show. "asked" is the builder's question they answer, and "reading" is what they were taken to mean. When "before" is filled, words that change it count too: "remove Services" changes a list of pages.
+
+When before is null:
+- answers: the words settle the point. A careful builder could act on them, and no other answer fits.
+When before is filled:
+- same: they repeat what is settled, in any words.
+- adds: what was settled still holds, and the words add to it or limit it. "Hosting is on top of that" adds to a budget.
+- replaces: the client knowingly decides something new. They announce it, name the old value beside the new one, or tell the builder to add, remove, swap, move or cancel something.
+- differs: a plain statement that can't be true together with "before", with no sign that the client knows it is a change.
+Always possible:
+- wish: not decided yet. A maybe, a condition ("once the budget is approved"), a question, or what somebody else would like.
+- partly: about this point, but it leaves room or must be worked out: a range, "about", "soon", "one more page" without its name, or "two weeks later" without a new date.
+- unrelated: the words say nothing about this point, leave it as it was, or say the opposite of what the question needs. A question to the builder, such as "when can you start?", is unrelated to every point.
+An item whose id starts with "new" may be something the brief doesn't have yet. If another point already says it, it is same.
+
+When unsure between two, choose the one that changes less.
+
+now: for adds and replaces, the whole point as it reads after this reply, as short as before. Use only words from "before" and from the reply. Keep every price. For pages, give the number and every name you know, such as "4 pages: Home, Menu, Contact and About". For answers, use now only when the words mean nothing on their own, as in "six is right". Otherwise null.
+
+missed: then read the reply once more, from start to end. List every request, limit, decision, date or answer that no item covers, however small. Also list words that an item filed under the wrong point, such as "no online orders" under payments.
+- id: the point it belongs to, or "new" when no point fits. Ordering is not paying. A payment, a deposit or a donation belongs to payments.
+- title: a name of one to four words. answer: one of the point's options, if it has any, else null.
+- quote: one unbroken piece of the reply, copied character for character.
+Leave out greetings, thanks, small talk, questions about the builder's work, and choices handed back to the builder.
+
+${READ_ONLY}`
+
+/** One call judges the whole reply. If it fails, every item comes back as "failed", and nothing changes. */
+export async function checkReply(input: { reply: string; sent: string; points: Known[]; items: Heard[] }, signal?: AbortSignal): Promise<{ results: Record<string, Judged>; missed: Missed[]; failed: boolean }> {
+  const results: Record<string, Judged> = Object.fromEntries(input.items.map(i => [i.id, { does: 'failed', now: null }]))
+  try {
+    const got = await callClaude({
+      model: CHECKER_MODEL, system: JUDGE, schema: Judgement, signal,
+      user: [wrap('builder_message', input.sent), wrap('client_reply', input.reply), wrap('settled_points', JSON.stringify(input.points)), wrap('client_quotes', JSON.stringify(input.items, null, 1))].join('\n\n'),
+    })
+    for (const r of got.results) if (r.id in results) results[r.id] = { does: r.does, now: r.now }
+    return { results, missed: got.missed, failed: false }
+  } catch { return { results, missed: [], failed: true } }
 }

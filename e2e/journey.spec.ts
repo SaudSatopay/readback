@@ -379,7 +379,7 @@ test('the proof page shows a result or says it is not measured', async ({ page }
 
 /** What the server would return for "make it 6 pages" and friends. */
 const heard = (id: string, title: string, quote: string, value: string, more = {}) => ({
-  id, kind: 'decision', title, label: 'confirmed', category: 'deliverable', quote, span: { start: 0, end: quote.length }, answers: [], question: null, from: 'reply', value, said: quote, near: quote,
+  id, kind: 'decision', title, label: 'confirmed', category: 'deliverable', quote, span: { start: 0, end: quote.length }, answers: [], question: null, from: 'reply', value, said: quote,
   trace: { quoted: 1, total: 1, verdict: 'settles', rule: 'The client’s reply answers this, and the check agreed' }, ...more,
 })
 const answer = async (page: Page, text: string, points: object[]) => {
@@ -398,11 +398,11 @@ test.describe('when the client changes their mind', () => {
     await mock(page)
     await open(page)
     const text = 'Replace the old deadline with 30 April 2027.'
-    await answer(page, text, [heard('deadline', 'Deadline', text, '120', { category: 'date', change: 'replace' })])
+    await answer(page, text, [heard('deadline', 'Deadline', text, '120', { category: 'date', does: 'replaces', text: '30 April 2027' })])
     await expect(page.getByText('1 point is updated, so check if your price changes.')).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/^Hi, thanks for the answers\. Noted the changes to the deadline\. A few more questions:/)
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/^Hi, thanks for the answers\. Noted the changes: deadline\. A few more questions:/)
     await page.getByRole('button', { name: 'Copy reply' }).click()
-    await expect.poll(() => clipboard(page)).toContain('Noted the changes to the deadline')
+    await expect.poll(() => clipboard(page)).toContain('Noted the changes: deadline')
     expect(await clipboard(page)).not.toMatch(/Which one is right|exact quote|is that right/i)
 
     await page.getByRole('button', { name: 'The brief', exact: true }).click()
@@ -446,7 +446,7 @@ test.describe('when the client changes their mind', () => {
       await settled(page)
       if (width < 768) await page.getByRole('button', { name: 'See the brief' }).click()
       const long = `Replace the old deadline with 30 April 2027 ${'because of the festival season '.repeat(4)}`.trim()
-      await answer(page, long, [heard('deadline', 'Deadline', long, '120', { category: 'date', change: 'replace' })])
+      await answer(page, long, [heard('deadline', 'Deadline', long, '120', { category: 'date', does: 'replaces', text: '30 April 2027' })])
       await expect(page.getByText('1 point is updated')).toBeVisible()
       await page.getByRole('button', { name: 'The brief', exact: true }).click()
       await page.getByRole('button', { name: /^Deadline/ }).click()

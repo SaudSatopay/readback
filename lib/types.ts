@@ -1,5 +1,3 @@
-import type { Change } from './change'
-
 export type DecisionId =
   | 'deadline' | 'pages' | 'payments' | 'text_by' | 'photos_by' | 'logo'
   | 'revisions' | 'finished_when' | 'enquiry_form' | 'self_edit'
@@ -13,6 +11,9 @@ export interface Reading { reader: ReaderId; decision: DecisionId; answer: strin
 export interface Span { start: number; end: number }
 
 export type Verdict = 'settles' | 'partly' | 'unrelated' | 'failed'
+
+/** What a later sentence does to one point of the brief. */
+export type Does = 'answers' | 'same' | 'adds' | 'replaces' | 'differs' | 'wish' | 'partly' | 'unrelated'
 
 /** `assumed` and `open` both display as "Missing" and ask the same neutral question. `assumed` means every reader made the same guess. */
 export type Label = 'confirmed' | 'unclear' | 'assumed' | 'open'
@@ -47,10 +48,9 @@ export interface Point {
   changed?: number
   /** A wish or a condition about a settled point. It changes nothing until the client decides. */
   maybe?: string
-  /** Only on the way from the server: what the sentence does, and the sentences it came from. */
-  change?: Change
+  /** Only on the way from the server: what the client's words do to this point, and their whole sentence. */
+  does?: Does
   said?: string
-  near?: string
 }
 
 /** One earlier answer. Round 1 is the first message. */

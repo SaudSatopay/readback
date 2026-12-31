@@ -20,43 +20,20 @@ export function pagesSaid(text: string): PageCount | null {
   return m && { count: toNumber(m[1]), words: m[0].trim() }
 }
 
+/** Names that pages usually have. A list counts as a page list only when at least half of it looks like this. */
+const USUAL = /^(?:home|homepage|landing|about|contact|services?|products?|menu|gallery|shop|store|blog|news|faqs?|team|pric(?:es?|ing)|portfolio|projects?|our work|testimonials?|reviews?|events?|careers?|jobs|bookings?|classes|courses|rooms|terms|privacy|policies|login|cart|checkout|account)\b/i
+
 /**
  * True when a page count can't fit the list beside it, as in "four pages: Home, Services, About".
- * "Terms and conditions" may be one page or two, so both counts are accepted.
+ * "Terms and conditions" may be one page or two, so both counts are accepted. A list that can't be counted for sure never counts as wrong.
  */
-export function listMisfit(text: string): { said: PageCount; named: number } | null {
+export function listMisfit(text: string): { said: PageCount; names: string[] } | null {
   const said = pagesSaid(text)
-  const names = said ? pageNames(said.words) : []
-  if (!said || !names.length || !/pages?\b[^:(\n]{0,30}[:(–—]/i.test(said.words)) return null
-  const fewest = said.words.split(/[,;]/).length
-  return said.count > names.length || said.count < fewest ? { said, named: names.length } : null
-}
-
-const plain = (name: string) => name.toLowerCase().replace(/\s+(?:page|us)$/, '').replace(/^homepage$/, 'home')
-const has = (names: string[], name: string) => names.some(n => plain(n) === plain(name))
-export const samePages = (a: string[], b: string[]) => a.length === b.length && a.every(n => has(b, n))
-
-const NAME = '((?:[\\p{L}\\p{N}\'’-]+\\s?){1,3}?)'
-const END = '(?:\\s+pages?)?\\s*(?=[.,;!)]|$|\\s(?:but|so|still|and (?:keep|remove|drop|still)))'
-const SWAP = new RegExp(`\\b(?:replac\\w*|swap)\\s+(?:the\\s+)?${NAME}\\s*(?:page\\s+)?(?:with|by|for)\\s+(?:an?\\s+|the\\s+)?${NAME}${END}`, 'giu')
-const ADD = /\b(?:add(?:ing)?|plus)\s+(?:an?\s+|the\s+)?([^.;!?\n]+)/giu
-const REMOVE = /\b(?:remov\w*|drop\w*|delet\w*|without)\s+(?:the\s+)?([^.;!?\n]+)/giu
-const names = (text: string) => text.split(ITEM).map(s => clean(s).replace(/\s+pages?$/i, '')).filter(s => s && s.split(/\s+/).length <= 3)
-
-/**
- * The page list after a change such as "adding About" or "replace Menu with About". Null when the words don't touch the list.
- * `near` holds the sentences around it. A swap or a removal may stand there, because it must name a page we already know.
- */
-export function nextPages(before: string[], own: string, near = own): string[] | null {
-  const whole = /pages?\b[^:(\n]{0,30}[:(]/i.test(own) ? pageNames(own) : []
-  if (whole.length) return whole
-  if (!before.length) return null
-  let list = [...before], touched = false
-  for (const [, from, to] of near.matchAll(SWAP)) {
-    if (!has(list, from.trim())) continue
-    list = list.map(n => (plain(n) === plain(from.trim()) ? clean(to.trim()) : n)); touched = true
-  }
-  for (const [, gone] of near.matchAll(REMOVE)) for (const name of names(gone)) if (has(list, name)) { list = list.filter(n => plain(n) !== plain(name)); touched = true }
-  for (const [, more] of own.matchAll(ADD)) for (const name of names(more)) if (!has(list, name)) { list.push(name); touched = true }
-  return touched ? list : null
+  if (!said || !/pages?\b[^:(\n]{0,30}[:(–—]/i.test(said.words)) return null
+  // "Products (with 3 categories)" is one page.
+  const words = /pages?\b[^:(\n]{0,30}:/i.test(said.words) ? said.words.replace(/\([^)]*\)/g, '') : said.words
+  const names = pageNames(words)
+  // "6 service pages" is more than one page.
+  if (!names.length || names.some(n => new RegExp(`(?<![\\w-])${COUNT}\\b`, 'i').test(n)) || names.filter(n => USUAL.test(n)).length * 2 < names.length) return null
+  return said.count > names.length || said.count < words.split(/[,;]/).length ? { said, names } : null
 }

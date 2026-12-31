@@ -34,7 +34,7 @@ const TEXT = {
 /** The reply, from fixed wording. It never guesses the client's name or adds anything they didn't say. */
 export function replyText(questions: Question[], style: Style, round = 1, changed: string[] = []): string {
   const t = TEXT[style]
-  const noted = changed.length ? `Noted the changes to the ${listed(changed)}. ` : ''
+  const noted = changed.length ? `Noted the changes: ${listed(changed)}. ` : ''
   if (!questions.length) return noted ? t.none.replace(/([Nn]o further|There are no)/, `${noted}$1`).replace(/\. no/, '. No') : t.none
   const i = questions.length === 1 ? 0 : 1
   const opening = round > 1 ? t.again(`${noted}${t.more[i]}`) : t.first(t.few[i])
