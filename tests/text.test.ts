@@ -61,6 +61,11 @@ describe('findVague', () => {
     expect(findVague('We sell modernist prints')).toEqual([])
     expect(findVague('breakfast, sooner')).toEqual([])
   })
+  test('finds other words of taste too, because two people picture two things', () => {
+    expect(findVague('Make it classy, elegant and eye-catching').map(v => v.word)).toEqual(['classy', 'elegant', 'eye-catching'])
+    expect(findVague('a sleek, stylish and intuitive design').map(v => v.word)).toEqual(['sleek', 'stylish', 'intuitive'])
+    expect(findVague('We sell fresh bread and run a creative agency')).toEqual([])
+  })
   test('ignores phrases that mean something else', () => {
     expect(findVague('a fast loading site. Quick question. Have a nice day')).toEqual([])
     expect(findVague('a nice site, fast')).toHaveLength(2)

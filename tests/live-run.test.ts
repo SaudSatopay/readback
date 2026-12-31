@@ -36,6 +36,10 @@ test.each(['around 40 products', 'maybe a blog', 'roughly 20 photos'])('"%s" is 
   const r = await review(`We want an online store, ${quote}, for our candles.`, {}, [{ category: 'constraint', text: quote, quote }])
   expect(r.points.find(p => p.kind === 'stated')).toMatchObject({ label: 'unclear' })
 })
+test('an opinion is never a confirmed detail, even when the check agrees', async () => {
+  const r = await review('We need a website with 4 pages for our salon, live by 30 January. Make it classy.', {}, [{ category: 'constraint', text: 'Style', quote: 'Make it classy' }])
+  expect(r.points.filter(p => p.quote?.includes('classy')).map(p => p.label)).toEqual(['unclear'])
+})
 test('a date is listed once, under the deadline', async () => {
   const m = 'Can you make a website for us? Ideally by next Friday but later is ok.'
   const r = await review(m, { deadline: { answer: 8, quote: 'Ideally by next Friday' } }, [{ category: 'date', text: 'Ideally by next Friday', quote: 'Ideally by next Friday but later is ok' }])

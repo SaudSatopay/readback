@@ -17,7 +17,7 @@ scope: "website" if they want a website, web page, online shop or web app. "othe
 
 items: requirements the client states in so many words, at most 12, most important first.
 - Leave out these points, because they are handled elsewhere: how many pages, the deadline, online payments, who writes the text, who supplies photos, rounds of changes, what counts as finished, whether there is a contact form, and who edits the site later.
-- Leave out words about style or speed that mean different things to different people, such as "modern" or "quickly".
+- Leave out words about style or speed that mean different things to different people, such as "modern", "classy", "make it pop" or "quickly".
 - Do include: named pages, budget, what a form must ask for, other features, technology, and anything else they ask you to build, use, avoid or hand over.
 - category: deliverable (something to hand over), feature (something it must do or show), constraint (budget, technology, style rule), date, or responsibility (who does or supplies what).
 - text: a short name for it, one to four words, as a noun phrase such as "Budget", "Page list" or "Booking calendar". Apart from plain headings like those, use only words from the message.
