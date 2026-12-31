@@ -42,10 +42,17 @@ export function keepInThisTab() {
     if (typed) app.set({ draft: typed })
     else if (saved) app.set({ draft: saved.draft ?? '', session: saved.session ? upgrade(saved.session) : null, last: saved.last ? upgrade(saved.last) : null, screen: saved.session ? 'result' : 'start' })
   } catch { /* storage is blocked or damaged: start fresh */ }
-  return app.subscribe(() => {
+  const forget = app.subscribe(() => {
     const { draft, session, last } = app.get()
     try { sessionStorage.setItem(KEY, JSON.stringify({ draft, session, last })) } catch {}
   })
+  // On a slow computer the box takes text a moment before React listens to it, and React would then draw the older draft over it.
+  const typing = (e: Event) => {
+    const box = e.target
+    if (box instanceof HTMLTextAreaElement && box.id === 'message' && box.value !== app.get().draft) app.set({ draft: box.value, notice: null })
+  }
+  document.addEventListener('input', typing, true)
+  return () => { forget(); document.removeEventListener('input', typing, true) }
 }
 
 let running: AbortController | null = null

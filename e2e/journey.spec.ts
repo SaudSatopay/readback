@@ -187,6 +187,28 @@ test.describe('when something goes wrong', () => {
     await page.waitForTimeout(1500)
     await expect(page.getByLabel('Client’s message')).toHaveValue('A newer message about a website')
   })
+  test('text typed just after the older draft was read is not drawn over', async ({ page }) => {
+    await send(page, 'a website')
+    await expect(page.locator('.notice')).toContainText('at least 20 characters')
+    // On a slow computer the box already takes text here, but nothing on the page listens to it yet.
+    await page.addInitScript(() => {
+      const read = Storage.prototype.getItem
+      Storage.prototype.getItem = function (key) {
+        queueMicrotask(() => {
+          const box = document.querySelector<HTMLTextAreaElement>('#message')
+          if (!box || box.dataset.typed) return
+          box.dataset.typed = 'yes'
+          Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'A newer message about a website')
+          box.dispatchEvent(new Event('input', { bubbles: true }))
+        })
+        return read.call(this, key)
+      }
+    })
+    await page.goto('/')
+    await expect(page.locator('#message[data-typed]')).toHaveValue('A newer message about a website')
+    await page.waitForTimeout(500)
+    await expect(page.getByLabel('Client’s message')).toHaveValue('A newer message about a website')
+  })
   test('too short and too long say what to do, and keep the text', async ({ page }) => {
     await send(page, 'a website')
     await expect(page.locator('.notice')).toContainText('at least 20 characters')
