@@ -511,6 +511,7 @@ test.describe('what the client asks for, and asks you', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Skip to reply' }).click()
     await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/You asked “Can you do it under 15k\?” Yes/)
+    await settled(page)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
   test('a job that is no website gets no website questions, and says so', async ({ page }) => {
