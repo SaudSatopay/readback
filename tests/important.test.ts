@@ -55,6 +55,15 @@ describe('6. an answer is read against the reply that was really sent', () => {
   })
 })
 
+test('words that settle one point are not quoted back to ask about another', async () => {
+  const quote = 'Launch by 15 March 2027', plan = Object.fromEntries(DECISIONS.map(d => [d.id, { answer: d.answers === 'number' ? 5 : d.answers[0], quote: ['deadline', 'finished_when'].includes(d.id) ? quote : null }]))
+  callClaude.mockImplementation(async ({ system }: { system: string }) => (system.startsWith('You list') ? { scope: 'website', items: [] } : plan))
+  checkQuotes.mockImplementation(async (items: { id: string }[]) => Object.fromEntries(items.map(i => [i.id, i.id === 'deadline' ? 'settles' : 'partly'])))
+  const { points } = await runReview(`We need a website. ${quote}.`, () => {})
+  expect(points.find(x => x.id === 'deadline')).toMatchObject({ label: 'confirmed', quote })
+  expect(points.find(x => x.id === 'finished_when')).toMatchObject({ label: 'unclear', quote, question: 'What has to be true for you to call this finished?' })
+})
+
 describe('7 and 10. stated extras', () => {
   const plan = Object.fromEntries(DECISIONS.map(d => [d.id, { answer: d.answers === 'number' ? 5 : d.answers[0], quote: null }]))
   const run = async (message: string, item: object) => {

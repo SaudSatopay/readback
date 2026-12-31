@@ -27,7 +27,7 @@ function method() {
   const start = `Tested once on ${r.requests} public website requests that we never tuned on.`
   const scored = `We scored the ${r.points} points where they agreed and left out ${r.leftOut} where they didn’t.`
   if (r.labelledBy[0].startsWith('person')) return `${start} Two people labelled each one by hand. ${scored}`
-  return `${start} The labels were made by AI, not by people. Every request was read once by ${r.labelledBy.join(' and once by ')}, working alone with the instructions we had written for people, and without our answers. ${scored} Readback also runs on Claude, so it may share their blind spots.`
+  return `${start} The labels were made by AI, not by people. Every request was read once by ${r.labelledBy.join(' and once by ')}, working alone with the same written instructions, and without our answers. ${scored} Readback also runs on Claude, so it may share their blind spots.`
 }
 
 const range = (part: number, whole: number) => interval(part, whole).map(x => (x * 100).toFixed(1)).join('% to ') + '%'
@@ -71,15 +71,18 @@ export default function Proof() {
         {r.counts && (
           <>
             <p>
-              <b>The first two rows count the same mistakes.</b> {r.counts.wrong} of {r.counts.confirmed} asks how often a Confirmed label is wrong. {r.counts.wrong} of {r.counts.gaps} asks how many real gaps were closed by mistake.
-              The last row counts points left open in the brief. When Readback is unsure it asks, so it also asks about some things the client did say. A reply holds at most six questions, so fewer reach the client.
-            </p>
-            <p>
               <b>This sample is small.</b> With {r.counts.confirmed} confirmed points, the true rate of wrong ones could be anywhere from {range(r.counts.wrong, r.counts.confirmed)}. Points from one message are related, so the real range is wider still. This test can’t prove our 2% target. That would take about 180 confirmed points without a mistake.
             </p>
-            <p>
-              <b>It is our second test.</b> The first one, of an earlier version on 40 other requests, had {share(first.falseConfirmed.readback, first.counts.wrong, first.counts.confirmed)} wrongly Confirmed, {share(first.gapsMissed.readback, first.counts.wrong, first.counts.gaps)} of real gaps missed, and asked about {share(first.overAsked.readback, first.counts.asked, first.counts.said)} of what the client did say. The requests differ, so the two results don’t prove that the new version is better.
-            </p>
+            <details>
+              <summary>More about these numbers</summary>
+              <p>
+                <b>The first two rows count the same mistakes.</b> {r.counts.wrong} of {r.counts.confirmed} asks how often a Confirmed label is wrong. {r.counts.wrong} of {r.counts.gaps} asks how many real gaps were closed by mistake.
+                The last row counts points left open in the brief. When Readback is unsure it asks, so it also asks about some things the client did say. A reply holds at most six questions, so fewer reach the client.
+              </p>
+              <p>
+                <b>It is our second test.</b> The first one, of an earlier version on 40 other requests, had {share(first.falseConfirmed.readback, first.counts.wrong, first.counts.confirmed)} wrongly Confirmed, {share(first.gapsMissed.readback, first.counts.wrong, first.counts.gaps)} of real gaps missed, and asked about {share(first.overAsked.readback, first.counts.asked, first.counts.said)} of what the client did say. The requests differ, so the two results don’t prove that the new version is better.
+              </p>
+            </details>
           </>
         )}
       </section>

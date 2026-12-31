@@ -261,6 +261,8 @@ html:has(dialog[open]) { overflow: hidden; }
 .proof .table-wrap + p { margin-top: 18px; }
 .proof section > p + p { margin-top: 12px; }
 .proof .miss { margin-top: 12px; font-weight: 600; }
+.proof details { margin-top: 14px; }
+.proof details p { margin-top: 12px; }
 .proof table { border-collapse: collapse; width: 100%; }
 .proof th, .proof td { text-align: left; vertical-align: top; padding: 13px 18px 13px 0; border-bottom: 1px solid #1b1c2033; font-variant-numeric: tabular-nums; }
 .proof thead th { font-weight: 600; color: #55565d; }

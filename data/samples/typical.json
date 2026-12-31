@@ -277,7 +277,7 @@
             "answer": "site_live"
           }
         ],
-        "question": "You wrote “We open on 20 January, so it should be live by then”. What has to be true for you to call this finished?",
+        "question": "What has to be true for you to call this finished?",
         "trace": {
           "quoted": 5,
           "total": 5,

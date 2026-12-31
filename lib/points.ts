@@ -23,6 +23,15 @@ export function decisionPoint(d: Decision, answers: Reading[], l: Labelled, verd
 }
 
 /**
+ * "Launch by 15 March" settles the deadline and only touches on what "finished" means. Quoting it back for that second point
+ * would sound as if we doubt the date, so we ask openly. The label stays Unclear.
+ */
+export const askedOpenly = (points: Point[]): Point[] => points.map(p => {
+  const d = DECISIONS.find(x => x.id === p.id)
+  return d && p.label === 'unclear' && p.quote && points.some(x => x !== p && x.kind === 'decision' && x.label === 'confirmed' && x.quote === p.quote) ? { ...p, question: d.ask.open } : p
+})
+
+/**
  * Adds a point for each vague word. When the client gave no date, a word such as
  * "quickly" becomes the unclear wording behind the deadline instead.
  */

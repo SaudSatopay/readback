@@ -7,7 +7,7 @@ import { labelDecision, onSubject, pickQuote } from './label'
 import { sentenceAt } from './context'
 import { mask } from './mask'
 import { findQuote, locateQuote } from './match'
-import { decisionPoint, withVagueWords } from './points'
+import { askedOpenly, decisionPoint, withVagueWords } from './points'
 import { ownWords } from './quoted'
 import { rulesOnly } from './rules-only'
 import { INEXACT, locate, overlaps, same, statedPoint, wholeJob, type Found } from './stated'
@@ -58,11 +58,11 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
   const verdicts = await checkQuotes(items, signal)
   onStep({ type: 'step', step: 'checking', done: 1, total: 1 })
 
-  const decisions = DECISIONS.map(d => {
+  const decisions = askedOpenly(DECISIONS.map(d => {
     const verdict = verdicts[d.id] ?? 'failed'
     const quoted = of(d.id).filter(r => r.quote && onSubject(d.id, r.quote) && locateQuote(message, r.quote)).length
     return decisionPoint(d, of(d.id), labelDecision(of(d.id), message, verdict), verdict, quoted)
-  })
+  }))
   // The ten decisions already cover these words, so the brief doesn't say them twice.
   const vague = findVague(message).map(v => v.span)
   const doubted = [...decisions.filter(p => p.label === 'unclear' && p.span).map(p => p.span!), ...vague]
