@@ -118,7 +118,11 @@ We set our targets before we wrote any code, and we publish what we measure, goo
 |---|---|---|
 | Marked Confirmed when the client hadn't settled it | 2% or less | Not measured yet |
 | Real gaps it missed | 10% or less | Not measured yet |
+| Time from paste to reply | 20 seconds or less | **5.6 seconds** in the middle case, 8.9 at most |
+| Cost of one review | About 4 US cents | **1.4 US cents** on average |
 | First-time users who finished alone | 4 of 5 | Not measured yet |
+
+Speed was timed on the live site and cost with the same AI, each on 20 real public requests, on 31 December 2026.
 
 Accuracy gets one final run on 40 requests we never tuned on. Two people label each request by hand, without seeing each other's answers. The numbers will appear here and on the [accuracy page](https://readback-rouge.vercel.app/proof).
 
