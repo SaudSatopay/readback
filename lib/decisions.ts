@@ -33,6 +33,9 @@ const LOGO = /\blogos?\b|\bbrand(?:ing)?\b|\bbrand identity\b/i
 /** Photos under any name, or everything at once. A logo alone is not a photo. */
 const PHOTOS = /photo|pictur|image|\bpics?\b|visual|galler|footage|video|illustration|graphic|stock|content|material|asset|media|everything/i
 
+/** Words about being done. "I need a new website for my bakery" says nothing about when the job ends. */
+const FINISHING = /\b(?:finish|done|complet|final|hand(?:ed|ing|s)?[ -]?over|deliver|source code|files?|approv|sign[- ]?off|happy|satisf|accept|live|launch|work(?:s|ing)\b|ready|publish|domain|test|functional)/i
+
 /** Array order is question priority. */
 export const DECISIONS: Decision[] = [
   {
@@ -78,7 +81,7 @@ export const DECISIONS: Decision[] = [
   },
   {
     id: 'photos_by', title: 'Photos', category: 'responsibility', answers: ['client', 'builder'],
-    reader: 'Who supplies the photos? A logo is asked about separately.',
+    reader: 'Who supplies the photos? If the client already has photos, the client does, also when the builder picks the best ones. A logo is asked about separately.',
     check: a => (a === 'client' ? 'Do these words say that the client has or sends the photos?' : 'Do these words say that the client needs someone else to find or make the photos?'),
     about: PHOTOS,
     show: a => (a === 'client' ? 'Client' : 'You'),
@@ -102,6 +105,7 @@ export const DECISIONS: Decision[] = [
     answers: ['client_approves', 'site_live', 'files_handed_over'],
     reader: 'What makes the job finished: the client approves it, the site is live, or the files are handed over?',
     check: () => 'Do these words say what must be handed over, working or true for the whole job to count as finished?',
+    about: FINISHING,
     show: a => ({ client_approves: 'Client approves', site_live: 'Site is live', files_handed_over: 'Files handed over' })[a] ?? a,
     ask: {
       unclear: q => wrote(q, 'What has to be true for you to call this finished?'),

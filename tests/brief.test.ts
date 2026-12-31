@@ -32,7 +32,7 @@ describe('buildBrief', () => {
     ]))
     expect(b.checklist).toEqual([
       { id: 'enquiry_form', text: 'Contact form: “contact form”', done: false },
-      { id: 's1', text: 'Logo: “a logo”', done: false },
+      { id: 's1', text: 'Logo', done: false },
     ])
   })
 

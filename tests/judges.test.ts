@@ -62,6 +62,22 @@ describe('a request that shares its sentence with a settled point gets its own l
     expect(got['book a workshop'] ?? got['Workshop booking']).toBe('confirmed: People should be able to book a workshop')
     expect(Object.keys(got).filter(t => /UPI/.test(t))).toEqual([])
   })
+  test('the page list does not come back as a detail', async () => {
+    const quote = 'Five pages: Home, Workshops, Gallery, About and Contact'
+    expect((await first(`We need a site. ${quote}.`, { pages: [5, quote] }, { items: [{ category: 'deliverable', text: 'Five pages', quote }] })).points.filter(p => p.kind === 'stated')).toEqual([])
+  })
+  test('words about the look stay with the question about the look', async () => {
+    const quote = 'Look and feel should be earthy and premium, not like a template'
+    const r = await first(`We need a site. ${quote}.`, {}, { items: [{ category: 'constraint', text: 'Earthy premium look', quote }] })
+    expect(r.points.filter(p => p.kind === 'stated')).toEqual([])
+    expect(view(newSession('m', r)).rows.find(x => x.id === 'look')).toMatchObject({ state: 'unclear' })
+  })
+  test('a festival says more about the date than "asap"', async () => {
+    const quote = 'Diwali orders start soon so before that pls'
+    const r = await first(`Need a site asap. ${quote}.`, {}, { items: [{ category: 'date', text: 'Before Diwali', quote }] })
+    expect(r.points.filter(p => p.kind === 'stated')).toEqual([])
+    expect(r.points.find(p => p.id === 'deadline')).toMatchObject({ label: 'unclear', quote, question: `You wrote “${quote}”. What date do you need this by?` })
+  })
   test('what a form asks for belongs to the form', async () => {
     const quote = 'a form that asks for name, phone number and preferred time'
     const got = await first(`We need a site with ${quote}.`, { enquiry_form: ['yes', quote] }, { items: [{ category: 'feature', text: 'Preferred time', quote }] })
@@ -76,6 +92,33 @@ describe('a heading or a lead-in counts as part of the quote', () => {
     ['The photos I already told you, take them from my phone.', 'take them from my phone'],
   ])('%s', async (sentence, quote) => {
     expect((await first(`We need a website. ${sentence}`, { photos_by: ['client', quote] })).points.find(p => p.id === 'photos_by')).toMatchObject({ label: 'confirmed', quote })
+  })
+  test('when readers take the same words in two ways, the point is unclear, not missing', async () => {
+    const plan = (answer: string) => Object.fromEntries(DECISIONS.map(d => [d.id, { answer: d.id === 'photos_by' ? answer : d.answers === 'number' ? 5 : d.answers[0], quote: d.id === 'photos_by' ? 'around 200 on the phone, you can pick' : null }]))
+    let n = 0
+    callClaude.mockImplementation(async ({ system }: { system: string }) => (system.startsWith('You list') ? { scope: 'website', items: [] } : plan(n++ % 2 ? 'client' : 'builder')))
+    checkQuotes.mockImplementation(async (list: { id: string }[]) => Object.fromEntries(list.map(i => [i.id, 'unrelated'])))
+    const { points } = await runReview('We need a website. Photos - around 200 on the phone, you can pick.', () => {})
+    expect(points.find(p => p.id === 'photos_by')).toMatchObject({ label: 'unclear', question: 'You wrote “around 200 on the phone, you can pick”. Who will supply the photos?' })
+  })
+  describe('when readers split over the same words, the check judges both readings', () => {
+    const split = async (verdicts: Record<string, Verdict>, quote = 'around 200 on the phone, you can pick') => {
+      let n = 0
+      callClaude.mockImplementation(async ({ system }: { system: string }) => {
+        if (system.startsWith('You list')) return { scope: 'website', items: [] }
+        const says = n++ < 3 ? 'builder' : 'client'
+        return Object.fromEntries(DECISIONS.map(d => [d.id, d.id === 'photos_by' ? { answer: says, quote } : { answer: d.answers === 'number' ? 5 : d.answers[0], quote: null }]))
+      })
+      checkQuotes.mockImplementation(async (list: { id: string; question: string }[]) => Object.fromEntries(list.map(i => [i.id, verdicts[/client has or sends/.test(i.question) ? 'client' : 'builder']])))
+      return (await runReview('We need a website. Photos - around 200 on the phone, you can pick.', () => {})).points.find(p => p.id === 'photos_by')!
+    }
+    test('one reading holds and the other falls: settled', async () => expect(await split({ client: 'settles', builder: 'unrelated' })).toMatchObject({ label: 'confirmed', quote: 'around 200 on the phone, you can pick' }))
+    test('the checklist follows the reading that holds, not the majority', async () => expect(buildBrief({ mode: 'ai', scope: 'website', readers: 5, points: [await split({ client: 'settles', builder: 'unrelated' })] }).checklist).toEqual([]))
+    test.each([['both hold', { client: 'settles', builder: 'settles' }], ['one only partly', { client: 'settles', builder: 'partly' }], ['neither', { client: 'partly', builder: 'unrelated' }], ['the check is down', { client: 'failed', builder: 'failed' }]] as [string, Record<string, Verdict>][])('%s: still unclear', async (_n, v) => expect((await split(v)).label).toBe('unclear'))
+  })
+  test('a sentence that never speaks of finishing is not half an answer about it', async () => {
+    const quote = 'need a new website for my bakery asap'
+    expect((await first(`${quote}.`, { finished_when: ['site_live', quote] }, {}, { finished_when: 'partly' })).points.find(p => p.id === 'finished_when')).toMatchObject({ label: 'assumed', quote: null })
   })
   test('"No online orders" still says nothing about payments, and photos nothing about a logo', async () => {
     const r = await first('We need a website. No online orders. We will send all photos.', { payments: ['no', 'No online orders'], logo: ['has_one', 'We will send all photos'] })
@@ -140,6 +183,13 @@ describe('answers', () => {
     const { v } = await answer(s(), 'you make the logo na?', { logo: { answer: 'needs_one', quote: 'you make the logo na?' } })
     expect(v.rows.find(r => r.id === 'logo')).toMatchObject({ state: 'confirmed' })
   })
+  test('a wish that stays a wish keeps its question', async () => {
+    const quote = 'Could stretch to 55k if you also do the Instagram posts', wish: Point = { ...open('logo'), id: 'wish-0', kind: 'stated', title: 'Instagram posts', label: 'unclear', quote: 'Could you maybe also do Instagram posts?', question: 'You wrote “Could you maybe also do Instagram posts?” Should this be included?' }
+    callClaude.mockResolvedValue({ ...Object.fromEntries(DECISIONS.map(d => [d.id, { answer: null, quote: null, asked: null }])), look: { quote: null }, extra: [{ id: 'wish-0', quote }], more: [] })
+    checkReply.mockResolvedValue({ results: { 'wish-0': { does: 'partly', now: null } }, missed: [], asked: [], failed: false })
+    const { points } = await readAnswer({ reply: `${quote}.`, sent: 'x', extra: [{ id: 'wish-0', title: wish.title, question: wish.question! }] })
+    expect(points[0].question).toBe(`You wrote “${quote}”. Should this be included?`)
+  })
   test('a question back to the user gets a line of its own', async () => {
     const { v } = await answer(s(), 'Logo is ready. When can you start?', { logo: { answer: 'has_one', quote: 'Logo is ready' } }, {}, { asked: [{ title: 'Start', quote: 'When can you start?' }] })
     expect(v.rows.find(r => r.asksYou)).toMatchObject({ quote: 'When can you start?', question: null })
@@ -155,6 +205,11 @@ test('the checklist names every page and everything the builder must make', () =
     p('pages', '4 pages: Home, cake menu, Our Team and Contact page', '4'), p('text_by', 'you write the text', 'builder'), p('photos_by', 'we will send photos', 'client'), p('logo', 'you make the logo', 'needs_one'), duty('Hosting', 'You handle hosting'), duty('Domain', 'We own the domain'),
   ] })
   expect(b.checklist.map(t => t.text)).toEqual(['Home page', 'Cake menu page', 'Team page', 'Contact page', 'Write the page text', 'Make the logo', 'Hosting: “You handle hosting”'])
+})
+test('the checklist does not say the same thing twice', () => {
+  const d = (title: string, quote: string, text?: string): Point => ({ id: `stated-${title}`, kind: 'stated', title, label: 'confirmed', category: 'feature', quote, span: null, answers: [], question: null, trace: null, ...(text && { text }) })
+  const b = buildBrief({ mode: 'ai', scope: 'website', readers: 5, points: [d('WhatsApp button', 'a WhatsApp button'), d('Booking', 'x', 'booking: patients pick a branch and a time slot'), d('Blog', 'We want a blog for news')] })
+  expect(b.checklist.map(t => t.text)).toEqual(['WhatsApp button', 'Booking: patients pick a branch and a time slot', 'Blog: “We want a blog for news”'])
 })
 test('a sentence that settles the date is not quoted back to ask what "finished" means', async () => {
   const whole = 'We need the website live by 15 March 2027'

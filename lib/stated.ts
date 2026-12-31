@@ -43,7 +43,7 @@ export function locate(items: Stated['items'], message: string, prefix = 'stated
 }
 
 /** Words that name a point the ten decisions already cover. A detail made only of these is not news. */
-const COVERED = /^(?:deadline|launch\w*|live|date|dates|timeline|pay\w*|upi|text|content|copy|photo\w*|image\w*|picture\w*|logo\w*|brand\w*|revision\w*|change\w*|round\w*|finish\w*|done|complet\w*|approv\w*|contact|enquiry|edit\w*|update\w*|admin|panel|self|easy|no|not|web|website\w*|site\w*|client|visitor)$/
+const COVERED = /^(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|deadline|launch\w*|live|date|dates|timeline|pay\w*|upi|text|content|copy|photo\w*|image\w*|picture\w*|logo\w*|brand\w*|revision\w*|change\w*|round\w*|finish\w*|done|complet\w*|approv\w*|contact|enquiry|edit\w*|update\w*|admin|panel|self|easy|no|not|web|website\w*|site\w*|client|visitor)$/
 /** The words that make a detail different from everything else in the brief. */
 export const ownTitleWords = (title: string) => wordsOf(title).filter(w => !SMALL.has(w) && !COVERED.test(w) && !/^\d+$/.test(w))
 
@@ -100,3 +100,6 @@ const unsettled = (f: Found, title: string, question: string | null, rule: strin
 export const wishPoint = (f: Found): Point => unsettled(f, f.title, wrote(f.quote, 'Should this be included?'), 'The client only wishes for this, or asks if it’s possible')
 /** "Can you do it under 15k?" Only the user can answer that. */
 export const theirQuestion = (f: Found): Point => ({ ...unsettled({ ...f, category: null }, f.quote.length <= 60 ? f.quote : f.title, null, 'The client asks you this, so only you can settle it'), asks: true })
+
+/** "Earthy, premium look". The question about the look covers it, so it needs no line of its own. */
+export const aboutLook = (f: Found) => /\b(?:look|feel|style|design|vibe|theme|aesthetic)s?\b/i.test(`${f.name} ${f.quote}`)

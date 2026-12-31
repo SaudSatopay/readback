@@ -71,7 +71,11 @@ function toDo(p: Point): Task[] {
   const pages = p.id === 'pages' ? pagesToBuild(p.text ?? p.quote ?? '') : []
   if (pages.length) return pages.map(name => task(`${name} page`, `pages:${name.toLowerCase()}`))
   const mine = p.category === 'responsibility' && /^\W*(?:you|aap|please|kindly)\b/i.test(p.quote ?? '')
-  return mine || p.category === 'deliverable' || p.category === 'feature' ? [task(`${p.title}: ${settledValue(p, true)}`)] : []
+  if (!mine && p.category !== 'deliverable' && p.category !== 'feature') return []
+  // "WhatsApp button: a WhatsApp button" says it twice.
+  const words = p.text ?? p.quote ?? '', same = words.toLowerCase().replace(/^(?:an?|the)\s+/, '')
+  if (p.kind === 'stated' && same === p.title.toLowerCase()) return [task(p.title)]
+  return [task(p.kind === 'stated' && p.text && same.startsWith(p.title.toLowerCase()) ? words[0].toUpperCase() + words.slice(1) : `${p.title}: ${settledValue(p, true)}`)]
 }
 
 /** Builds the brief from confirmed points only. Everything else reads "To be confirmed". */

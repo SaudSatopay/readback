@@ -169,7 +169,7 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
         if (!sure && look && !old) return null
         return {
           id, kind: 'stated', title, label: sure ? 'confirmed' : 'unclear', category: look || (does === 'replaces' && DROPPED.test(at.quote)) ? 'constraint' : null, quote: at.quote, span: at.span, answers: [], from: 'reply', value: '', does, said: at.said, place: at.place,
-          ...(sure && text && { text }), ...(sure && joined && { joined }), question: sure ? null : wrote(at.quote, 'Could you say more about this?'), trace: trace(does, sure ? AGREED : 'The client’s reply only partly answers this'),
+          ...(sure && text && { text }), ...(sure && joined && { joined }), question: sure ? null : wrote(at.quote, /Should this be included\?$/.test(e?.question ?? '') ? 'Should this be included?' : 'Could you say more about this?'), trace: trace(does, sure ? AGREED : 'The client’s reply only partly answers this'),
         }
       },
     }]

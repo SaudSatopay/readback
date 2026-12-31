@@ -63,6 +63,13 @@ function sameAnswers(decision: DecisionId, found: { answer: string; quote: strin
   return new Set(found.map(f => f.answer)).size === 1
 }
 
+/** The other answers that readers drew from the very words of the best quote. The check judges each of them. */
+export function otherReadings(readings: Reading[], message: string): string[] {
+  const best = pickQuote(readings, message), found = quoted(readings, message)
+  const span = best && found.find(f => f.quote === best.quote)?.span
+  return span ? [...new Set(found.filter(f => f.answer !== best.answer && f.span.start < span.end && f.span.end > span.start).map(f => f.answer))] : []
+}
+
 /** The fullest found quote from the largest group of matching answers. This is what gets checked and shown. */
 export function pickQuote(readings: Reading[], message: string): { answer: string; quote: string } | null {
   const found = quoted(readings, message)
@@ -81,7 +88,8 @@ export function labelDecision(readings: Reading[], message: string, verdict: Ver
   const decision = readings[0]?.decision
   const total = TOTAL[readings.length] ?? String(readings.length)
 
-  if (!found.length || verdict === 'unrelated') {
+  const split = new Set(found.map(f => f.answer)).size > 1
+  if (!found.length || (verdict === 'unrelated' && !(split && rules(decision!)?.about))) {
     // The readers may skip a phrase such as "5–10 pages" because it gives no single answer. It still shows the client raised it.
     const hint = decision && mentions(decision, message).find(m => !m.other)
     if (hint) return { label: 'unclear', quote: hint.quote, span: hint.span, rule: 'The client mentions this, but gives no single clear answer' }
@@ -100,6 +108,8 @@ export function labelDecision(readings: Reading[], message: string, verdict: Ver
     return { label: 'unclear', quote: message.slice(at.start, at.end), span: at, rule }
   }
   const range = found.find(f => isRange(readings[0].decision, f.quote))
+  // The words are about this point, but the readers drew opposite conclusions, and the check rejected one of them.
+  if (verdict === 'unrelated') return unclear('Readers took the client’s words in different ways')
 
   if (range) return unclear('The client gave a range, not one answer', range.span)
   if (verdict === 'failed') return unclear('The check failed, so we treat this as unclear')
