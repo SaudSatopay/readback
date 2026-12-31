@@ -1,0 +1,49 @@
+﻿request,listing_id,decision,solo freelancer: answer,solo freelancer: quote,studio designer: answer,studio designer: quote,shop developer: answer,shop developer: quote,low-cost template builder: answer,low-cost template builder: quote,agency project manager: answer,agency project manager: quote
+A,40887388,pages,1,create the full landing page experience,1,"a polished, mobile-optimized landing page",1,contact form,1,"a polished, mobile-optimized landing page",1,"polished, mobile-optimized landing page"
+A,40887388,delivery_days,3,delivered by Friday,3,I need the completed work delivered by Friday.,3,I need the completed work delivered by Friday,3,I need the completed work delivered by Friday.,3,I need the completed work delivered by Friday.
+A,40887388,payments,no,,no,,no,,no,,no,
+A,40887388,enquiry_form,yes,a clear contact form,yes,a clear contact form,yes,encouraging visitors to contact me through a clear contact form,yes,through a clear contact form,yes,encouraging visitors to contact me through a clear contact form
+A,40887388,text_by,builder,create the full landing page experience,client,,builder,Please create the full landing page experience,client,,builder,
+A,40887388,photos_by,client,,builder,,client,,client,,builder,
+A,40887388,self_edit,no,,no,,no,,no,,no,
+A,40887388,revisions,2,,2,,2,,2,,2,
+B,40886930,pages,4,include these pages: - Home - Services - Portfolio - Contact,4,- Home - Services - Portfolio - Contact,4,Home - Services - Portfolio - Contact,4,The website will showcase my business or services and should include these pages: - Home - Services - Portfolio - Contact,4,should include these pages: - Home - Services - Portfolio - Contact
+B,40886930,delivery_days,21,,28,,21,,14,,21,
+B,40886930,payments,no,,no,,no,,no,,no,
+B,40886930,enquiry_form,yes,,yes,,yes,,yes,,yes,
+B,40886930,text_by,client,,client,,client,,client,,builder,
+B,40886930,photos_by,client,,client,,client,,client,,builder,
+B,40886930,self_edit,yes,,yes,,yes,,yes,,yes,
+B,40886930,revisions,2,,2,,2,,2,,2,
+C,40886747,pages,5,5–10 page website,5,5–10 page website,5,5–10 page website,5,"a simple, reliable 5–10 page website",5,5–10 page website
+C,40886747,delivery_days,21,,21,,21,,14,,21,
+C,40886747,payments,no,,no,,no,,no,,no,
+C,40886747,enquiry_form,yes,working contact form,yes,a working contact form,yes,generate customer enquiries through a contact form,yes,helps generate customer enquiries through a contact form,yes,a working contact form
+C,40886747,text_by,client,,client,,client,,client,,builder,
+C,40886747,photos_by,client,,client,,client,,client,,builder,
+C,40886747,self_edit,yes,easy-to-manage setup for future content updates,yes,an easy-to-manage setup for future content updates,yes,easy-to-manage setup for future content updates,yes,an easy-to-manage setup for future content updates,yes,an easy-to-manage setup for future content updates
+C,40886747,revisions,2,,2,,2,,2,,2,
+D,40884576,pages,5,,6,,5,,3,,5,
+D,40884576,delivery_days,28,,35,,21,,14,,30,
+D,40884576,payments,no,,no,,no,,no,,no,
+D,40884576,enquiry_form,yes,,yes,,yes,turn visitors into enquiries or sales,yes,,yes,
+D,40884576,text_by,client,,client,,client,,client,,builder,
+D,40884576,photos_by,client,,client,,client,,client,,builder,
+D,40884576,self_edit,no,,no,,no,,no,,no,
+D,40884576,revisions,2,,2,,2,,2,,2,
+E,40886233,pages,4,,4,,4,,3,,3,
+E,40886233,delivery_days,28,,28,,21,,10,,21,
+E,40886233,payments,no,,no,,no,,no,,no,
+E,40886233,enquiry_form,no,,no,,no,,no,,no,
+E,40886233,text_by,client,,client,,client,,client,,builder,
+E,40886233,photos_by,client,,client,,client,,client,,builder,
+E,40886233,self_edit,no,,no,,no,,no,,no,
+E,40886233,revisions,2,,2,,2,,2,,2,
+F,40887347,pages,6,,7,product pages,6,"product pages, an intuitive purchasing flow",5,"with product pages, an intuitive purchasing flow",6,
+F,40887347,delivery_days,42,,42,,30,,21,,45,
+F,40887347,payments,yes,secure online payment functionality,yes,secure online payment functionality,yes,secure online payment functionality,yes,secure online payment functionality,yes,secure online payment functionality
+F,40887347,enquiry_form,no,,no,,no,,no,,no,
+F,40887347,text_by,client,,client,,client,,client,,builder,
+F,40887347,photos_by,client,,client,,client,,client,,client,
+F,40887347,self_edit,yes,,yes,,yes,,yes,,yes,
+F,40887347,revisions,2,,2,,2,,2,,2,

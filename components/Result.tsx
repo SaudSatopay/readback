@@ -97,7 +97,7 @@ export function Result({ session }: { session: Session }) {
             {phone && walk
               ? <button type="button" className="link" onClick={() => setWalking(false)}>Brief and reply</button>
               : <button type="button" className="button dark" onClick={() => setWalking(true)}>Walk me through it</button>}
-            <button type="button" className={phone ? 'link' : 'button dark'} onClick={newMessage}>New message</button>
+            <button type="button" className={phone ? 'link' : 'button dark'} onClick={newMessage} aria-label="New message">{phone ? 'New' : 'New message'}</button>
           </nav>
         </header>
 

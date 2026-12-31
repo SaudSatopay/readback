@@ -168,7 +168,7 @@ test.describe('when something goes wrong', () => {
 })
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+  test.use({ viewport: { width: 375, height: 664 }, hasTouch: true, isMobile: true })
   test('one point at a time, then the brief and reply', async ({ page }) => {
     await mock(page)
     await page.goto('/')
@@ -176,6 +176,7 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Read it back' }).click()
     await expect(page.getByRole('heading', { name: '“5–10 page website” doesn’t settle it' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Ask this' })).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.bubble .active')).toBeInViewport()
     await page.getByRole('button', { name: 'I already know this' }).click()
     await page.getByLabel('Your answer').fill('6 pages')
     await page.getByRole('button', { name: 'Save' }).click()

@@ -1,13 +1,22 @@
 {
-  "date": null,
-  "requests": null,
-  "points": null,
-  "leftOut": null,
-  "falseConfirmed": { "readback": null, "rules": null },
-  "gapsMissed": { "readback": null, "rules": null },
-  "overAsked": { "readback": null, "rules": null },
-  "centsPerRequest": null,
-  "secondsMedian": null,
+  "date": "2026-12-31",
+  "requests": 40,
+  "points": 0,
+  "leftOut": 0,
+  "falseConfirmed": {
+    "readback": 0,
+    "rules": 0
+  },
+  "gapsMissed": {
+    "readback": 0,
+    "rules": 0
+  },
+  "overAsked": {
+    "readback": 0,
+    "rules": 0
+  },
+  "centsPerRequest": 0,
+  "secondsMedian": 0.49178960000000005,
   "usersFinished": null,
   "usersTotal": null
 }

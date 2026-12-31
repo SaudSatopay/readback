@@ -24,9 +24,15 @@ export function Walk({ session, view, onDone }: { session: Session; view: View; 
   const [text, setText] = useState('')
   const head = useRef<HTMLHeadingElement>(null)
   const moved = useRef(false)
+  const bubble = useRef<HTMLDivElement>(null)
   const row = view.rows.find(r => r.id === at)
 
-  useEffect(() => { if (moved.current) head.current?.focus() }, [at])
+  useEffect(() => {
+    if (moved.current) head.current?.focus({ preventScroll: true })
+    // Keep the words we're talking about in view.
+    const box = bubble.current, words = box?.querySelector<HTMLElement>('.active')
+    if (box) box.scrollTop = words ? words.offsetTop - box.offsetTop - box.clientHeight / 3 : 0
+  }, [at])
 
   const go = (id: string | null) => { moved.current = true; setTyping(false); setText(''); setAt(id) }
   const next = () => {
@@ -42,7 +48,7 @@ export function Walk({ session, view, onDone }: { session: Session; view: View; 
     <div className="walk">
       <div className="walk-top night">
         <Strip view={view} active={at} onOpen={go} />
-        <div className="bubble">
+        <div className="bubble" ref={bubble}>
           <Message session={session} onOpen={go} active={at} />
           {row?.state === 'missing' && <p className="not-there">{row.title}: not in the message</p>}
         </div>

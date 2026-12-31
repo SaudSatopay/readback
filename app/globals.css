@@ -48,7 +48,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .night { color: #fff; background: radial-gradient(60rem 44rem at 0 40%, #0f2a86b3, transparent 70%), #0b0c12; position: relative; }
 .night::before { content: ''; position: absolute; inset: 0; background: url(/road.jpg) 0 0 / 700px; opacity: .3; mix-blend-mode: screen; pointer-events: none; }
 .night > * { position: relative; }
-.start { min-height: 100dvh; display: grid; }
+.start { min-height: 100dvh; display: grid; overflow: hidden; }
 .start-form { z-index: 1; padding: 28px clamp(18px, 5vw, 72px) 40px; max-width: 46rem; }
 .start h1 { font-size: clamp(3.5rem, 6.7vw, 7.5rem); color: var(--yellow); margin: clamp(28px, 7vh, 76px) 0 16px; letter-spacing: -.01em; }
 .lead { font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); line-height: 1.4; max-width: 34rem; }
@@ -67,8 +67,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 @media (min-width: 900px) {
   .start-form { width: 47vw; max-width: none; }
   .start h1 { white-space: nowrap; }
-  .scene { position: absolute; inset: 0 0 0 44%; min-height: 0; }
-  .scene img { object-fit: contain; object-position: 100% 100%; mask: linear-gradient(90deg, #0000, #000 9%), linear-gradient(#0000, #000 9%); mask-composite: intersect; }
+  .scene { position: absolute; right: 0; bottom: 0; min-height: 0; aspect-ratio: 1600 / 1471; width: min(56%, calc(100dvh * 1.0877)); mask: linear-gradient(90deg, #0000, #000 9%), linear-gradient(#0000, #000 11%); mask-composite: intersect; }
   .scene::after { content: none; }
 }
 
@@ -225,7 +224,10 @@ fieldset { border: 0; padding: 0; min-width: 0; }
   .walk .strip button { padding: 7px 1px; }
   .walk .strip .tent { width: 27px; height: 25px; font-size: 1.0625rem; }
   .walk .strip .confirmed, .walk .strip .yours { width: 25px; }
-  .walk .bubble { max-height: 24dvh; padding: 12px 14px; }
+  .walk-actions { grid-template-columns: 1fr auto; gap: 10px 18px; }
+  .walk-actions .big, .walk-actions > :only-of-type, .walk-actions label, .walk-actions input { grid-column: 1 / -1; }
+  .walk-actions .big { padding: 15px; }
+  .walk .bubble { max-height: 20dvh; padding: 12px 14px; }
   .walk .answers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .walk .answers li { padding: 10px 2px; text-align: center; font-size: 1.0625rem; }
   .walk-card h2 { font-size: 1.9375rem; }
