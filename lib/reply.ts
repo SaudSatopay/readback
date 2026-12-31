@@ -75,8 +75,8 @@ export async function readReply({ reply, sent, extra }: ReplyInput, signal?: Abo
       // Name the point in the answer. A bare "Yes" beside "We would plan no payments, is that right?" can be read either way.
       item: {
         id: d.id, quote: at.quote, sentence: at.sentence,
-        question: question ? `${d.reader} The builder had asked: “${question}”` : d.check ?? d.reader,
-        answer: d.check && !question ? 'yes' : `${d.title}: ${d.answers === 'number' ? d.show(value) : value.replace(/_/g, ' ')}`,
+        question: question ? `${d.reader} The builder had asked: “${question}”` : d.check(value),
+        answer: !question ? 'yes' : `${d.title}: ${d.answers === 'number' ? d.show(value) : value.replace(/_/g, ' ')}`,
       },
       build: verdict => {
         const settled = verdict === 'settles' && !range && !lost

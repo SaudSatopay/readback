@@ -30,7 +30,10 @@ interface Request { no: string; title: string; text: string; set: string }
 interface Prediction { no: string; mode: string; failed: string[]; seconds: number; cents: number; app: Record<string, Label>; rules: Record<string, Label> }
 
 const requests = (JSON.parse(readFileSync(join(folder, 'requests-PRIVATE.json'), 'utf8')) as Request[]).filter(r => r.set === set)
-const labels = readFileSync('eval/labels.csv', 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
+const [head, ...lines] = readFileSync('eval/labels.csv', 'utf8').trim().split(/\r?\n/).map(l => l.split(','))
+/** Who labelled: "person 1" and "person 2", or the names of two AI models. Printed next to the results. */
+const labelledBy = head.slice(3, 5)
+const labels = lines
   .map(([no, , decision, a, b]) => ({ no, decision, a, b }))
 
 // Check the labels before spending anything.
@@ -68,7 +71,7 @@ const people = agreement(mine.map(l => [l.a, l.b]))
 const seconds = predictions.map(p => p.seconds).sort((a, b) => a - b)
 const readback = score(joined.app), rules = score(joined.rules)
 
-console.log({ set, requests: requests.length, people, scored: agreed.length, readback, rules, centsPerRequest: cents, secondsMedian: seconds[seconds.length >> 1], backupRuns: predictions.filter(p => p.mode !== 'ai').length })
+console.log({ set, labelledBy, requests: requests.length, people, scored: agreed.length, readback, rules, centsPerRequest: cents, secondsMedian: seconds[seconds.length >> 1], backupRuns: predictions.filter(p => p.mode !== 'ai').length })
 // Mistakes are listed only for the tuning set. Seeing them for the final set would invite tuning on it.
 if (set === 'tune') {
   console.log('Wrongly confirmed:', agreed.filter(l => l.a !== 'S' && predictions.find(p => String(p.no) === String(l.no))!.app[l.decision] === 'confirmed').map(l => `${l.no}/${l.decision} (${l.a})`).join(', ') || 'none')
@@ -83,7 +86,7 @@ if (set === 'final' && !wrong.length) {
   const old = JSON.parse(readFileSync('eval/results.json', 'utf8'))
   const pair = (k: 'falseConfirmed' | 'gapsMissed' | 'overAsked') => ({ readback: readback[k], rules: rules[k] })
   writeFileSync('eval/results.json', `${JSON.stringify({
-    ...old, date: new Date().toISOString().slice(0, 10), requests: requests.length, points: agreed.length, leftOut: joined.leftOut,
+    ...old, date: new Date().toISOString().slice(0, 10), requests: requests.length, points: agreed.length, leftOut: joined.leftOut, labelledBy,
     falseConfirmed: pair('falseConfirmed'), gapsMissed: pair('gapsMissed'), overAsked: pair('overAsked'), centsPerRequest: cents, centsRequests: requests.length,
   }, null, 2)}\n`)
 }

@@ -38,7 +38,7 @@ describe('runReview', () => {
     const r = await runReview(MESSAGE, s => steps.push(s))
     expect(r).toMatchObject({ mode: 'ai', scope: 'website', readers: 5 })
     expect(point(r, 'pages')).toMatchObject({ label: 'confirmed', quote: '6 page website' })
-    expect(point(r, 'payments')).toMatchObject({ label: 'assumed', question: 'We would plan no online payments. Is that right?' })
+    expect(point(r, 'payments')).toMatchObject({ label: 'assumed', question: 'Nobody needs to pay on the site. Is that right?' })
     expect(MESSAGE.slice(point(r, 'pages').span!.start, point(r, 'pages').span!.end)).toBe('6 page website')
     expect(steps).toEqual([
       { type: 'step', step: 'reading', done: 0, total: 5 }, { type: 'step', step: 'reading', done: 1, total: 5 },
@@ -56,7 +56,7 @@ describe('runReview', () => {
   test('a stated item the check does not settle is unclear and gets a question', async () => {
     checkQuotes.mockImplementation(all('partly'))
     const blog = (await runReview(MESSAGE, quiet)).points.find(p => p.title === 'Blog')!
-    expect(blog).toMatchObject({ label: 'unclear', question: 'You wrote “a blog”. What exactly do you need here?' })
+    expect(blog).toMatchObject({ label: 'unclear', question: 'You wrote “a blog”. Could you say more about this?' })
   })
   test('a stated title may not add words the client never used', async () => {
     extractStated.mockResolvedValue({ scope: 'website', items: [{ category: 'feature', text: 'SEO-optimised WordPress blog', quote: 'a blog' }] })

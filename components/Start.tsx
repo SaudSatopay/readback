@@ -58,7 +58,7 @@ export function Start() {
             {notice === 'not_a_request' && <button type="button" className="link" onClick={() => void startReview({ anyway: true })}>Review it anyway</button>}
           </div>
           <div className="start-actions">
-            <button className="button yellow big">Read it back</button>
+            <button className="button yellow big">Find what’s missing</button>
             <p>
               Or try an example:{' '}
               {SAMPLES.map((s, i) => (

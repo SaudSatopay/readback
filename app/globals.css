@@ -191,7 +191,8 @@ summary { cursor: pointer; width: fit-content; text-decoration: underline; text-
 .tabs :focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* Ruled like a legal pad. The lines follow the text. */
 .reply-text { --rule: 2rem; font-size: 1.125rem; margin-top: 14px; padding: 0 4px; line-height: var(--rule); min-height: calc(var(--rule) * 10); field-sizing: content; resize: none; background: repeating-linear-gradient(#0000 0 calc(var(--rule) - 1px), #7a4a0055 calc(var(--rule) - 1px) var(--rule)) local; }
-.reply-own { padding: 10px 0 0; }
+.reply-own, .left-over { padding: 12px 0 0; }
+.hint { margin-top: 12px; font-size: 1rem; }
 .pad .wide { margin-top: 22px; }
 .round { margin-top: 22px; }
 .round label { display: block; margin: 0 0 6px; font-weight: 600; }

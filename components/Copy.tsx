@@ -10,7 +10,7 @@ export function CopyButton({ text, label, className = '', onCopy }: { text: stri
 
   useEffect(() => {
     if (!copied) return
-    const t = setTimeout(() => setCopied(false), 2000)
+    const t = setTimeout(() => setCopied(false), 4000)
     return () => clearTimeout(t)
   }, [copied])
   useEffect(() => {

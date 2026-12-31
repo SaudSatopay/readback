@@ -256,7 +256,7 @@
       {
         "id": "finished_when",
         "kind": "decision",
-        "title": "Finished when",
+        "title": "What counts as finished",
         "label": "confirmed",
         "category": "constraint",
         "quote": "We will call it finished when all six pages are live on our own domain and our manager has approved them",

@@ -57,6 +57,6 @@ describe('buildBrief', () => {
   test('with nothing to ask, the reply says so', () => {
     const b = buildBrief(review([point('deadline', 'confirmed', { quote: 'by Friday' })]))
     expect(b.questions).toEqual([])
-    expect(b.reply).toBe('Hi, thanks for this. Your message covers everything we need, so we have no questions.')
+    expect(b.reply).toBe('Hi, thanks for this. Your message covers everything, so there are no questions.')
   })
 })

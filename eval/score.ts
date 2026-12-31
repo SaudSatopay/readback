@@ -17,7 +17,7 @@ export function score(rows: Scored[]) {
   }
 }
 
-/** How often two people gave the same label, counting only rows both filled in. */
+/** How often the two labellers gave the same label, counting only rows both filled in. */
 export function agreement(pairs: [string, string][]) {
   const both = pairs.filter(([a, b]) => a && b)
   return { pairs: both.length, same: both.filter(([a, b]) => a === b).length }
@@ -28,7 +28,7 @@ export interface Run { no: string | number; mode: string; failed?: string[]; app
 
 const TRUTH: Record<string, Scored['truth']> = { S: 'stated', U: 'unclear', N: 'not_stated' }
 
-/** Puts each hand label beside what the app said, keeping only points where both people agree. */
+/** Puts each label beside what the app said, keeping only points where both labellers agree. */
 export function join(labels: HandLabel[], runs: Run[]) {
   const byNumber = new Map(runs.map(r => [String(r.no), r]))
   const mine = labels.filter(l => byNumber.has(String(l.no)))

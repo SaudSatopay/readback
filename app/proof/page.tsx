@@ -8,9 +8,20 @@ type Value = number | null
 const NONE = 'Not measured yet'
 const percent = (v: Value) => (v === null ? NONE : `${(v * 100).toFixed(1)}%`)
 const r = results as Record<string, unknown> as {
-  date: string | null; requests: Value; points: Value; leftOut: Value
+  date: string | null; requests: Value; points: Value; leftOut: Value; labelledBy: string[] | null
+  /** AI agents who had never seen the site and used it alone. They are not people, so they have a row of their own. */
+  aiVisitorsFinished: Value; aiVisitorsTotal: Value
   falseConfirmed: Record<'readback' | 'rules', Value>; gapsMissed: Record<'readback' | 'rules', Value>; overAsked: Record<'readback' | 'rules', Value>
   centsPerRequest: Value; centsRequests: Value; secondsMedian: Value; secondsSlowest: Value; secondsRequests: Value; usersFinished: Value; usersTotal: Value
+}
+
+/** Says who made the labels. If an AI did, that comes first. */
+function method() {
+  if (r.requests === null || !r.labelledBy) return 'We are testing on 60 public website requests, each labelled twice by labellers who don’t see each other’s answers or ours.'
+  const start = `Tested once on ${r.requests} public website requests that we never tuned on.`
+  const scored = `We scored the ${r.points} points where they agreed and left out ${r.leftOut} where they didn’t.`
+  if (r.labelledBy[0].startsWith('person')) return `${start} Two people labelled each one by hand. ${scored}`
+  return `${start} The labels were made by AI, not by people: ${r.labelledBy.join(' and ')} each read every request alone, with the instructions we had written for people, and never saw our answers. ${scored} Readback also runs on Claude, so it may share their blind spots.`
 }
 
 export default function Proof() {
@@ -22,7 +33,8 @@ export default function Proof() {
   const rest = [
     { name: 'Cost of one review', target: 'About 4 US cents', value: r.centsPerRequest === null ? NONE : `${r.centsPerRequest.toFixed(1)} US cents, the average of ${r.centsRequests} public requests` },
     { name: 'Time from paste to reply', target: '20 seconds or less', value: r.secondsMedian === null || r.secondsSlowest === null ? NONE : `${r.secondsMedian.toFixed(1)} seconds in the middle case, ${r.secondsSlowest.toFixed(1)} at most, for ${r.secondsRequests} public requests on this site` },
-    { name: 'First-time users who finished alone', target: '4 of 5', value: r.usersFinished === null ? NONE : `${r.usersFinished} of ${r.usersTotal}` },
+    { name: 'AI visitors who finished alone, on their first visit', target: 'None set', value: r.aiVisitorsFinished === null ? NONE : `${r.aiVisitorsFinished} of ${r.aiVisitorsTotal}` },
+    { name: 'First-time users who finished alone', target: '4 of 5', value: r.usersFinished === null ? 'Not tested with people yet' : `${r.usersFinished} of ${r.usersTotal}` },
   ]
   return (
     <Scene>
@@ -39,9 +51,7 @@ export default function Proof() {
       <section>
         <h2>Labels</h2>
         <p>
-          {r.requests === null
-            ? 'We are testing on 60 public website requests. Two people label each one by hand, without seeing each other’s answers or ours.'
-            : `Tested once on ${r.requests} public website requests that we never tuned on. Two people labelled each one by hand. We scored the ${r.points} points where they agreed and left out ${r.leftOut} where they didn’t.`}
+          {method()}
         </p>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Accuracy results">
           <table>

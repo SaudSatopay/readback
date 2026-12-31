@@ -4,12 +4,14 @@ import { edit, sendAnswer } from '@/lib/app'
 import { STYLES, type Style } from '@/lib/export'
 import type { Session, View } from '@/lib/session'
 import { CopyButton } from './Copy'
+import { isOpen } from './Detail'
 
 const NAME: Record<Style, string> = { friendly: 'Friendly', short: 'Short', formal: 'Formal' }
 
 export function Reply({ session, view }: { session: Session; view: View }) {
   const [wanted, setWanted] = useState<Style | null>(null)
   const own = session.reply !== null
+  const left = view.rows.filter(r => isOpen(r) && r.question && !r.asked).length
   const choose = (style: Style) => (own ? setWanted(style) : edit(() => ({ style })))
   const replace = () => { edit(s => ({ reply: null, style: wanted ?? s.style })); setWanted(null) }
 
@@ -25,14 +27,16 @@ export function Reply({ session, view }: { session: Session; view: View }) {
           </label>
         ))}
       </fieldset>
+      <p className="hint">You can change anything here.</p>
       <textarea className="reply-text" aria-labelledby="reply-title" value={view.reply} onChange={e => edit(() => ({ reply: e.target.value }))} />
       {own && (
         <p className="reply-own" role="status">
-          {wanted ? `The ${NAME[wanted].toLowerCase()} style replaces what you typed.` : 'You edited this, so it no longer follows the questions.'}{' '}
-          <button type="button" className="link" onClick={replace}>{wanted ? 'Replace my text' : 'Start again from the questions'}</button>
+          {wanted ? `The ${NAME[wanted].toLowerCase()} style replaces what you typed.` : 'This is your own version now, so new answers won’t change it.'}{' '}
+          <button type="button" className="link" onClick={replace}>{wanted ? 'Replace my text' : 'Go back to ours'}</button>
           {wanted && <>{' '}<button type="button" className="link" onClick={() => setWanted(null)}>Keep my text</button></>}
         </p>
       )}
+      {!own && left > 0 && <p className="left-over">These are the {view.questions.length} that matter most. {left === 1 ? 'One more is' : `${left} more are`} in the brief, where you can add {left === 1 ? 'it' : 'them'}.</p>}
       <CopyButton text={view.reply} label="Copy reply" className="big wide" onCopy={() => edit(() => ({ sent: view.reply }))} />
     </>
   )

@@ -78,7 +78,7 @@
             "answer": "5"
           }
         ],
-        "question": "We would plan 5 pages. Is that right?",
+        "question": "The site would have 5 pages. Is that right?",
         "trace": {
           "quoted": 0,
           "total": 5,
@@ -116,7 +116,7 @@
             "answer": "no"
           }
         ],
-        "question": "We would plan no online payments. Is that right?",
+        "question": "Nobody needs to pay on the site. Is that right?",
         "trace": {
           "quoted": 0,
           "total": 5,
@@ -192,7 +192,7 @@
             "answer": "client"
           }
         ],
-        "question": "We would expect you to send the photos and logo. Is that right?",
+        "question": "You will send the photos and logo. Is that right?",
         "trace": {
           "quoted": 0,
           "total": 5,
@@ -230,7 +230,7 @@
             "answer": "2"
           }
         ],
-        "question": "We would plan 2 rounds of changes. Is that right?",
+        "question": "The price would cover 2 rounds of changes. Is that right?",
         "trace": {
           "quoted": 0,
           "total": 5,
@@ -241,7 +241,7 @@
       {
         "id": "finished_when",
         "kind": "decision",
-        "title": "Finished when",
+        "title": "What counts as finished",
         "label": "open",
         "category": "constraint",
         "quote": null,
@@ -344,7 +344,7 @@
             "answer": "no"
           }
         ],
-        "question": "We would make any later changes for you. Is that right?",
+        "question": "You don’t need to edit the site yourself later. Is that right?",
         "trace": {
           "quoted": 0,
           "total": 5,

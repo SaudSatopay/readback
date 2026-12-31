@@ -21,5 +21,8 @@
   "usersTotal": null,
   "centsRequests": 20,
   "secondsSlowest": 8.883668899999996,
-  "secondsRequests": 20
+  "secondsRequests": 20,
+  "labelledBy": null,
+  "aiVisitorsFinished": null,
+  "aiVisitorsTotal": null
 }

@@ -35,7 +35,7 @@ export function painted(r: Row): string {
     if (quote.length > LONG) return 'Those are opinions.'
     return `${list(words.map(w => `“${w}”`))} ${words.length > 1 ? 'are opinions.' : 'is an opinion.'}`
   }
-  if (quote.length > LONG) return 'They half said it.'
+  if (quote.length > LONG) return `${r.title}: still unclear.`
   if (isDecision(r.id) && isRange(r.id, quote)) return `“${quote}” is a range.`
   if (r.id === 'deadline') return `“${quote}” ${findVague(quote).some(v => v.about === 'time') ? 'is not a date' : 'needs a date'}.`
   if (/\b(around|about|approximately|roughly|maybe|nearly|almost)\b.*\d/i.test(quote)) return `“${quote}” is a guess.`

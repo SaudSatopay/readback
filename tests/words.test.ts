@@ -19,7 +19,7 @@ test('style words are opinions, and a long list of them stays off the road', () 
   expect(painted(row({ id: 'look', quote: 'clean, professional, elegant, trustworthy' }))).toBe('Those are opinions.')
 })
 test('a long quote stays on the tag', () => {
-  expect(painted(row({ id: 'finished_when', quote: 'We open on 20 January, so it should be live by then' }))).toBe('They half said it.')
+  expect(painted(row({ id: 'finished_when', title: 'Rounds of changes', quote: 'We open on 20 January, so it should be live by then' }))).toBe('Rounds of changes: still unclear.')
 })
 test('points nobody mentioned say so, also ones we have no line for', () => {
   expect(painted(row({ id: 'deadline', state: 'missing' }))).toBe('Nobody said when.')

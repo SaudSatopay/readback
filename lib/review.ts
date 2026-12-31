@@ -67,12 +67,15 @@ function saysMore(message: string, span: Span, doubted: Span[]) {
   return left.length > (message.slice(span.start, span.end).match(/\bfor (?:my|our|a|the)\b/i) ? 1 : 0)
 }
 
+/** "I want a new portfolio website" is the whole job, so asking about it helps nobody. */
+const wholeJob = (quote: string) => /\b(?:web\s?site|web\s?page|online (?:store|shop)|site)\b/i.test(quote) && !/\d/.test(quote) && quote.split(/\s+/).length <= 8
+
 function statedPoint(f: Found, verdict: Verdict, message: string, shaky: boolean): Point {
   const taken = undercut(message, f.span)
   const settled = verdict === 'settles' && !taken && !shaky
   return {
     id: f.id, kind: 'stated', title: f.title, label: settled ? 'confirmed' : 'unclear', category: f.category,
-    quote: f.quote, span: f.span, answers: [], question: settled ? null : `You wrote “${f.quote}”. What exactly do you need here?`,
+    quote: f.quote, span: f.span, answers: [], question: settled ? null : `You wrote “${f.quote}”. Could you say more about this?`,
     trace: { quoted: 1, total: 1, verdict, rule: verdict === 'failed' ? 'The check failed, so we treat this as unclear'
       : taken ? 'The words around the quote take it back or soften it' : shaky ? 'The quote has words that can mean different things' : settled ? 'The client states this, and the check agreed' : 'The client’s words leave room for doubt' },
   }
@@ -94,7 +97,7 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
       const pick = pickQuote(of(d.id), message)
       if (!pick) return []
       const sentence = sentenceAt(message, findQuote(message, pick.quote)!).slice(0, 400)
-      return [{ id: d.id, question: d.check ?? d.reader, answer: d.check ? 'yes' : d.show(pick.answer), quote: pick.quote, sentence }]
+      return [{ id: d.id, question: d.check(pick.answer), answer: 'yes', quote: pick.quote, sentence }]
     }),
     ...found.map(f => ({ id: f.id, question: `Does the client ask for this: ${f.title}?`, answer: 'yes', quote: f.quote, sentence: sentenceAt(message, f.span).slice(0, 400) })),
   ]
@@ -119,7 +122,7 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
   if (items.length && Object.values(verdicts).every(v => v === 'failed')) failed.push('check')
   return {
     mode: 'ai', scope: stated?.scope === 'other' ? 'other' : 'website', readers,
-    points: withVagueWords([...decisions, ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f)))], message),
+    points: withVagueWords([...decisions, ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f))).filter(p => p.label === 'confirmed' || !wholeJob(p.quote!))], message),
     ...(failed.length && { failed }),
   }
 }

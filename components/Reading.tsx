@@ -21,7 +21,7 @@ function GuessFirst() {
   const next = GUESSES[at]
   const made = Object.keys(guess).length
 
-  if (!guessing) return <button type="button" className="link" onClick={() => app.set({ guessing: true })}>Guess first while you wait</button>
+  if (!guessing) return <button type="button" className="link" onClick={() => app.set({ guessing: true })}>Make your own guess while you wait</button>
   const pick = (answer: string) => {
     app.set({ guess: { ...guess, [next.id]: answer } })
     setAt(at + 1)

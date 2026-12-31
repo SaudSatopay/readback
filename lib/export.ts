@@ -4,25 +4,26 @@ import type { View } from './session'
 export const STYLES = ['friendly', 'short', 'formal'] as const
 export type Style = (typeof STYLES)[number]
 
+/** One person or a studio may send this, so it never says "we". */
 const TEXT = {
   friendly: {
-    first: (few: string) => `Hi, thanks for this. Before we quote, ${few}:`, again: (more: string) => `Hi, thanks for the answers. ${more}:`,
-    few: ['one quick question', 'a few quick questions'], more: ['One more question', 'A few more questions'],
-    end: 'Once we have this, we can send you a clear quote.',
-    none: 'Hi, thanks for this. Your message covers everything we need, so we have no questions.',
+    first: (few: string) => `Hi, thanks for this. ${few} before the quote:`, again: (more: string) => `Hi, thanks for the answers. ${more}:`,
+    few: ['One quick question', 'A few quick questions'], more: ['One more question', 'A few more questions'],
+    end: 'Once this is clear, you’ll get an exact quote.',
+    none: 'Hi, thanks for this. Your message covers everything, so there are no questions.',
   },
   short: {
-    first: (few: string) => `Hi, ${few} before we quote:`, again: (more: string) => `Hi, thanks. ${more}:`,
+    first: (few: string) => `Hi, ${few} before the quote:`, again: (more: string) => `Hi, thanks. ${more}:`,
     few: ['one question', 'a few questions'], more: ['One more question', 'A few more questions'],
     end: 'Thanks!',
-    none: 'Hi, that covers everything. We have no questions.',
+    none: 'Hi, that covers everything, so no questions.',
   },
   formal: {
-    first: (few: string) => `Hello,\n\nThank you for your message. To prepare an accurate quote, we need ${few}:`,
+    first: (few: string) => `Hello,\n\nThank you for your message. ${few} for an accurate quote:`,
     again: (more: string) => `Hello,\n\nThank you for your answers. ${more}:`,
-    few: ['one more detail', 'the following details'], more: ['We need one more detail', 'We still need the following details'],
+    few: ['One more detail is needed', 'The following details are needed'], more: ['One more detail is needed', 'The following details are still needed'],
     end: 'Kind regards',
-    none: 'Hello,\n\nThank you for your message. It covers everything we need, so we have no questions.\n\nKind regards',
+    none: 'Hello,\n\nThank you for your message. It covers everything, so there are no questions.\n\nKind regards',
   },
 } satisfies Record<Style, unknown>
 

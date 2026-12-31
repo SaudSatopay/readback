@@ -1,4 +1,4 @@
-import { contradicted, COUNT, mentions, sentenceSpan, undercut } from './context'
+import { contradicted, COUNT, mentions, sentenceAt, sentenceSpan, undercut } from './context'
 import { locateQuote, trimEnd } from './match'
 import type { DecisionId, Label, Reading, Span, Verdict } from './types'
 import { findVague } from './vague'
@@ -40,9 +40,10 @@ function tight(decision: DecisionId, message: string, span: Span): Span {
   return words ?? (decision === 'deadline' ? findVague(message).find(v => v.about === 'time' && inside(v.span))?.span : undefined) ?? span
 }
 
-/** Two readers can count the days to one date differently. The same words mean the same date. */
-function sameAnswers(decision: DecisionId, found: { answer: string; span: Span }[]) {
-  if (decision === 'deadline') return found.every(f => f.span.start < found[0].span.end && f.span.end > found[0].span.start)
+/** Two readers can count the days to one date, or the pages in one list, differently. The same words mean the same thing. */
+function sameAnswers(decision: DecisionId, found: { answer: string; quote: string; span: Span }[]) {
+  const together = found.every(f => f.span.start < found[0].span.end && f.span.end > found[0].span.start)
+  if (decision === 'deadline' || (decision === 'pages' && found.every(f => /,|\band\b/i.test(f.quote)))) return together
   return new Set(found.map(f => f.answer)).size === 1
 }
 
@@ -86,6 +87,7 @@ export function labelDecision(readings: Reading[], message: string, verdict: Ver
   if (range) return unclear('The client gave a range, not one answer', range.span)
   if (verdict === 'failed') return unclear('The check failed, so we treat this as unclear')
   if (!sameAnswers(readings[0].decision, found)) return unclear('Readers took the client’s words in different ways')
+  if (decision === 'deadline' && /\?\s*$/.test(sentenceAt(message, span))) return unclear('The client asks if this is possible, so it isn’t agreed yet')
   if (contradicted(readings[0].decision, message, span)) return unclear('The message says more than one thing about this')
   if (found[0].answer !== 'no' && undercut(message, span)) return unclear('The words around the quote take it back or soften it')
   if (found.length < NEEDED) return unclear(`${MANY[found.length]} of ${total} readers could quote the client`)

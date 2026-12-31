@@ -38,7 +38,7 @@ for person in ("Saud", "Harsh", "Parva"):
 empty = {p: sum(1 for (who, _, _), v in given.items() if who == p and not v) for p in ("Saud", "Harsh", "Parva")}
 with open("eval/labels.csv", "w", newline="", encoding="utf-8") as f:
     out = csv.writer(f)
-    out.writerow(["request", "set", "decision", "label_1", "label_2"])
+    out.writerow(["request", "set", "decision", "person 1", "person 2"])
     for r in requests:
         for d in DECISIONS:
             out.writerow([r["no"], r["used_for"], d, given[r["labeller_1"], r["no"], d], given[r["labeller_2"], r["no"], d]])
