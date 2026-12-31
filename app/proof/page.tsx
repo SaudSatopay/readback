@@ -96,6 +96,9 @@ export default function Proof() {
                 <b>Other requests</b> are what a client asks for beyond the ten decisions, such as a booking page or a language. We counted those that both labellers had listed.
               </p>
               <p>
+                <b>One fix came after this test.</b> A booking could be taken for a contact form and then go missing from the brief. It now keeps its own line. The numbers here belong to the version before that.
+              </p>
+              <p>
                 <b>How we chose the 25.</b> The newest public posts that no earlier test had used. A separate AI first said yes or no to one question: does this ask for work on a website? Some are upkeep or marketing jobs, where the client settles little.
               </p>
             </details>

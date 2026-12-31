@@ -13,7 +13,7 @@ import { findQuote, locateQuote } from './match'
 import { askedOpenly, decisionPoint, withVagueWords } from './points'
 import { ownWords } from './quoted'
 import { rulesOnly } from './rules-only'
-import { aboutPrice, covered, INEXACT, locate, narrow, onlyTheJob, overlaps, same, statedPoint, theirQuestion, wholeJob, wishPoint, type Found } from './stated'
+import { aboutPrice, covered, elsewhere, INEXACT, locate, narrow, onlyTheJob, overlaps, same, statedPoint, theirQuestion, wholeJob, wishPoint, type Found } from './stated'
 import { findVague } from './vague'
 import type { Reading, Review, Span, Verdict } from './types'
 
@@ -83,8 +83,11 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
   }))
   // The ten decisions already cover these words, so the brief doesn't say them twice.
   const tastes = findVague(message)
-  // What "finished" means often quotes a whole sentence, which says nothing against the details inside it.
-  const doubted = [...decisions.filter(p => p.label === 'unclear' && p.span && p.id !== 'finished_when').map(p => p.span!), ...tastes.map(v => v.span)]
+  /**
+   * What speaks against a detail in the same words: a vague word, or a decision about the same subject that is still unclear.
+   * What "finished" means often quotes a whole sentence, which says nothing against the details inside it.
+   */
+  const doubts = (f: Found) => [...decisions.filter(p => p.label === 'unclear' && p.span && p.id !== 'finished_when' && !elsewhere(f, p.id)).map(p => p.span!), ...tastes.map(v => v.span)]
   // A maybe and a question to the user are not requirements.
   const wishes = locate((stated?.wishes ?? []).map(w => ({ ...w, category: 'feature' as const })), message, 'wish').filter(f => !covered(f, decisions))
   const asked = locate((stated?.asked ?? []).map(w => ({ ...w, category: 'constraint' as const })), message, 'asked').filter(f => !wishes.some(w => same(w.span, f.span)))
@@ -95,11 +98,11 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
   if (occasion) Object.assign(deadline, { label: 'unclear', quote: occasion.quote, span: occasion.span, question: wrote(occasion.quote, 'What date do you need this by?'), trace: { ...deadline.trace!, rule: 'The client names an occasion, but no date' } })
   const extra = found.filter(f => f !== occasion && !onlyTheJob(f.quote) && !covered(f, decisions) && !wishes.some(w => same(w.span, f.span)) && !(aboutPrice(f) && asked.some(a => overlaps(a.span, f.span)))).map((f): Found => {
     // It shares its sentence with a settled point or a question, or stands beside a vague word: "a clean website with a booking calendar".
-    const beside = decisions.some(p => p.span && same(p.span, f.span)) || asked.some(a => same(a.span, f.span)), own = beside || doubted.some(d => overlaps(d, f.span)) ? narrow(f, message, beside) : null
+    const beside = decisions.some(p => p.span && same(p.span, f.span)) || asked.some(a => same(a.span, f.span)), doubted = doubts(f), own = beside || doubted.some(d => overlaps(d, f.span)) ? narrow(f, message, beside) : null
     if (!own || beside) return own ?? f
     return !doubted.some(d => overlaps(d, own.span)) && !saysMore(message, f.span, [...doubted, own.span]) ? own : f
-  }).filter(f => saysMore(message, f.span, doubted))
-  const shaky = (f: Found) => INEXACT.test(f.quote) || doubted.some(d => overlaps(d, f.span))
+  }).filter(f => saysMore(message, f.span, doubts(f)))
+  const shaky = (f: Found) => INEXACT.test(f.quote) || doubts(f).some(d => overlaps(d, f.span))
 
   const failed: Review['failed'] = [], other = stated?.scope === 'other'
   if (!stated) failed.push('extract')

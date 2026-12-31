@@ -134,6 +134,7 @@ On the evening of 31 December we read four rival projects, let two AI reviewers 
 | A sentence about money and a date was quoted back to ask what "finished" means | The question is asked openly |
 | "Skip the Hindi version" became a task on the checklist | It stays in the brief as a limit |
 | "New message" threw the brief away | One click brings it back |
+| "People need to be able to book a class" was taken for a contact form, and the booking was gone. Found by an anonymous ranking, after the fourth test | The booking keeps its own line, and the contact form is asked about openly. The same goes for new wishes in a client's answer |
 | Text typed in the first moment after a refresh could lose to an older draft, on a slow computer | The newer text wins |
 | Typed key by key, "Two rounds" in the brief became "Tworounds". Our tests had always pasted the text | The field keeps every space, and a test now types like a person |
 | "No online payments", then "customers must pay online": nobody asked | One question quotes both |

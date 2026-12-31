@@ -53,8 +53,8 @@ export function mergeReply(review: Review, found: Point[], round = 2): Review {
     const now = found.find(p => p.id === old.id)
     return now ? join(old, now, round) : old
   })
-  // New in this answer, such as "we also need a blog".
-  const known = new Set(points.map(p => words(p).toLowerCase()))
+  // New in this answer, such as "we also need a blog". The same words may also have changed a decision, so only the older lines count.
+  const known = new Set(review.points.map(p => words(p).toLowerCase()))
   const added = found.filter(p => p.id.startsWith('new-') && !known.has(words(p).toLowerCase())).map(p => ({ ...plain(p), id: `r${round}-${p.id}` }))
   // A decision we didn't ask about, because the job isn't a website.
   const extra = found.filter(p => decision(p.id) && !review.points.some(o => o.id === p.id)).map(plain)

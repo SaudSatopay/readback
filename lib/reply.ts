@@ -12,7 +12,7 @@ import { findQuote, locateQuote, trimEnd } from './match'
 import { listMisfit, pageNames, pagesSaid } from './pages'
 import { listed, wrote } from './say'
 import { ownWords } from './quoted'
-import { locate as findDetails, overlaps, statedPoint, theirQuestion } from './stated'
+import { elsewhere, locate as findDetails, overlaps, statedPoint, theirQuestion, type Found } from './stated'
 import type { Stated } from './ai/extract'
 import type { Does, Point, Span } from './types'
 
@@ -64,7 +64,7 @@ ${READ_ONLY}`
 const DROPPED = /^\W*(?:please |actually |and |then )*(?:no|forget|remove|drop|cancel|skip|leave out|don['’]?t(?! forget)|do not(?! forget)|we don['’]?t|we no longer)\b/i
 
 interface Place { span: Span; quote: string; said: string; place: Span }
-interface Draft { item: Heard; at: Place; build(does: Does, now: string | null): Point | null }
+interface Draft { item: Heard; at: Place; /** Set for something new. */ found?: Found; build(does: Does, now: string | null): Point | null }
 
 /** These settle a point, unless a brake holds them back. */
 const SURE: Does[] = ['answers', 'same', 'adds', 'replaces', 'differs']
@@ -178,7 +178,7 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
   const fresh = (items: Stated['items'], prefix: string): Draft[] => findDetails(items, safe, prefix).map(f => {
     const at = locate(f.quote)!
     return {
-      at,
+      at, found: f,
       item: { id: f.id, point: f.title, before: null, words: f.quote, question: `Does the client ask for this, rule it out or hand it over: ${f.title}?` },
       build: does => {
         const p = statedPoint(f, SURE.includes(does) ? 'settles' : 'partly', safe, false)
@@ -195,13 +195,13 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
   let used: { id: string; span: Span; /** What the brief shows for it. */ shown: string; wish: boolean }[] = [], out: Point[] = []
   /** Turns judged words into points. Something new is left out only when the brief shows its words already. */
   const take = (drafts: Draft[], results: Record<string, Judged>) => {
-    for (const { item, at, build } of drafts) {
+    for (const { item, at, found, build } of drafts) {
       const { does, now } = results[item.id] ?? { does: 'failed', now: null }
       if (does === 'failed' || does === 'unrelated' || used.some(u => u.id === item.id)) continue
       const really = does !== 'same' && undecided(at.said, at.quote) ? 'wish' : does, wish = really === 'wish'
       // A maybe about a settled point is shown with its whole sentence.
       const span = wish && item.before ? at.place : at.span
-      if (isNew(item.id) && (really === 'same' || used.some(u => holds(u.shown, at.quote) || (wish && u.wish && overlaps(u.span, at.span))))) { used.push({ id: item.id, span, shown: '', wish }); continue }
+      if (isNew(item.id) && (really === 'same' || used.some(u => (holds(u.shown, at.quote) && !(found && elsewhere(found, u.id))) || (wish && u.wish && overlaps(u.span, at.span))))) { used.push({ id: item.id, span, shown: '', wish }); continue }
       const point = build(really, now)
       if (!point) continue
       const shown = really === 'same' ? item.before ?? '' : point.text ?? (point.joined ? `${item.before} ${at.quote}` : at.quote)

@@ -4,6 +4,7 @@ import { locateQuote, trimEnd } from './match'
 import { wrote } from './say'
 import type { Stated } from './ai/extract'
 import type { Point, Span, Verdict } from './types'
+import { findVague } from './vague'
 
 export interface Found { id: string; category: Point['category']; title: string; /** The short name the AI gave it, also when the client never used those words. */ name: string; quote: string; span: Span }
 
@@ -39,6 +40,15 @@ export function covered(f: Found, decisions: Point[]): boolean {
   const near = decisions.filter(p => p.span && overlaps(p.span, f.span))
   if (!near.length) return false
   return (f.category === 'date' && near.some(p => p.id === 'deadline')) || nameWords(f.name).every(w => near.some(p => SUBJECT[p.id]?.test(w)))
+}
+/**
+ * True when a detail is a feature of its own that only shares its words with a decision: "Class booking" beside the contact form.
+ * Doubt about the one says nothing against the other. The job itself, a matter of taste and what "finished" means are never of their own.
+ */
+export function elsewhere(f: Pick<Found, 'name' | 'category'>, decision: string): boolean {
+  const words = nameWords(f.name), subject = SUBJECT[decision]
+  return (f.category === 'feature' || f.category === 'deliverable') && decision !== 'finished_when' && !!subject && words.length > 0
+    && !/\b(?:web\s?)?(?:site|page|shop|store)s?\b/i.test(f.name) && !findVague(f.name).length && !words.some(w => subject.test(w))
 }
 /** A question about money or time. The line for the client's question covers a budget found in the same words. */
 export const aboutPrice = (f: Found) => nameWords(f.name).every(w => /^(?:budget|price|cost|quote|rate|under|limit|max\w*|tight|deadline|start|time|timeline|\d*k)$/.test(w))

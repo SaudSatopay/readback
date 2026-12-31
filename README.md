@@ -157,6 +157,8 @@ Speed was timed on the live site with 8 public requests, and cost is the average
 
 **See every label.** [One page](https://readback-rouge.vercel.app/eval) shows all 25 requests against all ten decisions, with each mistake marked. It is counted from the published files, and `npm test` counts them again.
 
+**One fix came after this test.** "People need to be able to book a class" could be taken for a contact form, and then the booking was missing from the brief. Such a request now keeps its own line, once the same check accepts it. The numbers above belong to the version before that fix.
+
 **What this test says about our newest parts.** Reading lists in code saved 4 of the 130 requests that reached the brief. The check for contradictions stayed quiet, because none of the 25 messages contained one, so it is tested only on messages we wrote.
 
 **AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 242 of 250 points, and we scored those. The labels were public on GitHub before the run. Readback also runs on Claude, so it may share their blind spots.
@@ -190,7 +192,7 @@ Every label and answer is in [`eval/`](eval), and more is on the [accuracy page]
 
 **The five AI visitors are a separate group.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
-**680 unit tests** cover the label rules and everything around them. **44 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**697 unit tests** cover the label rules and everything around them. **44 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 An audit on 31 December found where our own site broke its promise. [What we changed, and what we didn't](docs/AUDIT.md).
 

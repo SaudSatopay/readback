@@ -33,6 +33,9 @@ const LOGO = /\blogos?\b|\bbrand(?:ing)?\b|\bbrand identity\b/i
 /** Photos under any name, or everything at once. A logo alone is not a photo. */
 const PHOTOS = /photo|pictur|image|\bpics?\b|visual|galler|footage|video|illustration|graphic|stock|content|material|asset|media|everything/i
 
+/** Words about reaching the client through the site. "Book a class" is a feature of its own, not a contact form. */
+const CONTACT = /\b(?:contact\w*|enquir\w*|inquir\w*|forms?|get(?:ting)? in touch|reach|messages?|call ?backs?|quotes?|quotations?|leads?|submit\w*|requests?|requesting)\b/i
+
 /** Words about being done. "I need a new website for my bakery" says nothing about when the job ends. */
 const FINISHING = /\b(?:finish|done|complet|final|hand(?:ed|ing|s)?[ -]?over|deliver|source code|files?|approv|sign[- ]?off|happy|satisf|accept|live|launch|work(?:s|ing)\b|ready|publish|domain|test|functional|over\b|running|once\b|when(?:ever)?\b|after\b|balance)/i
 
@@ -116,6 +119,7 @@ export const DECISIONS: Decision[] = [
     id: 'enquiry_form', title: 'Contact form', web: true, category: 'feature', answers: ['yes', 'no'],
     reader: 'Will the site have a contact or enquiry form?',
     check: a => (a === 'yes' ? 'Do these words ask for a contact, quote or enquiry form?' : 'Do these words say that the client wants no contact form?'),
+    about: CONTACT,
     show: yesNo,
     ask: {
       unclear: q => wrote(q, 'Do you need a contact form?'),
