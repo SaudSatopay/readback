@@ -37,13 +37,13 @@ describe('6. an answer is read against the reply that was really sent', () => {
   test('"yes" is checked against the question in the sent text', async () => {
     says({ pages: { answer: 8, quote: 'yes', asked: 'Would you like 8 pages?' } })
     expect((await readReply({ reply: '1. yes', sent, extra: [] }))[0]).toMatchObject({ label: 'confirmed', value: '8' })
-    expect(checkQuotes.mock.calls[0][0][0]).toMatchObject({ question: expect.stringContaining('“Would you like 8 pages?”'), answer: 'Pages: 8 pages' })
+    expect(checkQuotes.mock.calls[0][0][0]).toMatchObject({ question: expect.stringContaining('“Would you like 8 pages?”'), answer: 'yes, Pages: 8 pages' })
   })
   test('the checker is told what a yes or no is about, so it cannot read it the wrong way round', async () => {
     const asks = 'Hi, one quick question:\n\n1. We would plan no online payments. Is that right?'
     says({ payments: { answer: 'yes', quote: 'we do want online payments', asked: 'We would plan no online payments. Is that right?' } })
     await readReply({ reply: 'And we do want online payments.', sent: asks, extra: [] })
-    expect(checkQuotes.mock.calls[0][0][0]).toMatchObject({ answer: 'yes, Payments: yes', question: expect.stringContaining('Will visitors pay online') })
+    expect(checkQuotes.mock.calls[0][0][0]).toMatchObject({ answer: 'yes, Payments: yes', question: expect.stringContaining('people pay on the site') })
   })
   test('"yes" to a question we never sent settles nothing', async () => {
     says({ pages: { answer: 5, quote: 'yes', asked: 'We would plan 5 pages. Is that right?' } })
