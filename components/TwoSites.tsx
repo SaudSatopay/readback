@@ -28,6 +28,15 @@ export function TwoSites({ review }: { review: Review }) {
   const { small, large } = sites
   return (
     <section className="two" aria-labelledby="two-title">
+      <svg className="sr" aria-hidden>
+        <filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" result="rough" />
+          <feTurbulence type="fractalNoise" baseFrequency=".38" numOctaves="3" seed="9" />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.05" result="holes" />
+          <feComposite in="rough" in2="holes" operator="in" />
+        </filter>
+      </svg>
       <h2 id="two-title">Two websites fit this message</h2>
       <div><Pages count={small.pages} shared={small.pages} /><p><b>Smallest</b>{list(small)}</p></div>
       <div><Pages count={large.pages} shared={small.pages} /><p><b>Largest</b>{list(large)}</p></div>

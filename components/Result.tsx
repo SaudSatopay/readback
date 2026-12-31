@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { newMessage, startReview } from '@/lib/app'
+import { app, newMessage, startReview } from '@/lib/app'
 import { briefToText } from '@/lib/export'
 import { decision } from '@/lib/decisions'
 import { scoreGuess } from '@/lib/guess'
@@ -11,6 +11,7 @@ import { CopyButton } from './Copy'
 import { Message } from './Message'
 import { Reply, ReplyRound } from './Reply'
 import { Rows } from './Rows'
+import { Stay } from './Stay'
 import { Strip } from './Strip'
 import { TwoSites } from './TwoSites'
 import { Walk } from './Walk'
@@ -21,7 +22,8 @@ const usePhone = () => useSyncExternalStore(
   () => matchMedia(PHONE).matches, () => false)
 
 function Notices({ session }: { session: Session }) {
-  const { mode, scope, failed, readers } = session.review
+  const { mode, scope, failed, readers, older } = session.review
+  const { notice } = app.use()
   return (
     <>
       {mode === 'rules' && (
@@ -30,6 +32,8 @@ function Notices({ session }: { session: Session }) {
           <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try the AI again</button>
         </p>
       )}
+      {notice && <p className="banner" role="alert"><b>The AI still didn’t answer.</b> Your brief is unchanged, so you can keep working on it.</p>}
+      {older && <p className="banner"><b>We left out older quoted messages.</b> If the client’s request is in there, paste that part on its own.</p>}
       {mode === 'saved' && <p className="banner"><b>Saved result.</b> The AI read this example earlier. Paste your own message to run it live.</p>}
       {failed?.includes('check') && <p className="banner"><b>The quote check failed,</b> so nothing is marked Confirmed. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
       {failed?.includes('extract') && <p className="banner"><b>We couldn’t list the extra details</b> the client gave, so only the nine main decisions are here. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
@@ -104,14 +108,17 @@ export function Result({ session }: { session: Session }) {
         {phone && walk ? <main><h1 className="sr">Review</h1><Notices session={session} />{walkView}</main> : (
           <main className="columns">
             <h1 className="sr">Review of the client’s message</h1>
-            <section className="col blue">
-              <div className="stay">
-                <h2>Client’s message</h2>
+            <Stay>
+              <section className="handset">
+                <div className="handset-bar" aria-hidden><span>23:14</span><i /></div>
+                <h2><span className="face" aria-hidden>C</span>Client</h2>
                 <Message session={session} onOpen={show} active={open} />
-                <TwoSites review={session.review} />
-              </div>
-            </section>
-            <section className="col paper-col" aria-labelledby="brief-title">
+                <p className="delivered" aria-hidden>Delivered</p>
+              </section>
+              <TwoSites review={session.review} />
+            </Stay>
+            <section className="sheet" aria-labelledby="brief-title">
+              {view.settled === view.rows.length && <p className="stamp">All settled</p>}
               <h2 id="brief-title">The brief</h2>
               <Notices session={session} />
               <Guesses session={session} />
@@ -124,12 +131,10 @@ export function Result({ session }: { session: Session }) {
               </div>
               <p className="small">Only the client’s own words can confirm a point. <Link href="/proof">How accurate is it?</Link></p>
             </section>
-            <section className="col yellow-col">
-              <div className="stay">
-                <Reply session={session} view={view} />
-                <ReplyRound />
-              </div>
-            </section>
+            <Stay>
+              <Reply session={session} view={view} />
+              <ReplyRound />
+            </Stay>
           </main>
         )}
         {walk && !phone && (

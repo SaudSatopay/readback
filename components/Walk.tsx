@@ -5,7 +5,7 @@ import { decision } from '@/lib/decisions'
 import type { Row, Session, View } from '@/lib/session'
 import { headline, leftOut } from '@/lib/words'
 import { CopyButton } from './Copy'
-import { Answers, toggleAsk } from './Detail'
+import { Answers, pinAsk, toggleAsk } from './Detail'
 import { Message } from './Message'
 import { Strip } from './Strip'
 
@@ -44,16 +44,18 @@ export function Walk({ session, view, onDone }: { session: Session; view: View; 
     next()
   }
 
+  const shot = !row ? 'dawn' : row.number && row.number <= 12 ? `${row.state === 'unclear' ? 'w' : 'y'}${row.number}` : 'read5'
+  const full = row && !row.asked && view.full
+
   return (
     <div className="walk">
-      <div className="walk-top night">
-        <Strip view={view} active={at} onOpen={go} />
+      <div key={shot} className={`walk-film${row ? '' : ' dawn'}`} aria-hidden style={{ backgroundImage: `url(/film/${shot}.webp)` }} />
+      <Strip view={view} active={at} onOpen={go} />
+      <div className="walk-card">
         <div className="bubble" ref={bubble}>
           <Message session={session} onOpen={go} active={at} />
           {row?.state === 'missing' && <p className="not-there">{row.title}: not in the message</p>}
         </div>
-      </div>
-      <div className="walk-card">
         {!row ? (
           <>
             <h2 ref={head} tabIndex={-1}>{view.questions.length ? 'Your reply is ready' : 'Nothing left to ask'}</h2>
@@ -70,7 +72,7 @@ export function Walk({ session, view, onDone }: { session: Session; view: View; 
             <p>{headline(row)} {row.state === 'missing' && leftOut(row.id)}</p>
             {row.state === 'confirmed' || row.state === 'yours'
               ? <p>In your brief: “{row.value}”</p>
-              : row.question && <p><b>{row.asked ? 'We’ll ask:' : 'We could ask:'}</b> {row.question}</p>}
+              : row.question && <p><b>{row.asked ? 'We’ll ask:' : full ? 'Not asked:' : 'We could ask:'}</b> {row.question}</p>}
             {typing ? (
               <form className="walk-actions" onSubmit={e => { e.preventDefault(); save() }}>
                 <label htmlFor="known">Your answer</label>
@@ -82,9 +84,10 @@ export function Walk({ session, view, onDone }: { session: Session; view: View; 
               <div className="walk-actions">
                 {row.question && row.state !== 'yours' && row.state !== 'confirmed' ? (
                   <>
-                    <button type="button" className="button yellow big wide" onClick={() => { if (!row.asked) toggleAsk(row); next() }}>Ask this</button>
+                    {full && <p className="small">Your reply already has six questions, and they matter more than this one.</p>}
+                    <button type="button" className="button yellow big wide" onClick={() => { if (!full) pinAsk(row); next() }}>{full ? 'Next' : 'Ask this'}</button>
                     <button type="button" className="button line wide" onClick={() => setTyping(true)}>I already know this</button>
-                    <button type="button" className="link" onClick={() => { if (row.asked) toggleAsk(row); next() }}>Don’t ask</button>
+                    {!full && <button type="button" className="link" onClick={() => { if (row.asked) toggleAsk(row); next() }}>Don’t ask</button>}
                   </>
                 ) : <button type="button" className="button yellow big wide" onClick={next}>Next</button>}
               </div>

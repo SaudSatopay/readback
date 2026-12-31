@@ -30,7 +30,7 @@ test.describe('on a computer', () => {
     await expect(page.getByText('4 of 11 points settled')).toBeVisible()
     await expect(page.getByLabel('Client’s message')).toContainText('Crumb & Co')
 
-    await page.getByRole('button', { name: /Rounds of changes/ }).first().click()
+    await page.getByRole('button', { name: /^Rounds of changes/ }).last().click()
     await expect(page.getByText('All five readers guessed 2 rounds. The client never said it.')).toBeVisible()
     await expect(page.getByText('20 of 20 real requests left this out too.')).toBeVisible()
 
@@ -97,12 +97,29 @@ test.describe('on a computer', () => {
     await expect(page.getByText('4 of 11 points settled')).toBeVisible()
     await page.unroute('**/api/reply')
     await page.route('**/api/reply', r => r.fulfill({ json: { points: [{
-      id: 'pages', kind: 'decision', title: 'Pages', label: 'confirmed', category: 'deliverable', quote: '6 pages', span: null, answers: [], question: null, from: 'reply', value: '6',
+      id: 'pages', kind: 'decision', title: 'Pages', label: 'confirmed', category: 'deliverable', quote: '6 pages', span: { start: 0, end: 7 }, answers: [], question: null, from: 'reply', value: '6',
       trace: { quoted: 1, total: 1, verdict: 'settles', rule: 'The client’s reply answers this, and the check agreed' } }] } }))
     await page.getByRole('button', { name: 'Clear the markers' }).click()
     await expect(page.getByText('5 of 11 points settled')).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'Pages', exact: true })).toHaveValue('6 pages')
     await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/^Hi, thanks for the answers/)
+  })
+
+  test('trying the AI again keeps the user’s edits, whether it works or not', async ({ page }) => {
+    await page.route('**/api/review', r => r.fulfill({ status: 500, body: 'x' }))
+    await page.goto('/')
+    await page.getByLabel('Client’s message').fill(MESSAGE)
+    await page.getByRole('button', { name: 'Read it back' }).click()
+    await page.getByRole('button', { name: 'Use backup mode' }).click()
+    await page.getByRole('textbox', { name: 'Payments' }).fill('No payments')
+    await page.getByRole('button', { name: 'Try the AI again' }).click()
+    await expect(page.getByText('The AI still didn’t answer.')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Payments' })).toHaveValue('No payments')
+    await page.unroute('**/api/review')
+    await mock(page)
+    await page.getByRole('button', { name: 'Try the AI again' }).click()
+    await expect(page.getByText('This is backup mode')).toBeHidden()
+    await expect(page.getByRole('textbox', { name: 'Payments' })).toHaveValue('No payments')
   })
 
   test('guess first: the user’s guesses are scored against the client’s words', async ({ page }) => {
@@ -176,7 +193,7 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Read it back' }).click()
     await expect(page.getByRole('heading', { name: '“5–10 page website” doesn’t settle it' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Ask this' })).toBeInViewport({ ratio: 1 })
-    await expect(page.locator('.bubble .active')).toBeInViewport()
+    await expect(page.locator('.bubble .active').first()).toBeInViewport()
     await page.getByRole('button', { name: 'I already know this' }).click()
     await page.getByLabel('Your answer').fill('6 pages')
     await page.getByRole('button', { name: 'Save' }).click()
@@ -223,6 +240,13 @@ test('the whole journey works by keyboard', async ({ page, context }) => {
   await expect(copy).toBeFocused()
   await page.keyboard.press('Enter')
   await expect.poll(() => clipboard(page)).toContain('Before we quote')
+})
+
+test('visitors who ask for less motion get the still picture, not the film', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.waitForTimeout(800)
+  await expect(page.locator('video')).toHaveCount(0)
 })
 
 test('the proof page shows a result or says it is not measured', async ({ page }) => {

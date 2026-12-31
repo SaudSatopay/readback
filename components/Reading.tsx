@@ -43,26 +43,23 @@ function GuessFirst() {
 }
 
 export function Reading() {
-  const { draft, step, ready } = app.use()
+  const { step, ready } = app.use()
   const checking = step?.step === 'checking'
   const done = ready || checking ? 5 : step?.done ?? 0
-  const status = ready ? 'Your brief is ready' : checking ? 'Checking every quote' : `${done} of 5 readers have finished`
+  const status = ready ? 'Every quote is checked' : checking ? 'Checking every quote against the message' : `${done} of 5 readers have finished`
 
   return (
-    <main className="reading night">
-      <p className="logo">Readback</p>
-      <div className="reading-body">
-        <div>
-          <h1>{ready ? 'Ready.' : 'Five readers are planning this job.'}</h1>
-          <div className="five" aria-hidden>
-            {[1, 2, 3, 4, 5].map(n => <span key={n} className={`tent ${n <= done ? 'missing' : 'waiting'}`}>{n}</span>)}
-          </div>
-          <p role="status">{status}</p>
-          <p className="bubble">{draft}</p>
-          <button type="button" className="link" onClick={stopReview}>Stop and go back</button>
-        </div>
-        <GuessFirst />
+    <main className="reading">
+      <div className="reading-film" aria-hidden>
+        {[0, 1, 2, 3, 4, 5].map(n => <div key={n} className={n <= done ? 'lit' : ''} style={{ backgroundImage: `url(/film/read${n}.webp)` }} />)}
       </div>
+      <p className="logo">Readback</p>
+      <div className="reading-words">
+        <h1>{ready ? 'Your brief is ready.' : 'Five readers are planning this job.'}</h1>
+        <p role="status">{status}</p>
+        <button type="button" className="link" onClick={stopReview}>Stop and go back</button>
+      </div>
+      <GuessFirst />
     </main>
   )
 }

@@ -14,6 +14,9 @@ export function Answers({ row }: { row: Row }) {
   )
 }
 
+/** Keeps a question in the reply, so that no later choice can push it out. */
+export const pinAsk = (row: Row) => edit(s => ({ skipped: s.skipped.filter(x => x !== row.id), pinned: [...s.pinned.filter(x => x !== row.id), row.id] }))
+
 /** Puts a question into the reply, or takes it out. */
 export function toggleAsk(row: Row) {
   edit(s => row.asked

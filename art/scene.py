@@ -190,6 +190,7 @@ def road(wet=0.5, marks=True, focus=-3.0, step=0.018):
     """Ground with real relief, densest where the camera looks."""
     if "near" in bpy.data.objects:
         return
+    step *= num("step", 1)
     ys, y = [], -8.0
     while y < 16:
         ys.append(y)
@@ -198,7 +199,7 @@ def road(wet=0.5, marks=True, focus=-3.0, step=0.018):
     n = int(num("width", 1000))
     xs = [-12 + 24 * i / n for i in range(n + 1)]
     add(grid("near", xs, ys), [road_material(True, wet, marks)], True)
-    far = add(grid("far", [-160, 160], [-60, 260]), [road_material(False, wet, False)])
+    far = add(grid("far", [-160, 160], [-60, 260]), [road_material(False, wet * num("far_wet", 1), False)])
     far.location.z = -0.035
 
 
@@ -297,7 +298,7 @@ def marker(number, loc, turn, striped=False, k=1.0, rot=None):
     return o
 
 
-def tape(p0, p1, w=1.0, sag=0.3, phase=0.0, shift=0.02, name="tape"):
+def tape(p0, p1, w=1.0, sag=0.3, phase=0.0, shift=0.02, name="tape", fallen=False):
     m = Nodes(name)
     uv = m.coord()
     col = m.image("tape.png", uv, True)
@@ -308,6 +309,9 @@ def tape(p0, p1, w=1.0, sag=0.3, phase=0.0, shift=0.02, name="tape"):
     along = (b - a); L = along.length; side = Vector((-along.y, along.x, 0)).normalized()
 
     def at(t, q):
+        if fallen:                                      # lying on the road in loose folds
+            c = a + along * t + side * (0.7 * math.sin(t * 6.5) + 0.12 * math.sin(t * 23))
+            return tuple(c + side * (q * w) + Vector((0, 0, 0.05 + 0.13 * abs(math.sin(t * 15 + q)) ** 3)))
         c = a + along * t + Vector((0, 0, -sag * 4 * t * (1 - t)))
         flap = 0.16 * math.sin(t * 16 - phase) * math.sin(math.pi * t) + 0.07 * math.sin(t * 37 - 2 * phase)
         roll = 0.22 * math.sin(t * 7 + 0.6 - phase)
@@ -444,11 +448,171 @@ def hero(f):
     camera(loc, (0.86 + 0.02 * math.cos(t), 0.0, 0.40), 31, (1.8, -2.8, 0.2), num("stop", 0.34), (1920, 1080), 0.10 * math.sin(t))
 
 
-SHOTS = {"hero": hero}
+def torches(k):
+    """Five markers in the dark, seen from the road. The first k are lit by a torch from above."""
+    world((0.05, 0.09, 0.22), 0.05)
+    light("AREA", (-15, 9, 3.4), (1, 0, 0.4), 900, (0.03, 0.14, 1.0), 3.0)
+    light("AREA", (15, 8, 3.4), (1, 0, 0.4), 620, (1.0, 0.02, 0.012), 3.0)
+    light("SPOT", (0, 26, 5), (0, 0, 0), 1500, (0.55, 0.7, 1.0), cone=50, soft=0.5)
+    street(0.35, 0.35)
+    haze(0.016, 0.8)
+    road(0.62, False, -1.5)
+    spots = [(-4.5, 0.9, 13), (-2.3, 0.1, 7), (0.0, -0.25, 0), (2.3, 0.1, -7), (4.5, 0.9, -13)]
+    for i, (x, y, turn) in enumerate(spots):
+        marker(i + 1, (x, y, 0.03), turn)
+        if i < k:
+            light("SPOT", (x * 1.12 + 0.6, y - 2.6, 9.5), (x, y - 0.05, 0.55), 3400, (1.0, 0.93, 0.80), cone=23, blend=0.45, soft=0.05)
+    camera((0, -9.6, 1.05), (0, 0, 2.05), 34, (0, -0.4, 0.7), 0.55, (1920, 1080))
+
+
+ANGLES = [                                              # camera, lens, marker turn: a different angle each time
+    ((-2.5, -4.3, 0.62), 40, -26), ((2.6, -4.4, 1.45), 42, 24), ((-0.8, -5.0, 0.40), 38, -6), ((1.9, -3.7, 2.7), 38, 22), ((-3.3, -3.6, 1.9), 42, -34), ((0.9, -4.7, 0.75), 44, 12),
+]
+
+
+def closeup(n):
+    """One marker, near enough to read its measuring scale."""
+    striped = OPT.get("striped") == "1"
+    loc, lens, turn = ANGLES[(n - 1) % len(ANGLES)]
+    side = -1 if loc[0] < 0 else 1
+    heart = Vector((0, 0, 0.70 if loc[2] < 2 else 0.52))
+    ahead = heart - Vector(loc)
+    right = ahead.cross(Vector((0, 0, 1))).normalized()
+    # Aim left of the marker, so it stands on the right third and the words get the dark side.
+    to = heart - right * ahead.length * 36 / lens * 0.20
+    world((0.05, 0.09, 0.22), 0.08)
+    light("AREA", (-9, 5, 2.6), (0, 0, 0.5), 2300, (0.03, 0.14, 1.0), 2.0)
+    light("AREA", (9, 4, 2.6), (0, 0, 0.5), 1500, (1.0, 0.02, 0.012), 2.0)
+    light("SPOT", (3.5 * side, 14, 3.6), (0, 0, 0.4), 3000, (1.0, 0.86, 0.66), cone=40, soft=0.3)
+    light("SPOT", (loc[0] + 1.2 * side, loc[1] - 1.5, 4.8), (0, 0, 0.55), 620, (1.0, 0.93, 0.82), cone=34, soft=0.35)
+    street(1.0, 1.0)
+    haze(0.008, n)
+    road(0.5, False, -0.8)
+    marker(n, (0, 0, 0.03), turn, striped)
+    for j, (x, y) in enumerate(((-3.6, 6.5), (3.9, 7.8), (0.8, 11.5))):
+        marker((n + j) % 12 + 1, (x, y, 0.03), 12 - 11 * j)
+    tape((-13, 15, 3.4), (15, 13, 3.0), 1.05, 0.7, n)
+    camera(loc, to, lens, (0, -0.2, 0.6), 0.18, (1920, 1080), 1.6 * side)
+
+
+def ruler(_):
+    """Macro of the measuring scale on a marker's foot."""
+    world((0.05, 0.09, 0.22), 0.08)
+    light("AREA", (-7, 4, 2.4), (0, 0, 0.3), 1700, (0.03, 0.14, 1.0), 1.5)
+    light("AREA", (7, 3, 2.4), (0, 0, 0.3), 900, (1.0, 0.02, 0.012), 1.5)
+    light("SPOT", (-1.8, -4.2, 3.4), (0.1, 0, 0.2), 420, (1.0, 0.92, 0.8), cone=22, soft=0.15)
+    street(); haze(0.006, 2)
+    road(0.5, False, -0.6)
+    marker(5, (0, 0, 0.03), -16)
+    camera((-0.75, -1.95, 0.40), (0.30, -0.1, 0.27), 50, (0.0, -0.50, 0.12), 0.10, (1920, 1080), -3)
+
+
+def dawn(_):
+    """Everything is settled: first light, markers knocked flat, tape on the ground."""
+    sky(OPT["sky"], num("turn", 200), num("sky_power", 0.55))
+    light("SUN", (0, 0, 10), (-3.2, -9.5, 0), 2.2, (1.0, 0.72, 0.45))
+    bpy.data.lights[-1].angle = R(1.2)
+    haze(0.0075, 1.0)
+    road(0.36, True, -2.6)
+    phone((1.72, -3.05, 0.10), 9, (0.13, -0.035), 1.0, "screen_done.png")
+    flat = [(1, (3.9, -0.6, 0.12), (R(-86), 0.06, R(-28))), (2, (0.9, 2.4, 0.12), (R(-87), 0.04, R(22))), (3, (3.6, 5.6, 0.12), (R(-88), 0, R(-50))), (4, (1.6, 9.0, 0.12), (R(-88), 0, R(10)))]
+    for n, loc, rot in flat:
+        marker(n, loc, 0, rot=rot)
+    tape((-7.5, 5.2, 0), (9.5, 2.2, 0), 0.95, fallen=True)
+    camera((0.92, -8.15, 2.30), (0.86, 0.0, 0.40), 31, (1.8, -2.8, 0.2), 0.5, (1920, 1080))
+
+
+# ---- things that lie on the brief screen, photographed from straight above on nothing ----
+def overhead(w, h, px, z=20):
+    c = bpy.data.cameras.new("top"); o = bpy.data.objects.new("top", c)
+    o.location = (0, 0, z); c.type = "ORTHO"; c.ortho_scale = max(w, h)
+    S.collection.objects.link(o); S.camera = o
+    S.render.resolution_x, S.render.resolution_y = int(w * px), int(h * px)
+    S.render.resolution_percentage = int(num("scale", 100))
+
+
+def desk(_):
+    """The road from straight above, with pools of light. The brief screen lies on this."""
+    world((0.05, 0.09, 0.22), 0.10)
+    light("AREA", (-13, 3, 4), (-2, 0, 0), 2600, (0.03, 0.14, 1.0), 3); light("AREA", (13, 3, 4), (3, 0, 0), 1700, (1.0, 0.02, 0.012), 3)
+    light("SPOT", (0.5, -5, 13), (0.3, 0, 0), 2300, (1.0, 0.92, 0.8), cone=62, soft=0.6)
+    road(0.16, False, 0, 0.02)
+    overhead(16, 10, 150)
+
+
+def lamp(power=1.0):
+    world((0.9, 0.93, 1.0), 0.42 * power)
+    light("AREA", (-7, 6, 5.5), (0, 0, 0), 620 * power, (1.0, 0.96, 0.9), 1.6)
+
+
+def sheet_of(kind):
+    """Paper with a real curl, soft folds and visible fibre."""
+    yellow = kind == "pad"
+    W, H = 4.0, 9.0
+    m = Nodes(kind)
+    p = m.position()
+    fibre = m.math("ADD", m.math("MULTIPLY", m.noise(m.place(p, (1, 1, 1)), 55, 5, 0.7), 0.6), m.math("MULTIPLY", m.noise(m.place(p, (6, 1, 1), 0.5), 26, 3), 0.4))
+    fold = m.noise(p, 0.55, 2, 0.4)
+    base = lin((250, 190, 8)) if yellow else lin((240, 236, 226))
+    dark = lin((226, 160, 0)) if yellow else lin((214, 207, 192))
+    spot = m.ramp(m.noise(m.place(p, 1, 0, (4, 2, 0)), 0.8, 5, 0.6), 0.52, 0.8)
+    m.bsdf(Base_Color=m.mix(m.math("ADD", m.math("MULTIPLY", spot, 0.5), m.math("MULTIPLY", m.ramp(fibre, 0.35, 0.7), 0.22)), base, dark), Roughness=0.86,
+           Normal=m.bump(m.math("ADD", m.math("MULTIPLY", fibre, 0.10), m.math("MULTIPLY", fold, 0.8)), 0.55, 0.35))
+    nx, ny = 90, 720
+    import random
+    rnd = random.Random(4 if yellow else 9)
+    jag = [rnd.uniform(-1, 1) for _ in range(nx + 1)]
+
+    def at(u, v):
+        x, y = (u - 0.5) * W, (v - 0.5) * H
+        if yellow and v > 0.999:
+            y += 0.035 * jag[int(round(u * nx))]                      # torn along the top
+        edge = max(0, abs(u - 0.5) * 2 - 0.6) / 0.4
+        third = (v * 3) % 1                                            # folded in three, as if carried in a pocket
+        panel = 0.20 * math.sin(math.pi * third) ** 0.7
+        crease = -0.045 * sum(math.exp(-(((v - c) * H) / 0.028) ** 2) for c in (1 / 3, 2 / 3))
+        corner = 0.42 * max(0, (u - 0.80) / 0.20) ** 2 * max(0, (0.07 - v) / 0.07) ** 2
+        ripple = 0.018 * math.sin(u * 9 + v * 31) * math.sin(v * 17 + 2 * u)
+        return (x, y, 0.05 + (0 if yellow else panel + crease) + 0.07 * edge ** 3 + corner + ripple)
+    o = add(grid(kind, [i / nx for i in range(nx + 1)], [i / ny for i in range(ny + 1)], at=at), [m.mat], True)
+    lamp(1.75)
+    S.render.film_transparent = True
+    overhead(W + 0.16, H + 0.16, 250)
+
+
+def handset(_):
+    """The client's phone, big enough to read a message on."""
+    W, H, r = 4.0, 8.2, 0.62
+    metal = Nodes("metal"); p = metal.coord("Object")
+    metal.bsdf(Base_Color=lin((150, 152, 158)), Metallic=1.0, Roughness=metal.math("MULTIPLY_ADD", metal.noise(metal.place(p, (3, 40, 40)), 2, 2), 0.2, 0.2))
+    glass = Nodes("glass"); uv = glass.coord()
+    glass.bsdf(Base_Color=(0.004, 0.0045, 0.006, 1), Roughness=glass.math("MULTIPLY_ADD", glass.image("smudge.png", uv), 0.5, 0.06), Normal=glass.bump(glass.image("scratch.png", uv), 0.06, 0.01))
+    slab("body", rounded(W, H, r), 0, 0.4, metal.mat, 0.10)
+    slab("rim", rounded(W - 0.10, H - 0.10, r - 0.05), 0.38, 0.425, plain("rim", (7, 7, 8), 0.3), 0.02)
+    top = slab("screen", rounded(W - 0.30, H - 0.30, r - 0.14), 0.42, 0.43, glass.mat, 0, True)
+    top.data.polygons.foreach_set("use_smooth", [False] * len(top.data.polygons))
+    lamp(0.75)
+    light("AREA", (-9, 0, 2.2), (0, 0, 0.3), 260, (0.1, 0.25, 1.0), 4); light("AREA", (9, 1, 2.2), (0, 0, 0.3), 160, (1.0, 0.1, 0.06), 4)
+    S.render.film_transparent = True
+    overhead(W + 0.16, H + 0.16, 250)
+
+
+def sprite(n):
+    """One small marker with no background, for lists and buttons."""
+    lamp(1.05)
+    light("AREA", (0, -6, 3.5), (0, 0, 0.6), 260, (1.0, 0.95, 0.88), 2.0)
+    marker(n, (0, 0, 0), -14, OPT.get("striped") == "1")
+    S.render.film_transparent = True
+    camera((0, -7.2, 2.6), (0, 0, 0.62), 118, (0, -0.3, 0.6), 0, (220, 220))
+
+
+SHOTS = {"hero": hero, "torches": torches, "closeup": closeup, "ruler": ruler, "dawn": dawn, "desk": desk, "paper": lambda _: sheet_of("paper"), "pad": lambda _: sheet_of("pad"),
+         "handset": handset, "sprite": sprite}
 
 
 def render(path):
     S.render.image_settings.file_format = "PNG" if path.endswith(".png") else "JPEG"
+    S.render.image_settings.color_mode = "RGBA" if S.render.film_transparent else "RGB"
     S.render.image_settings.quality = 96
     S.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -472,11 +636,16 @@ def clear(keep=()):
 
 
 if __name__ == "__main__":
-    frame = int(num("frame", 0))
-    if frame:
-        SHOTS[SHOT](frame)
-        render(OUT)
-    elif "to" in OPT:                                  # a film: OUT is a folder, finished frames are skipped
+    if SHOT == "batch":                                 # OUT is a folder. Jobs: shot:frame[:striped]:file
+        for job in OPT["jobs"].split(","):
+            shot, f, striped, name = job.split(":")
+            if os.path.exists(f"{OUT}/{name}"):
+                continue
+            OPT["striped"] = striped
+            clear(); S.render.film_transparent = False
+            SHOTS[shot](int(f))
+            render(f"{OUT}/{name}")
+    elif "to" in OPT:                                   # a film: OUT is a folder, finished frames are skipped
         for f in range(int(num("from", 1)), int(num("to", 1)) + 1):
             path = f"{OUT}/{f:04d}.jpg"
             if os.path.exists(path):
@@ -484,4 +653,7 @@ if __name__ == "__main__":
             clear(("near", "far"))
             SHOTS[SHOT](f)
             render(path)
+    else:
+        SHOTS[SHOT](int(num("frame", 0)))
+        render(OUT)
     print("SAVED", OUT)

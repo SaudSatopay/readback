@@ -14,7 +14,7 @@ export function Reply({ session, view }: { session: Session; view: View }) {
   const replace = () => { edit(s => ({ reply: null, style: wanted ?? s.style })); setWanted(null) }
 
   return (
-    <section className="reply" aria-labelledby="reply-title">
+    <section className="pad" aria-labelledby="reply-title">
       <h2 id="reply-title">Your reply</h2>
       <fieldset className="tabs">
         <legend className="sr">Reply style</legend>

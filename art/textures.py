@@ -96,23 +96,27 @@ for i in range(3):
 t.save(f"{OUT}/tape.png")
 
 # ---- phone, dark mode ----
-w, h = 1080, 2280
-im = Image.new("RGB", (w, h), (5, 6, 9))
-d = ImageDraw.Draw(im)
-d.text((92, 58), "23:14", (240, 240, 244), font=ImageFont.truetype(SEMI, 58))
-d.rounded_rectangle([890, 72, 980, 116], 12, outline=(200, 200, 206), width=5); d.rectangle([900, 82, 922, 106], fill=(235, 60, 50))
-d.ellipse([w / 2 - 26, 62, w / 2 + 26, 114], fill=(0, 0, 0))
-d.rectangle([0, 180, w, 380], fill=(17, 19, 25))
-d.ellipse([70, 215, 200, 345], fill=(74, 80, 94)); d.text((135, 278), "C", (230, 232, 238), font=ImageFont.truetype(SEMI, 74), anchor="mm")
-d.text((236, 214), "Client", (245, 246, 250), font=ImageFont.truetype(SEMI, 68)); d.text((238, 300), "last seen 23:14", (150, 156, 170), font=ImageFont.truetype(SANS, 44))
-f = ImageFont.truetype(SEMI, 132)
-lines = ["I need a", "website or", "online", "store."]
-d.rounded_rectangle([54, 520, 900, 520 + 165 * 4 + 120], 78, fill=(0, 86, 255))
-for i, l in enumerate(lines):
-    d.text((122, 560 + i * 165), l, (255, 255, 255), font=f)
-d.text((78, 1330), "Delivered", (150, 156, 170), font=ImageFont.truetype(SANS, 52))
-d.rounded_rectangle([54, 2070, 1026, 2200], 65, fill=(24, 27, 35)); d.text((120, 2098), "Message", (128, 134, 148), font=ImageFont.truetype(SANS, 58))
-im.save(f"{OUT}/screen.png")
+def screen(name, lines, bubble, note):
+    w, h = 1080, 2280
+    im = Image.new("RGB", (w, h), (5, 6, 9))
+    d = ImageDraw.Draw(im)
+    d.text((92, 58), "23:14", (240, 240, 244), font=ImageFont.truetype(SEMI, 58))
+    d.rounded_rectangle([890, 72, 980, 116], 12, outline=(200, 200, 206), width=5); d.rectangle([900, 82, 922, 106], fill=(235, 60, 50))
+    d.ellipse([w / 2 - 26, 62, w / 2 + 26, 114], fill=(0, 0, 0))
+    d.rectangle([0, 180, w, 380], fill=(17, 19, 25))
+    d.ellipse([70, 215, 200, 345], fill=(74, 80, 94)); d.text((135, 278), "C", (230, 232, 238), font=ImageFont.truetype(SEMI, 74), anchor="mm")
+    d.text((236, 214), "Client", (245, 246, 250), font=ImageFont.truetype(SEMI, 68)); d.text((238, 300), "last seen 23:14", (150, 156, 170), font=ImageFont.truetype(SANS, 44))
+    f = ImageFont.truetype(SEMI, 132)
+    d.rounded_rectangle([54, 520, 900, 520 + 165 * 4 + 120], 78, fill=bubble)
+    for i, l in enumerate(lines):
+        d.text((122, 560 + i * 165), l, (255, 255, 255), font=f)
+    d.text((78, 1330), note, (150, 156, 170), font=ImageFont.truetype(SANS, 52))
+    d.rounded_rectangle([54, 2070, 1026, 2200], 65, fill=(24, 27, 35)); d.text((120, 2098), "Message", (128, 134, 148), font=ImageFont.truetype(SANS, 58))
+    im.save(f"{OUT}/{name}.png")
+
+
+screen("screen", ["I need a", "website or", "online", "store."], (0, 86, 255), "Delivered")
+screen("screen_done", ["That’s", "everything.", "Please", "start."], (0, 86, 255), "Delivered")
 
 # ---- finger smudges and hairline scratches for the glass and plastic ----
 n = 2048

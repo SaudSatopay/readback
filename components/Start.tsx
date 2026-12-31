@@ -1,11 +1,10 @@
 'use client'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { app, backupMode, openSample, startReview, type Notice } from '@/lib/app'
 import { MAX_LENGTH } from '@/lib/limits'
 import { SAMPLES } from '@/lib/samples'
-import scene from '@/public/scene.jpg'
+import { Film } from './Film'
 
 const NOTICE: Record<Notice, string> = {
   too_short: 'Paste at least 20 characters. One sentence from the client is enough.',
@@ -28,7 +27,8 @@ export function Start() {
   }
 
   return (
-    <main className="start night">
+    <main className="start">
+      <Film />
       <div className="start-form">
         <p className="logo">Readback</p>
         <h1>Nobody said it.</h1>
@@ -46,6 +46,7 @@ export function Start() {
           <div role="alert" className="notice" hidden={!notice}>
             {notice && <p>{NOTICE[notice]}</p>}
             {notice && CAN_BACK_UP.includes(notice) && <button type="button" className="link" onClick={backupMode}>Use backup mode</button>}
+            {notice === 'not_a_request' && <button type="button" className="link" onClick={() => void startReview({ anyway: true })}>Review it anyway</button>}
           </div>
           <div className="start-actions">
             <button className="button yellow big">Read it back</button>
@@ -65,12 +66,6 @@ export function Start() {
           We store nothing. We hide emails, phone numbers and links first. The AI provider may keep the cleaned text for up to 30 days.
         </p>
         <p className="small"><Link href="/proof">How accurate is it?</Link></p>
-      </div>
-      <div className="scene">
-        <Image
-          src={scene} alt="A chalk outline on wet tarmac around a phone that says “I need a website or online store.” Four numbered markers show what nobody said: payments, a contact form, who edits it and rounds of changes."
-          fill preload sizes="(min-width: 900px) 58vw, 100vw" placeholder="blur"
-        />
       </div>
     </main>
   )

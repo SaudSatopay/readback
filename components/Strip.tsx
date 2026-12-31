@@ -9,7 +9,7 @@ export function Strip({ view, active, onOpen }: { view: View; active: string | n
       <ol>
         {view.rows.map(r => (
           <li key={r.id}>
-            <button type="button" onClick={() => onOpen(r.id)} aria-current={active === r.id || undefined} aria-label={`${r.number ?? '✓'} ${r.title}, ${STATE_WORD[r.state]}`}>
+            <button type="button" onClick={() => onOpen(r.id)} aria-current={active === r.id || undefined} aria-label={`${r.title}, ${STATE_WORD[r.state]}`}>
               <Tent state={r.state} number={r.number} big={active === r.id} />
             </button>
           </li>

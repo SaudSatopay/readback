@@ -26,9 +26,14 @@ export default function Proof() {
   ]
   return (
     <main className="proof">
-      <Link href="/" className="logo">Readback</Link>
-      <h1>How accurate is it?</h1>
-      <p className="lead">We set these targets before we wrote any code. We publish what we measured, good or bad.</p>
+      <header>
+        <Link href="/" className="logo">Readback</Link>
+        <div>
+          <h1>How accurate is it?</h1>
+          <p className="lead">We set these targets before we wrote any code. We publish what we measured, good or bad.</p>
+        </div>
+      </header>
+      <div className="report">
 
       <section>
         <h2>Labels</h2>
@@ -65,6 +70,7 @@ export default function Proof() {
           <li>Backup mode uses simple rules and can confirm only an exact page count or a date.</li>
         </ul>
       </section>
+      </div>
     </main>
   )
 }
