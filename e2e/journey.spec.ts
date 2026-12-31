@@ -430,7 +430,7 @@ test.describe('when the client changes their mind', () => {
     const text = 'Thanks for the quick reply! Payments: no thanks.'
     await answer(page, text, [heard('payments', 'Payments', 'Payments: no thanks', 'no', { category: 'feature', does: 'answers' })], [{ start: 0, end: 27 }])
     await expect(page.getByText('1 point is now settled.')).toBeVisible()
-    await page.getByText('1 sentence changed nothing').click()
+    await page.getByText('One part changed nothing').click()
     await expect(page.getByText('“Thanks for the quick reply!”')).toBeVisible()
   })
 

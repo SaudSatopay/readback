@@ -72,7 +72,7 @@ export function ReplyRound() {
         <p role="status">{result}</p>
         {unused.length > 0 && (
           <details>
-            <summary>{unused.length === 1 ? '1 sentence changed nothing' : `${unused.length} sentences changed nothing`}</summary>
+            <summary>{unused.length === 1 ? 'One part changed nothing' : `${unused.length} parts changed nothing`}</summary>
             <ul>{unused.map(s => <li key={s}>“{s}”</li>)}</ul>
           </details>
         )}

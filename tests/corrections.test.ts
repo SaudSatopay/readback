@@ -243,6 +243,7 @@ describe('nothing the client says is dropped without a word', () => {
     const five = { pages: { answer: 5, quote: '5 pages' } }
     expect((await round(start(open('pages')), '5 pages, also Hindi version and our old blog posts must be moved over.', five)).unused).toEqual(['also Hindi version and our old blog posts must be moved over.'])
     expect((await round(start(open('pages')), 'Hi! 5 pages. No ads. Thanks a lot, talk soon!', five)).unused).toEqual(['No ads.'])
+    expect((await round(start(open('pages')), '1. 5 pages\n2. yes\n3) No ads', five)).unused).toEqual(['3) No ads'])
   })
   test('a to-do found by the second check reaches the checklist, and a dropped one leaves it', async () => {
     const a = await round(start(open('pages')), 'We want a blog too.', {}, {}, [{ id: 'new', title: 'Blog', category: 'deliverable', answer: null, quote: 'We want a blog too' }])

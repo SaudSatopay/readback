@@ -93,7 +93,7 @@ function leftOver(reply: string, used: Span[]): Span[] {
   const out: Span[] = []
   for (const m of reply.matchAll(/\S(?:(?!\n|(?<=[.!?;,])\s|\s(?:and|but)\s)[\s\S])*/gi)) {
     const span = { start: m.index, end: m.index + m[0].length }
-    if (used.some(u => overlaps(u, span)) || (m[0].toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).every(w => SMALL_TALK.has(w))) continue
+    if (used.some(u => overlaps(u, span)) || (m[0].toLowerCase().match(/\p{L}+/gu) ?? []).every(w => SMALL_TALK.has(w))) continue
     const last = out.at(-1), between = last && reply.slice(last.end, span.start)
     if (last && !/[.!?\n]/.test(reply[last.end - 1] + between)) last.end = span.end
     else out.push(span)

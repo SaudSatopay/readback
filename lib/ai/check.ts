@@ -63,7 +63,7 @@ When before is filled:
 Always possible:
 - wish: not decided yet. A maybe, a condition ("once the budget is approved"), a question, or what somebody else would like.
 - partly: about this point, but it leaves room or must be worked out: a range, "about", "soon", "one more page" without its name, or "two weeks later" without a new date.
-- unrelated: the words say nothing about this point, leave it as it was, or say the opposite of what the question needs. A question to the builder, such as "when can you start?", is unrelated to every point.
+- unrelated: the words say nothing about this point, leave it as it was, or say the opposite of what the question needs. A question to the builder, such as "when can you start?", is unrelated to every point. So is a choice handed back, such as "you know best".
 An item whose id starts with "new" may be something the brief doesn't have yet. If another point already says it, it is same.
 
 When unsure between two, choose the one that changes less.
