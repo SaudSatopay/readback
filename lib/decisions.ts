@@ -15,6 +15,8 @@ export interface Decision {
   about?: RegExp
   /** A reader's answer in plain words. */
   show(answer: string): string
+  /** Only makes sense for a website. Not asked when the job is something else. */
+  web?: true
   /** Neutral questions for the client. A reader's guess never appears in them. */
   ask: { unclear(quote: string): string; open: string }
 }
@@ -44,7 +46,7 @@ export const DECISIONS: Decision[] = [
     },
   },
   {
-    id: 'pages', title: 'Pages', category: 'deliverable', answers: 'number',
+    id: 'pages', title: 'Pages', web: true, category: 'deliverable', answers: 'number',
     reader: 'How many pages will the site have in total? If the client names pages, quote that list.',
     check: () => 'Do these words name the pages, or give one exact number of pages?',
     show: a => n(a, 'page'),
@@ -54,7 +56,7 @@ export const DECISIONS: Decision[] = [
     },
   },
   {
-    id: 'payments', title: 'Payments', category: 'feature', answers: ['yes', 'no'],
+    id: 'payments', title: 'Payments', web: true, category: 'feature', answers: ['yes', 'no'],
     reader: 'Will visitors pay online on the site itself, for example by card, by UPI or as a donation? Ordering is not paying.',
     check: a => (a === 'yes' ? 'Do these words say that people pay on the site itself, such as by card, by UPI, as a deposit or as a donation? Ordering, a cart, selling online, a payment link sent separately or cash on delivery is not enough. Paying for something arranged elsewhere, such as over the phone, leaves open where people pay.' : 'Do these words say that nobody pays on the site? Ruling out online orders is about ordering, not about paying.'),
     about: PAYING,
@@ -65,7 +67,7 @@ export const DECISIONS: Decision[] = [
     },
   },
   {
-    id: 'text_by', title: 'Page text', category: 'responsibility', answers: ['client', 'builder'],
+    id: 'text_by', title: 'Page text', web: true, category: 'responsibility', answers: ['client', 'builder'],
     reader: 'Who writes the text for the pages?',
     check: a => (a === 'client' ? 'Do these words say that the client writes or sends the text, such as page text or product descriptions?' : 'Do these words say that the client needs someone else to write the text, such as page text or product descriptions?'),
     show: a => (a === 'client' ? 'Client' : 'You'),
@@ -107,7 +109,7 @@ export const DECISIONS: Decision[] = [
     },
   },
   {
-    id: 'enquiry_form', title: 'Contact form', category: 'feature', answers: ['yes', 'no'],
+    id: 'enquiry_form', title: 'Contact form', web: true, category: 'feature', answers: ['yes', 'no'],
     reader: 'Will the site have a contact or enquiry form?',
     check: a => (a === 'yes' ? 'Do these words ask for a contact, quote or enquiry form?' : 'Do these words say that the client wants no contact form?'),
     show: yesNo,
@@ -117,7 +119,7 @@ export const DECISIONS: Decision[] = [
     },
   },
   {
-    id: 'self_edit', title: 'Editing it later', category: 'feature', answers: ['yes', 'no'],
+    id: 'self_edit', title: 'Editing it later', web: true, category: 'feature', answers: ['yes', 'no'],
     reader: 'Must the client be able to edit the site without the builder after launch?',
     check: a => (a === 'yes' ? 'Do these words say that the client will edit, update or add things to the site themselves, or ask for an admin panel to do so?' : 'Do these words say that the client will not edit the site themselves?'),
     show: yesNo,

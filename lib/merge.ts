@@ -1,4 +1,5 @@
 import { commonAnswer } from './answers'
+import { decision } from './decisions'
 import { quoted, quotedEnd } from './say'
 import type { Does, Past, Point, Review } from './types'
 
@@ -55,7 +56,9 @@ export function mergeReply(review: Review, found: Point[], round = 2): Review {
   // New in this answer, such as "we also need a blog".
   const known = new Set(points.map(p => words(p).toLowerCase()))
   const added = found.filter(p => p.id.startsWith('new-') && !known.has(words(p).toLowerCase())).map(p => ({ ...plain(p), id: `r${round}-${p.id}` }))
-  return { ...review, points: [...points, ...added, ...(look && !review.points.some(p => p.id === 'look') ? [plain(look)] : [])] }
+  // A decision we didn't ask about, because the job isn't a website.
+  const extra = found.filter(p => decision(p.id) && !review.points.some(o => o.id === p.id)).map(plain)
+  return { ...review, points: [...points, ...extra, ...added, ...(look && !review.points.some(p => p.id === 'look') ? [plain(look)] : [])] }
 }
 
 /** The user brings the previous answer back. The newer one moves into the history. */

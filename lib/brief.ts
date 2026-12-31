@@ -1,5 +1,7 @@
+import { commonAnswer } from './answers'
 import { decision, PHOTOS_AND_LOGO } from './decisions'
 import { replyText } from './export'
+import { pagesToBuild } from './pages'
 import { listed } from './say'
 import type { Point, Review } from './types'
 
@@ -18,7 +20,7 @@ function settledValue(p: Point, short = false) {
   return short ? `“${p.quote}”` : p.quote!
 }
 
-export interface Question { id: string; text: string; /** Another point the same question asks about. */ also?: string }
+export interface Question { id: string; text: string; /** The client touched on it, so it comes before anything they never mentioned. */ raised?: true; /** Another point the same question asks about. */ also?: string }
 
 /** True when a question covers a point. */
 export const covers = (q: Question, id: string) => q.id === id || q.also === id
@@ -38,7 +40,7 @@ export function lookQuestion(points: Point[]): Question | null {
 /** Every question still worth asking, most important first. The one about the look comes last. */
 export function openQuestions(points: Point[]): Question[] {
   const look = lookQuestion(points)
-  const rest = points.filter(p => p.kind !== 'vague' && p.label !== 'confirmed' && p.question).map(p => ({ id: p.id, text: p.question! }))
+  const rest = points.filter(p => p.kind !== 'vague' && p.label !== 'confirmed' && p.question).map((p): Question => ({ id: p.id, text: p.question!, ...(p.label === 'unclear' && { raised: true }) }))
   return look ? [...rest, look] : rest
 }
 
@@ -54,8 +56,22 @@ export function pickSix(all: Question[], pinned: string[] = []): Question[] {
   const questions = pair(all)
   const first = questions.filter(q => q.id === 'look' || pinned.some(id => covers(q, id)))
   const room = Math.max(0, MAX_QUESTIONS - first.length)
-  const chosen = new Set([...first.slice(0, MAX_QUESTIONS), ...questions.filter(q => !first.includes(q)).slice(0, room)])
+  const rest = questions.filter(q => !first.includes(q))
+  const chosen = new Set([...first.slice(0, MAX_QUESTIONS), ...[...rest.filter(q => q.raised), ...rest.filter(q => !q.raised)].slice(0, room)])
   return questions.filter(q => chosen.has(q))
+}
+
+/** Work that a settled answer hands to the builder. */
+const WORK: Record<string, [answer: string, text: string]> = { text_by: ['builder', 'Write the page text'], photos_by: ['builder', 'Find or make the photos'], logo: ['needs_one', 'Make the logo'] }
+
+/** What one settled point adds to the checklist: every named page, everything the site must have, and the builder's own part. */
+function toDo(p: Point): Task[] {
+  const task = (text: string, id = p.id): Task => ({ id, text, done: false })
+  if (p.kind === 'decision' && WORK[p.id]) return commonAnswer(p) === WORK[p.id][0] ? [task(WORK[p.id][1])] : []
+  const pages = p.id === 'pages' ? pagesToBuild(p.text ?? p.quote ?? '') : []
+  if (pages.length) return pages.map(name => task(`${name} page`, `pages:${name.toLowerCase()}`))
+  const mine = p.category === 'responsibility' && /^\W*(?:you|aap|please|kindly)\b/i.test(p.quote ?? '')
+  return mine || p.category === 'deliverable' || p.category === 'feature' ? [task(`${p.title}: ${settledValue(p, true)}`)] : []
 }
 
 /** Builds the brief from confirmed points only. Everything else reads "To be confirmed". */
@@ -66,9 +82,7 @@ export function buildBrief(review: Review): Brief {
   const fields = points.map(p => ({ id: p.id, title: p.title, value: p.label === 'confirmed' && p.quote ? settledValue(p) : TBC }))
   if (look) fields.push({ id: 'look', title: 'Look and feel', value: TBC })
 
-  const checklist = points
-    .filter(p => p.label === 'confirmed' && (p.category === 'deliverable' || p.category === 'feature'))
-    .map(p => ({ id: p.id, text: `${p.title}: ${settledValue(p, true)}`, done: false }))
+  const checklist = points.filter(p => p.label === 'confirmed').flatMap(toDo)
 
   const questions = pickSix(openQuestions(review.points))
 

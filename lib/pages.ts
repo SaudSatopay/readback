@@ -5,6 +5,8 @@ const clean = (s: string) => s.replace(/^(?:an?|the|one|with|our)\s+/i, '').repl
 
 /** The names in a list of pages, such as "Home, Menu and Contact". Empty when the words are not a list. */
 export function pageNames(text: string): string[] {
+  // "Home (with the pictures), About" is two pages. A remark in brackets is no name.
+  if (/pages?\b[^:(\n]{0,30}:/i.test(text)) text = text.replace(/\s*\([^)]*\)/g, '')
   const listed = text.match(/pages?\b[^:(\n]{0,30}[:(–—]\s*([^)\n]+)/i)?.[1], after = listed ?? text
   const list = after.split(/[.!?](?:\s|$)/)[0]
   // "Books (all 10 titles); Terms and conditions" is split only at its semicolons.
@@ -38,4 +40,11 @@ export function listMisfit(text: string): { said: PageCount; names: string[] } |
   if (!names.length || names.some(n => new RegExp(`(?<![\\w-])${COUNT}\\b`, 'i').test(n)) || (colon ? usual < 1 : usual * 2 < names.length)) return null
   // "Contact, nothing fancy": the last piece may be a remark, so too many names count only when they are all usual ones.
   return said.count > names.length || (said.count < words.split(/[,;]/).length && said.count < usual) ? { said, names } : null
+}
+
+/** The pages to build, one name each. Empty when the words name no pages, as in "a simple, clean landing page". */
+export function pagesToBuild(text: string): string[] {
+  const names = pageNames(text)
+  if (!/pages?\b[^:(\n]{0,30}[:(–—]/i.test(text) && names.filter(n => USUAL.test(n)).length * 2 < names.length) return []
+  return names.map(n => n.replace(/\s+pages?$/i, '')).map(n => n[0].toUpperCase() + n.slice(1))
 }

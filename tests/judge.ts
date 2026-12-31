@@ -8,7 +8,7 @@ const AS: Record<Verdict, Does | 'failed'> = { settles: 'answers', partly: 'part
 export const viaQuotes = (checkQuotes: Quotes): typeof checkReply => async ({ items }) => {
   const verdicts = items.length ? await checkQuotes(items) : {}
   return {
-    results: Object.fromEntries(items.map(i => [i.id, { does: AS[verdicts[i.id] ?? 'failed'], now: null }])), missed: [],
+    results: Object.fromEntries(items.map(i => [i.id, { does: AS[verdicts[i.id] ?? 'failed'], now: null }])), missed: [], asked: [],
     failed: items.length > 0 && items.every(i => (verdicts[i.id] ?? 'failed') === 'failed'),
   }
 }

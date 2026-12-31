@@ -3,14 +3,14 @@ import { AiError } from './ai/client'
 import { extractStated } from './ai/extract'
 import { readAll } from './ai/readers'
 import { DECISIONS } from './decisions'
-import { labelDecision, onSubject, pickQuote } from './label'
+import { labelDecision, leadIn, onSubject, pickQuote } from './label'
 import { sentenceAt } from './context'
 import { mask } from './mask'
 import { findQuote, locateQuote } from './match'
 import { askedOpenly, decisionPoint, withVagueWords } from './points'
 import { ownWords } from './quoted'
 import { rulesOnly } from './rules-only'
-import { INEXACT, locate, overlaps, same, statedPoint, wholeJob, type Found } from './stated'
+import { INEXACT, locate, overlaps, ownTitleWords, piece, same, statedPoint, theirQuestion, wholeJob, wishPoint, type Found } from './stated'
 import { findVague } from './vague'
 import type { Reading, Review, Span } from './types'
 
@@ -60,22 +60,37 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
 
   const decisions = askedOpenly(DECISIONS.map(d => {
     const verdict = verdicts[d.id] ?? 'failed'
-    const quoted = of(d.id).filter(r => r.quote && onSubject(d.id, r.quote) && locateQuote(message, r.quote)).length
+    const quoted = of(d.id).filter(r => { const at = r.quote ? locateQuote(message, r.quote) : null; return at && onSubject(d.id, leadIn(message, at)) }).length
     return decisionPoint(d, of(d.id), labelDecision(of(d.id), message, verdict), verdict, quoted)
   }))
   // The ten decisions already cover these words, so the brief doesn't say them twice.
   const vague = findVague(message).map(v => v.span)
-  const doubted = [...decisions.filter(p => p.label === 'unclear' && p.span).map(p => p.span!), ...vague]
-  const extra = found.filter(f =>
-    !decisions.some(p => p.span && (f.category === 'date' ? overlaps(p.span, f.span) : p.label === 'confirmed' && same(p.span, f.span))) && saysMore(message, f.span, doubted))
+  // What "finished" means often quotes a whole sentence, which says nothing against the details inside it.
+  const doubted = [...decisions.filter(p => p.label === 'unclear' && p.span && p.id !== 'finished_when').map(p => p.span!), ...vague]
+  // A maybe and a question to the user are not requirements.
+  const wishes = locate((stated?.wishes ?? []).map(w => ({ ...w, category: 'feature' as const })), message, 'wish').filter(f => ownTitleWords(f.name).length > 0)
+  const asked = locate((stated?.asked ?? []).map(w => ({ ...w, category: 'constraint' as const })), message, 'asked').filter(f => !wishes.some(w => overlaps(w.span, f.span)))
+  const extra = found.filter(f => ![...wishes, ...asked].some(w => overlaps(w.span, f.span))).flatMap((f): Found[] => {
+    const over = decisions.find(p => p.span && (f.category === 'date' ? overlaps(p.span, f.span) : p.label === 'confirmed' && (same(p.span, f.span) || (p.span.start <= f.span.start && p.span.end >= f.span.end && !ownTitleWords(f.name).length))))
+    if (over) {
+      // It shares its sentence with a settled point. Only a name of its own makes it news, and what a form asks for belongs to the form.
+      const own = f.category === 'date' || over.id === 'enquiry_form' ? null : piece(f, message)
+      return own && !same(own.span, over.span!) ? [own] : []
+    }
+    // "A clean website with a booking calendar": the calendar is clear, although "clean" is not.
+    const own = doubted.some(d => overlaps(d, f.span)) ? piece(f, message, false) : null
+    const best = own && !doubted.some(d => overlaps(d, own.span)) && !saysMore(message, f.span, [...doubted, own.span]) ? own : f
+    return saysMore(message, best.span, doubted) ? [best] : []
+  })
   const shaky = (f: Found) => INEXACT.test(f.quote) || doubted.some(d => overlaps(d, f.span))
 
-  const failed: Review['failed'] = []
+  const failed: Review['failed'] = [], other = stated?.scope === 'other'
   if (!stated) failed.push('extract')
   if (items.length && Object.values(verdicts).every(v => v === 'failed')) failed.push('check')
   return {
-    mode: 'ai', scope: stated?.scope === 'other' ? 'other' : 'website', readers,
-    points: withVagueWords([...decisions, ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f))).filter(p => p.label === 'confirmed' || !wholeJob(p.quote!))], message),
+    mode: 'ai', scope: other ? 'other' : 'website', readers,
+    points: withVagueWords([...decisions.filter(p => !other || (p.label !== 'assumed' && p.label !== 'open') || !DECISIONS.find(d => d.id === p.id)!.web), ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f))).filter(p => p.label === 'confirmed' || !wholeJob(p.quote!)),
+      ...wishes.map(wishPoint), ...asked.map(theirQuestion)], message),
     ...(failed.length && { failed }),
   }
 }

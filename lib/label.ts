@@ -29,10 +29,20 @@ export function isRange(decision: DecisionId, quote: string): boolean {
 /** False when a quote never mentions the subject, such as "no online orders" for payments. Code decides this, whatever the AI says. */
 export const onSubject = (id: DecisionId, quote: string) => rules(id)?.about?.test(quote) ?? true
 
+/**
+ * A quote with what leads up to it in its own sentence: "Photos - we have around 200 on the phone".
+ * A short heading in front counts too: "Photos? We have plenty." What comes after the quote does not.
+ */
+export function leadIn(message: string, at: Span): string {
+  const own = sentenceSpan(message, at), before = message.slice(0, own.start).trimEnd()
+  const heading = before.match(/(?:^|[.!?\n]\s*)([^.!?\n]{1,30}[?:-]?)$/)?.[1] ?? ''
+  return `${/[?:-]$/.test(heading) && heading.split(/\s+/).length <= 3 ? `${heading} ` : ''}${message.slice(own.start, at.end)}`
+}
+
 const quoted = (readings: Reading[], message: string) =>
   readings.flatMap(r => {
-    const at = r.quote && onSubject(r.decision, r.quote) ? locateQuote(message, r.quote) : null
-    if (!at) return []
+    const at = r.quote ? locateQuote(message, r.quote) : null
+    if (!at || !onSubject(r.decision, leadIn(message, at))) return []
     // "Finished" often has two conditions, so show the client's whole sentence when it isn't too long.
     const whole = r.decision === 'finished_when' ? sentenceSpan(message, at) : at
     const span = trimEnd(message, whole.end - whole.start <= 200 ? whole : at)

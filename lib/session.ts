@@ -42,9 +42,11 @@ export interface Row {
   was: { words: string; round: number; by: 'client' | 'you' }[]
   /** A wish or condition that changes nothing yet. */
   maybe: string | null
+  /** The client asks the user something. */
+  asksYou: boolean
 }
 
-export interface View { rows: Row[]; settled: number; checklist: Task[]; questions: Question[]; reply: string; /** Six questions are already chosen, so another would push one out. */ full: boolean }
+export interface View { rows: Row[]; /** The client's questions that the user hasn't answered yet. */ waiting: string[]; settled: number; checklist: Task[]; questions: Question[]; reply: string; /** Six questions are already chosen, so another would push one out. */ full: boolean }
 
 export const newSession = (message: string, review: Review, guess: Session['guess'] = {}): Session => ({
   message, review, edits: {}, tasks: { done: {}, text: {}, removed: [], added: [] }, sent: null, skipped: [], pinned: [], reply: null, style: 'friendly', round: 1, guess,
@@ -75,13 +77,13 @@ export function view(s: Session): View {
       return {
         id: f.id, title: f.title, value, state, number: base === 'confirmed' && value !== TBC ? null : ++number, point, quote,
         question: texts.get(f.id) ?? null, asked: questions.some(q => covers(q, f.id)),
-        updated: state === 'confirmed' && point?.changed !== undefined, maybe: point?.maybe ?? null,
+        updated: state === 'confirmed' && point?.changed !== undefined, maybe: point?.maybe ?? null, asksYou: !!point?.asks,
         was: (point?.was ?? []).map(w => ({ words: w.point.text ?? w.point.quote ?? '', round: w.round, by: w.by })),
       }
     })
 
   return {
-    rows,
+    rows, waiting: rows.filter(r => r.asksYou && r.state !== 'yours').map(r => r.quote!),
     settled: rows.filter(r => r.state === 'confirmed' || r.state === 'yours').length,
     checklist: [
       ...brief.checklist.filter(t => !s.tasks.removed.includes(t.id)).map(t => ({ ...t, text: s.tasks.text[t.id] ?? t.text, done: s.tasks.done[t.id] ?? false })),
@@ -89,7 +91,8 @@ export function view(s: Session): View {
     ],
     questions,
     reply: s.reply ?? replyText(questions, s.style, s.round, rows.filter(r => r.updated && r.point?.changed === s.round)
-      .map(r => (r.point?.kind === 'decision' || r.title.split(' ').length < 3 ? r.title.toLowerCase() : `“${r.title}”`))),
+      .map(r => (r.point?.kind === 'decision' || r.title.split(' ').length < 3 ? r.title.toLowerCase() : `“${r.title}”`)),
+    rows.filter(r => r.asksYou && r.state === 'yours').map(r => ({ asked: r.quote!, answer: r.value }))),
     full: open.filter(q => q.id === 'look' || s.pinned.includes(q.id)).length >= MAX_QUESTIONS,
   }
 }
@@ -112,7 +115,7 @@ export function upgrade(s: Session): Session {
     const d = p.kind === 'decision' ? decision(p.id) : undefined
     return d ? { ...p, title: d.title, question: p.label === 'assumed' || p.label === 'open' ? d.ask.open : p.question } : p
   })
-  const missing = DECISIONS.filter(d => !points.some(p => p.id === d.id))
+  const missing = DECISIONS.filter(d => s.review.scope !== 'other' && !points.some(p => p.id === d.id))
     .map((d): Point => ({ id: d.id, kind: 'decision', title: d.title, label: 'open', category: d.category, quote: null, span: null, answers: [], question: d.ask.open, trace: null }))
   return { ...s, review: { ...s.review, points: [...points, ...missing] } }
 }

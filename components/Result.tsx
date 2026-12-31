@@ -44,7 +44,7 @@ function Notices({ session }: { session: Session }) {
       {older && <p className="banner"><b>We left out older quoted messages.</b> <span className="extra">If the client’s request is in there, paste that part on its own.</span></p>}
       {failed?.includes('check') && <p className="banner"><b>The quote check failed,</b> so nothing is marked Confirmed. <Again session={session}>Try again</Again></p>}
       {failed?.includes('extract') && <p className="banner"><b>We couldn’t list the extra details</b> the client gave, so only the ten main decisions are here. <Again session={session}>Try again</Again></p>}
-      {scope === 'other' && <p className="banner"><b>This may not be a website job.</b> We only know which questions to ask about websites.</p>}
+      {scope === 'other' && <p className="banner"><b>This may not be a website job.</b> We left out the questions that only fit a website. We don’t know what else this kind of job needs.</p>}
       {mode === 'ai' && readers > 0 && readers < 5 && <p className="banner">{readers} of 5 readers finished. The labels follow the same rules.</p>}
     </div>
   )

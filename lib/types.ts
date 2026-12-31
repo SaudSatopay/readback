@@ -40,6 +40,8 @@ export interface Point {
   value?: string
   /** How the brief writes it when the quote alone would read badly, as in "replace the old deadline with 30 April". Still the client's words. */
   text?: string
+  /** The client asks the user something here, such as "can you do it under 15k?". Only the user can answer it, so the reply never sends it back. */
+  asks?: true
   /** The page names behind a count, once the client has changed them. */
   names?: string[]
   /** What the client settled before, oldest first. Nothing is thrown away. */

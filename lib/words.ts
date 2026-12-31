@@ -30,6 +30,7 @@ export function painted(r: Row): string {
   if (r.state === 'confirmed') return 'They said it.'
   if (r.state === 'yours') return 'You filled this in.'
   if (r.state === 'missing') return NOBODY[r.id] ?? 'Nobody said it.'
+  if (r.asksYou) return 'They asked you.'
   const quote = r.quote ?? ''
   if (r.id === 'look') {
     const words = quote.split(', ')
@@ -49,6 +50,7 @@ export function headline(r: Row): string {
   const p = r.point
   if (r.state === 'yours') return 'You typed this. The client still hasn’t said it.'
   if (r.state === 'confirmed') return p?.from === 'reply' ? 'The client said this in their reply.' : 'The client said this.'
+  if (r.asksYou) return 'Only you can answer this, and your reply doesn’t answer it yet.'
   if (r.id === 'look') return 'Everyone pictures something else. Ask for a site they like.'
   const guess = guessed(p)
   if (r.state === 'unclear') return guess ? `It leaves room for more than one answer. ${guess}` : 'It leaves room for more than one answer.'

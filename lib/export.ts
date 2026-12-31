@@ -1,5 +1,5 @@
 import type { Question } from './brief'
-import { listed } from './say'
+import { listed, quotedEnd } from './say'
 import type { View } from './session'
 
 export const STYLES = ['friendly', 'short', 'formal'] as const
@@ -32,13 +32,18 @@ const TEXT = {
 } satisfies Record<Style, unknown>
 
 /** The reply, from fixed wording. It never guesses the client's name or adds anything they didn't say. */
-export function replyText(questions: Question[], style: Style, round = 1, changed: string[] = []): string {
+export function replyText(questions: Question[], style: Style, round = 1, changed: string[] = [], answers: { asked: string; answer: string }[] = []): string {
   const t = TEXT[style]
   const noted = changed.length ? `Noted the changes: ${listed(changed)}. ` : ''
-  if (!questions.length) return noted ? t.none.replace(/([Nn]o further|There are no)/, `${noted}$1`).replace(/\. no/, '. No') : t.none
+  // What the user typed as an answer to the client's own question.
+  const told = answers.map(a => `You asked ${quotedEnd(a.asked)} ${a.answer}`).join('\n')
+  if (!questions.length) {
+    const none = noted ? t.none.replace(/([Nn]o further|There are no)/, `${noted}$1`).replace(/\. no/, '. No') : t.none
+    return told ? none.replace(/(\n\nKind regards)?$/, end => `\n\n${told}${end}`) : none
+  }
   const i = questions.length === 1 ? 0 : 1
   const opening = round > 1 ? t.again(`${noted}${t.more[i]}`) : t.first(t.few[i])
-  return `${opening}\n\n${questions.map((q, n) => `${n + 1}. ${q.text}`).join('\n')}\n\n${t.end}`
+  return `${opening}\n\n${questions.map((q, n) => `${n + 1}. ${q.text}`).join('\n')}\n\n${told && `${told}\n\n`}${t.end}`
 }
 
 /** The brief as plain text, for copying and downloading. */

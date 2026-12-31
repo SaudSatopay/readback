@@ -38,6 +38,7 @@ export function Reply({ session, view }: { session: Session; view: View }) {
         </p>
       )}
       {!own && left > 0 && <p className="left-over">These are the {view.questions.length} that matter most. {left === 1 ? 'One more is' : `${left} more are`} in the brief, where you can add {left === 1 ? 'it' : 'them'}.</p>}
+      {!own && view.waiting.length > 0 && <p className="left-over"><b>They asked you:</b> {view.waiting.map(q => `“${q}”`).join(' ')} Your reply doesn’t answer {view.waiting.length === 1 ? 'that' : 'those'} yet. Type your answer in the brief, or add it above.</p>}
       <CopyButton text={view.reply} label="Copy reply" className="big wide" onCopy={() => edit(() => ({ sent: view.reply }))} />
     </>
   )

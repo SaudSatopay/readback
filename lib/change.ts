@@ -16,7 +16,7 @@ function clause(sentence: string, quote: string): { words: string; last: boolean
 }
 
 /** "Photos by Monday, ok?" states something and only asks for a nod. */
-const NOD = /,?\s*(?:ok|okay|right|understood|got it|please|thanks|fine|cool|yes|no)\s*\?\s*$/i
+const NOD = /,?\s*(?<!\p{L})(?:ok|okay|right|understood|got it|please|thanks|fine|cool|yes|no|na|naa|haan|hai na|theek hai|thik hai|sahi|achha|accha)\s*\?\s*$/iu
 
 /** True when the words around a quote leave it undecided, or only ask. */
 export function undecided(whole: string, quote: string): boolean {

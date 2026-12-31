@@ -1,5 +1,6 @@
 import { DECISIONS, type Decision } from './decisions'
 import type { Labelled } from './label'
+import { overlaps } from './stated'
 import type { Category, Point, Reading, Verdict } from './types'
 import { findVague } from './vague'
 
@@ -28,7 +29,7 @@ export function decisionPoint(d: Decision, answers: Reading[], l: Labelled, verd
  */
 export const askedOpenly = (points: Point[]): Point[] => points.map(p => {
   const d = DECISIONS.find(x => x.id === p.id)
-  return d && p.label === 'unclear' && p.quote && points.some(x => x !== p && x.kind === 'decision' && x.label === 'confirmed' && x.quote === p.quote) ? { ...p, question: d.ask.open } : p
+  return d && p.label === 'unclear' && p.quote && points.some(x => x !== p && x.kind === 'decision' && x.label === 'confirmed' && (x.quote === p.quote || (d.id === 'finished_when' && x.span && p.span && overlaps(x.span, p.span)))) ? { ...p, question: d.ask.open } : p
 })
 
 /**

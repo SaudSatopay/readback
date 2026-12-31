@@ -27,10 +27,10 @@ function Sentence({ message, quote }: { message: string; quote: string }) {
   )
 }
 
-interface CardProps { message: string; row?: Row; view: View; focus: boolean; next: () => void; onDone: () => void }
+interface CardProps { message: string; row?: Row; view: View; focus: boolean; next: () => void; onDone: () => void; /** Only on the first card: straight to the reply. */ skip?: () => void }
 
 /** The words for one point: what is wrong, and what we'll ask. A new card is made for each point, so nothing typed carries over. */
-function Card({ message, row, view, focus, next, onDone }: CardProps) {
+function Card({ message, row, view, focus, next, onDone, skip }: CardProps) {
   const [typing, setTyping] = useState(false)
   const [text, setText] = useState('')
   const head = useRef<HTMLHeadingElement>(null)
@@ -65,8 +65,8 @@ function Card({ message, row, view, focus, next, onDone }: CardProps) {
       {row.state === 'unclear' && row.quote && <Sentence message={message} quote={row.quote} />}
       <h2 ref={head} tabIndex={-1} className={line.length > 34 ? 'paint long' : 'paint'}>{line}</h2>
       <div className="tag">
-        <h3>{!isOpen(row) ? 'In your brief' : row.asked ? 'Your reply will ask' : full ? 'Not in your reply, which already has six questions' : 'You could ask'}</h3>
-        <p className="ask">{isOpen(row) ? row.question : row.value}</p>
+        <h3>{!isOpen(row) ? 'In your brief' : row.asksYou ? 'They want to know' : row.asked ? 'Your reply will ask' : full ? 'Not in your reply, which already has six questions' : 'You could ask'}</h3>
+        <p className="ask">{!isOpen(row) ? row.value : row.asksYou ? row.quote : row.question}</p>
       </div>
       {typing ? (
         <form className="walk-actions" onSubmit={e => { e.preventDefault(); save() }}>
@@ -77,9 +77,12 @@ function Card({ message, row, view, focus, next, onDone }: CardProps) {
         </form>
       ) : (
         <div className="walk-actions">
-          <button type="button" className="button yellow big wide" onClick={() => { if (askable && !full) pinAsk(row); next() }}>{askable && !full ? 'Ask this' : 'Next'}</button>
+          {row.asksYou && isOpen(row)
+            ? <><button type="button" className="button yellow big wide" onClick={() => setTyping(true)}>Answer it</button><button type="button" className="link" onClick={next}>Later</button></>
+            : <button type="button" className="button yellow big wide" onClick={() => { if (askable && !full) pinAsk(row); next() }}>{askable && !full ? 'Ask this' : 'Next'}</button>}
           {askable && <button type="button" className="link" onClick={() => setTyping(true)}>I know the answer</button>}
           {askable && !full && <button type="button" className="link" onClick={() => { if (row.asked) toggleAsk(row); next() }}>Don’t ask</button>}
+          {skip && <button type="button" className="link" onClick={skip}>Skip to your reply</button>}
         </div>
       )}
       {isOpen(row) && (
@@ -122,7 +125,7 @@ export function Walk({ session, view, at, turn, entered, onDone }: WalkProps) {
           enter={{ next: 'words-next', prev: 'words-prev', end: 'words-next', closer: 'words-late', default: 'none' }}
           exit={{ next: 'words-next', prev: 'words-prev', end: 'words-next', away: 'words-late', default: 'none' }}
         >
-          <Card message={session.message} row={row} view={view} focus={entered || at !== first} next={() => turn(later?.id ?? null)} onDone={onDone} />
+          <Card message={session.message} row={row} view={view} focus={entered || at !== first} next={() => turn(later?.id ?? null)} onDone={onDone} skip={at === first && later ? onDone : undefined} />
         </ViewTransition>
       </div>
     </div>

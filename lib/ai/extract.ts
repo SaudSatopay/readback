@@ -8,8 +8,10 @@ const Stated = z.object({
     text: z.string(),
     quote: z.string(),
   })),
+  wishes: z.array(z.object({ text: z.string(), quote: z.string() })),
+  asked: z.array(z.object({ text: z.string(), quote: z.string() })),
 })
-export type Stated = z.infer<typeof Stated>
+export type Stated = Pick<z.infer<typeof Stated>, 'scope' | 'items'> & Partial<z.infer<typeof Stated>>
 
 const SYSTEM = `You list what a client has actually stated in a project request.
 
@@ -21,9 +23,14 @@ items: requirements the client states in so many words, at most 12, most importa
 - Do include: named pages, budget, what a form must ask for, other features, technology, and anything else they ask you to build, use, avoid or hand over. Include what they rule out, such as online ordering.
 - category: deliverable (something to hand over), feature (something it must do or show), constraint (budget, technology, style rule), date, or responsibility (who does or supplies what).
 - text: a short name for it, one to four words, as a noun phrase such as "Budget", "Page list" or "Booking calendar". Apart from plain headings like those, use only words from the message.
-- quote: one unbroken piece of the message, copied character for character, at most 20 words.
+- quote: one unbroken piece of the message, copied character for character, at most 20 words. Take the shortest piece that holds this one item: in "a clean site with a booking page and a chat button", quote "a booking page" for one and "a chat button" for the other.
+- List a platform or a feature on its own, also when its sentence is about something else, such as the deadline.
 
-Never add anything the client did not write, and never list something they only might want. Leave items empty when nothing is stated.
+wishes: things they might want, or ask if you could also do, such as "could you maybe do social posts too?" or "a blog later, if possible". These are not items.
+
+asked: questions they ask you and that need your answer, about price, time or how you work, such as "can you do it under 20k?", "how much will it cost?" or "when can you start?". These are not items, and not wishes.
+
+For both, text is a short name and quote follows the same rules. Never add anything the client did not write. Leave a list empty when there is nothing for it.
 
 ${READ_ONLY}`
 

@@ -15,6 +15,7 @@ Decide what the quoted words do, read inside their sentence. The sentence can co
 - partly: the words are about this question, but another answer would fit them too. Ranges, "about", "maybe", "soon" and "easy" are partly. So is anything the sentence softens, and any matter of taste, such as "classy": two builders would build two different things.
 - unrelated: the words do not answer this question, or the sentence says the opposite, even if the answer sounds likely.
 
+A nod at the end, such as "ok?" or "na?", doesn't make a statement a question.
 When unsure between two, choose the weaker one. Return one result for every id.
 
 ${READ_ONLY}`
@@ -43,6 +44,7 @@ export interface Missed { id: string; title: string; category: Category; answer:
 
 const Judgement = z.object({
   results: z.array(z.object({ id: z.string(), does: z.enum(DOES), now: z.string().nullable() })),
+  asked: z.array(z.object({ title: z.string(), quote: z.string() })),
   missed: z.array(z.object({ id: z.string(), title: z.string(), category: z.enum(['deliverable', 'feature', 'constraint', 'date', 'responsibility']), answer: z.string().nullable(), quote: z.string() })),
 })
 
@@ -63,7 +65,7 @@ When before is filled:
 Always possible:
 - wish: not decided yet. A maybe, a condition ("once the budget is approved"), a question, or what somebody else would like.
 - partly: about this point, but it leaves room or must be worked out: a range, "about", "soon", "one more page" without its name, or "two weeks later" without a new date.
-- unrelated: the words say nothing about this point, leave it as it was, or say the opposite of what the question needs. A question to the builder, such as "when can you start?", is unrelated to every point. So is a choice handed back, such as "you know best".
+- unrelated: the words say nothing about this point, leave it as it was, or say the opposite of what the question needs. A question about the builder's price, time or way of working, such as "when can you start?", is unrelated to every point. A nod at the end, such as "ok?" or "na?", doesn't make a statement a question. So is a choice handed back, such as "you know best".
 An item whose id starts with "new" may be something the brief doesn't have yet. If another point already says it, it is same.
 
 When unsure between two, choose the one that changes less.
@@ -74,12 +76,14 @@ missed: then read the reply once more, from start to end. List every request, li
 - id: the point it belongs to, or "new" when no point fits. Ordering is not paying. A payment, a deposit or a donation belongs to payments.
 - title: a name of one to four words. category: deliverable for something to make, feature for something the site does, constraint for a limit or a rule. answer: one of the point's options, if it has any, else null.
 - quote: one unbroken piece of the reply, copied character for character.
-Leave out greetings, thanks, small talk, questions about the builder's work, and choices handed back to the builder.
+Leave out greetings, thanks, small talk, and choices handed back to the builder.
+
+asked: questions the client asks the builder that need the builder's own answer, about price, time or how they work, such as "when can you start?" or "can you do it for 18k?". Asking for something extra on the site is not one of these. It belongs in missed. title is a short name, quote follows the same rule.
 
 ${READ_ONLY}`
 
 /** One call judges the whole reply. If it fails, every item comes back as "failed", and nothing changes. */
-export async function checkReply(input: { reply: string; sent: string; points: Known[]; items: Heard[] }, signal?: AbortSignal): Promise<{ results: Record<string, Judged>; missed: Missed[]; failed: boolean }> {
+export async function checkReply(input: { reply: string; sent: string; points: Known[]; items: Heard[] }, signal?: AbortSignal): Promise<{ results: Record<string, Judged>; missed: Missed[]; asked: { title: string; quote: string }[]; failed: boolean }> {
   const results: Record<string, Judged> = Object.fromEntries(input.items.map(i => [i.id, { does: 'failed', now: null }]))
   try {
     const got = await callClaude({
@@ -87,6 +91,6 @@ export async function checkReply(input: { reply: string; sent: string; points: K
       user: [wrap('builder_message', input.sent), wrap('client_reply', input.reply), wrap('settled_points', JSON.stringify(input.points)), wrap('client_quotes', JSON.stringify(input.items, null, 1))].join('\n\n'),
     })
     for (const r of got.results) if (r.id in results) results[r.id] = { does: r.does, now: r.now }
-    return { results, missed: got.missed, failed: false }
-  } catch { return { results, missed: [], failed: true } }
+    return { results, missed: got.missed, asked: got.asked, failed: false }
+  } catch { return { results, missed: [], asked: [], failed: true } }
 }

@@ -6,13 +6,13 @@ import { bareYes } from './brief'
 import { holds, money, theirWords, undecided } from './change'
 import { sentenceSpan } from './context'
 import { decision, DECISIONS, PHOTOS_AND_LOGO, type Decision } from './decisions'
-import { isRange, onSubject } from './label'
+import { isRange, leadIn, onSubject } from './label'
 import { mask } from './mask'
 import { findQuote, locateQuote, trimEnd } from './match'
 import { listMisfit, pageNames, pagesSaid } from './pages'
 import { listed, wrote } from './say'
 import { ownWords } from './quoted'
-import { locate as findDetails, overlaps, statedPoint } from './stated'
+import { locate as findDetails, overlaps, statedPoint, theirQuestion } from './stated'
 import type { Stated } from './ai/extract'
 import type { Does, Point, Span } from './types'
 
@@ -123,13 +123,14 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
 
   function decided(d: Decision, answer: string | number | null, quote: string | null, asked: string | null = null): Draft[] {
     const at = locate(quote)
-    if (!at || answer == null) return []
-    const value = typeof answer === 'number' ? String(Math.max(0, Math.round(answer))) : answer, old = before(d.id)
+    // "Finished when a customer can book and pay" fits none of the three usual answers. The words still count.
+    if (!at || (answer == null && d.id !== 'finished_when')) return []
+    const value = typeof answer === 'number' ? String(Math.max(0, Math.round(answer))) : answer ?? '', old = before(d.id)
     const question = asked && findQuote(sent, asked) ? asked : null, yes = bareYes(at.quote)
     // "Yes" means nothing unless we know which question it answers.
     const lost = yes && (!question || question === PHOTOS_AND_LOGO)
     // "No online orders" says nothing about paying, in an answer as in the first message.
-    if ((!yes && !old && !onSubject(d.id, at.quote) && !(question && onSubject(d.id, question))) || (lost && old)) return []
+    if ((!yes && !old && !onSubject(d.id, leadIn(safe, at.span)) && !(question && onSubject(d.id, question))) || (lost && old)) return []
     return [{
       at,
       item: {
@@ -236,5 +237,11 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
   }
   if (late.length) take(late, (await checkReply({ reply: safe, sent, points, items: late.map(d => d.item) }, signal)).results)
 
+  // Questions to the user, unless a line already holds those words.
+  for (const f of findDetails((first.asked ?? []).map(a => ({ category: 'constraint' as const, text: a.title, quote: a.quote })), safe, 'new-asked')) {
+    if (used.some(u => overlaps(u.span, f.span) && !(u.id.startsWith('new') && !u.shown))) continue
+    used.push({ id: f.id, span: f.span, shown: f.quote, wish: false })
+    out.push({ ...theirQuestion(f), from: 'reply', value: '' })
+  }
   return { points: out, unused: leftOver(safe, used.map(u => u.span)) }
 }
