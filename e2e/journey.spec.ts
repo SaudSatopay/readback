@@ -242,6 +242,28 @@ test('the whole journey works by keyboard', async ({ page, context }) => {
   await expect.poll(() => clipboard(page)).toContain('Before we quote')
 })
 
+test('every card of the walk-through has its own picture, and dawn waits until nothing is left to ask', async ({ page }) => {
+  const missing: string[] = []
+  page.on('response', r => { if (r.status() >= 400 && r.url().includes('/film/') && !r.url().endsWith('.mp4')) missing.push(r.url()) })
+  await page.route('**/api/review', r => r.fulfill({ status: 500, body: 'x' }))
+  await page.goto('/')
+  await page.getByLabel('Client’s message').fill('Build a modern website quickly')
+  await page.getByRole('button', { name: 'Read it back' }).click()
+  await page.getByRole('button', { name: 'Use backup mode' }).click()
+  await page.getByRole('button', { name: 'Walk me through it' }).click()
+  const picture = () => page.locator('.walk-film').evaluate(e => getComputedStyle(e).backgroundImage.match(/film\/([^"]+)/)![1])
+  const seen: string[] = []
+  for (let i = 0; i < 10; i++) {
+    seen.push(await picture())
+    await page.locator('.walk-actions .big').click()
+  }
+  expect(seen).toEqual(['w1.webp', 'w2.webp', ...[3, 4, 5, 6, 7, 8, 9, 10].map(n => `y${n}.webp`)])
+  await expect(page.getByRole('heading', { name: 'Your reply is ready' })).toBeVisible()
+  expect(await picture()).toBe('start.jpg')
+  await page.waitForLoadState('networkidle')
+  expect(missing).toEqual([])
+})
+
 test('visitors who ask for less motion get the still picture, not the film', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')

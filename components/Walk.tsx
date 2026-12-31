@@ -16,6 +16,10 @@ const title = (r: Row) => {
   return `You’re about to guess ${decision(r.id)?.guess ?? r.title.toLowerCase()}`
 }
 
+/** The close-up for a row's marker, one for each number up to 12. After the last card: night while questions remain, dawn when nothing is left to ask. */
+const shotOf = (r: Row | undefined, open: number) =>
+  !r ? (open ? 'start.jpg' : 'dawn.webp') : r.number && r.number <= 12 ? `${r.state === 'unclear' ? 'w' : 'y'}${r.number}.webp` : 'read5.webp'
+
 /** One point at a time. The normal view on a phone, and a button away on a computer. */
 export function Walk({ session, view, onDone }: { session: Session; view: View; onDone: () => void }) {
   const first = view.rows.find(r => r.state === 'unclear' || r.state === 'missing')?.id ?? null
@@ -34,6 +38,11 @@ export function Walk({ session, view, onDone }: { session: Session; view: View; 
     if (box) box.scrollTop = words ? words.offsetTop - box.offsetTop - box.clientHeight / 3 : 0
   }, [at])
 
+  // Fetch the next shot early, so it is there when the card changes.
+  const later = view.rows.slice(view.rows.findIndex(r => r.id === at) + 1).find(r => r.state === 'unclear' || r.state === 'missing')
+  const nextShot = shotOf(later, view.questions.length)
+  useEffect(() => { new Image().src = `/film/${nextShot}` }, [nextShot])
+
   const go = (id: string | null) => { moved.current = true; setTyping(false); setText(''); setAt(id) }
   const next = () => {
     const i = view.rows.findIndex(r => r.id === at)
@@ -44,12 +53,12 @@ export function Walk({ session, view, onDone }: { session: Session; view: View; 
     next()
   }
 
-  const shot = !row ? 'dawn' : row.number && row.number <= 12 ? `${row.state === 'unclear' ? 'w' : 'y'}${row.number}` : 'read5'
+  const shot = shotOf(row, view.questions.length)
   const full = row && !row.asked && view.full
 
   return (
     <div className="walk">
-      <div key={shot} className={`walk-film${row ? '' : ' dawn'}`} aria-hidden style={{ backgroundImage: `url(/film/${shot}.webp)` }} />
+      <div key={shot} className={`walk-film${row ? '' : ' dawn'}`} aria-hidden style={{ backgroundImage: `url(/film/${shot}), url(/film/read5.webp)` }} />
       <Strip view={view} active={at} onOpen={go} />
       <div className="walk-card">
         <div className="bubble" ref={bubble}>
