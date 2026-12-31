@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://readback-rouge.vercel.app/demo.mp4"><img src="docs/demo.webp" width="78%" alt="Watch the demo: 82 seconds, with captions. A bakery's message, the open points, the reply, and what happens when the client changes their mind."></a><br>
-  <sub><b>Watch the demo</b>, 82 seconds, with captions and no sound. Both AI results in it are real, recorded on 31 December and replayed for the film.</sub>
+  <a href="https://readback-rouge.vercel.app/demo.mp4"><img src="docs/demo.webp" width="78%" alt="Watch the demo: 84 seconds, with captions. A bakery's message, the open points, the reply, and what happens when the client changes their mind."></a><br>
+  <sub><b>Watch the demo</b>, 84 seconds, with captions and no sound. Both AI results in it are real, recorded on 31 December and replayed for the film.</sub>
 </p>
 
 <h2><img src="docs/1-problem.webp" width="100%" alt="1. The problem"></h2>

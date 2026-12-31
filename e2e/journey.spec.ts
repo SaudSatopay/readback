@@ -156,7 +156,7 @@ test.describe('on a computer', () => {
   })
 
   test('guess first: the user’s guesses are scored against the client’s words', async ({ page }) => {
-    await mock(page, bakeryReview(), 1500)
+    await mock(page, bakeryReview(), 6000)
     await page.goto('/')
     await page.getByLabel('Client’s message').fill(MESSAGE)
     await page.getByRole('button', { name: 'Find what’s missing' }).click()
@@ -582,7 +582,8 @@ test.describe('what the client asks for, and asks you', () => {
     await page.getByRole('button', { name: 'Skip to reply' }).click()
     await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/You asked “Can you do it under 15k\?” Yes/)
     await settled(page)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    // While the screen slides in, the page is a few pixels wider for one frame. A slow computer can measure just then.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
   test('two answers in one message become one question that quotes both', async ({ page }) => {
     const text = 'We need a site for our clinic with 5 pages. Our budget is 15k. Just 3 pages please. Total budget is 20k max.'
