@@ -467,3 +467,55 @@ test.describe('when the client changes their mind', () => {
       expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' | ')}`)).toEqual([])
     })
 })
+
+test.describe('what the client asks for, and asks you', () => {
+  const ASKED = `${MESSAGE}\nCan you do it under 15k? Could you maybe also do Instagram posts?`
+  const point = (id: string, title: string, quote: string, more: object) => ({
+    id, kind: 'stated', title, label: 'unclear', category: null, quote, span: { start: ASKED.indexOf(quote), end: ASKED.indexOf(quote) + quote.length }, answers: [], question: null,
+    trace: { quoted: 1, total: 1, verdict: 'partly', rule: 'The client asks you this, so only you can settle it' }, ...more,
+  })
+  const review = () => { const r = bakeryReview(); return { ...r, points: [...r.points, point('wish-0', 'Instagram posts', 'Could you maybe also do Instagram posts?', { question: 'You wrote “Could you maybe also do Instagram posts?” Should this be included?' }), point('asked-0', 'Can you do it under 15k?', 'Can you do it under 15k?', { asks: true })] } }
+  test.beforeEach(({ context }) => context.grantPermissions(['clipboard-read', 'clipboard-write']))
+
+  test('their question waits for my answer, and then the reply carries it', async ({ page }) => {
+    await mock(page, review())
+    await open(page, ASKED)
+    await expect(page.getByRole('button', { name: /^Can you do it under 15k\? Your turn/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Your reply', exact: true }).click()
+    await expect(page.getByText('They asked you:')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/Could you maybe also do Instagram posts\?” Should this be included\?/)
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).not.toHaveValue(/15k/)
+    await page.getByRole('button', { name: 'The brief', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Can you do it under 15k?' }).fill('Yes, for up to 6 pages.')
+    await page.getByRole('button', { name: 'See your reply' }).click()
+    await expect(page.getByText('They asked you:')).toBeHidden()
+    await page.getByRole('button', { name: 'Copy reply' }).click()
+    await expect.poll(() => clipboard(page)).toContain('You asked “Can you do it under 15k?” Yes, for up to 6 pages.')
+  })
+  test('on a phone I can skip to the reply, and answer their question on its own card', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await mock(page, review())
+    await page.goto('/')
+    await page.getByLabel('Client’s message').fill(ASKED)
+    await page.getByRole('button', { name: 'Find what’s missing' }).click()
+    await expect(page.getByRole('button', { name: 'Skip to your reply' })).toBeInViewport({ ratio: 1 })
+    await settled(page)
+    for (let i = 0; i < 12 && !(await page.getByRole('heading', { name: 'They asked you.' }).isVisible()); i++) { await page.locator('.walk-actions .big').click(); await settled(page) }
+    await page.getByRole('button', { name: 'Answer it' }).click()
+    await page.getByLabel('Your answer').fill('Yes')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await settled(page)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Skip to your reply' }).click()
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/You asked “Can you do it under 15k\?” Yes/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  })
+  test('a job that is no website gets no website questions, and says so', async ({ page }) => {
+    const r = bakeryReview()
+    await mock(page, { ...r, scope: 'other', points: r.points.filter(p => !['pages', 'payments', 'text_by', 'self_edit', 'enquiry_form'].includes(p.id)) })
+    await open(page)
+    await expect(page.getByText('We left out the questions that only fit a website.')).toBeVisible()
+    await toReply(page)
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).not.toHaveValue(/pay on the site|contact form|edit the site/)
+  })
+})

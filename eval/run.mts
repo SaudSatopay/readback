@@ -4,9 +4,11 @@
  *   npm run eval -- tune  <folder with requests-PRIVATE.json>
  *   npm run eval -- final <folder with requests-PRIVATE.json>
  *   npm run eval -- second <folder with requests-PRIVATE-2.json>
+ *   npm run eval -- third <folder with requests-PRIVATE-3.json and stated-PRIVATE-3.json>
  *
  * Tune as often as needed on the 20 "tune" requests. Run "final" and "second" once each.
  * "second" holds 40 newer requests, for the version after the audit of 31 December. Its result goes to results-2.json, so results.json keeps the first one.
+ * "third" holds 25 more, for the version after four judges tried the site. It also counts how many stated requests reach the brief.
  * Speed is measured on the live site by speed.mts, not here.
  * The request texts stay outside this repository. Only labels and links are written here.
  */
@@ -18,20 +20,22 @@ import { DECISIONS } from '../lib/decisions'
 import { runReview } from '../lib/review'
 import { rulesOnly } from '../lib/rules-only'
 import type { Label } from '../lib/types'
-import { agreement, join as match, problems, score } from './score'
+import { agreement, bothFound, join as match, kept, problems, score } from './score'
 
 const PRICE: Record<string, [input: number, output: number]> = { 'claude-haiku-5-5': [0.1, 0.5], 'claude-opus-5-6': [4, 20] } // US$ per million tokens
 const AT_ONCE = 3
 
 const [set, folder] = process.argv.slice(2)
-if (!['tune', 'final', 'second'].includes(set) || !folder) throw new Error('Usage: npm run eval -- tune|final|second <folder with the requests>')
-const once = set !== 'tune', [texts, truth] = set === 'second' ? ['requests-PRIVATE-2.json', 'eval/labels-2.csv'] : ['requests-PRIVATE.json', 'eval/labels.csv']
+if (!['tune', 'final', 'second', 'third'].includes(set) || !folder) throw new Error('Usage: npm run eval -- tune|final|second|third <folder with the requests>')
+const once = set !== 'tune', n = { second: '-2', third: '-3' }[set] ?? '', [texts, truth] = [`requests-PRIVATE${n}.json`, `eval/labels${n}.csv`]
+/** What the client states beyond the ten points, by request, as two labellers listed it. Holds the client's words, so it stays private. */
+const stated: Record<string, [string[], string[]]> = set === 'third' ? JSON.parse(readFileSync(join(folder, 'stated-PRIVATE-3.json'), 'utf8')) : {}
 if (!process.env.ANTHROPIC_API_KEY) throw new Error('Add ANTHROPIC_API_KEY to .env.local first')
 const out = join('eval', `predictions-${set}.json`)
 if (once && existsSync(out)) throw new Error(`${out} exists. This set runs once. Tune on the 20 tuning requests.`)
 
 interface Request { no: string; title: string; text: string; set: string }
-interface Prediction { no: string; mode: string; failed: string[]; seconds: number; cents: number; app: Record<string, Label>; rules: Record<string, Label> }
+interface Prediction { no: string; mode: string; failed: string[]; seconds: number; cents: number; app: Record<string, Label>; rules: Record<string, Label>; /** Stated requests, and how many reached the brief. */ requests?: { stated: number; kept: number } }
 
 /** The exact code that was tested. Uncommitted changes would make the result impossible to repeat. */
 const version = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim()
@@ -62,9 +66,11 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     const message = `${r.title}\n\n${r.text}`.slice(0, 6000)
     const from = performance.now()
     const review = await runReview(message, () => {})
+    const asked = stated[r.no] && bothFound(...stated[r.no]), lines = review.points.filter(p => p.kind !== 'vague' && p.quote).map(p => `${p.title} ${p.quote}`)
     predictions.push({
       no: r.no, mode: review.mode, failed: review.failed ?? [], seconds: (performance.now() - from) / 1000, cents: 0,
       app: labelsOf(review.points.length ? review.points : rulesOnly('').points), rules: labelsOf(rulesOnly(message).points),
+      ...(asked && { requests: { stated: asked.length, kept: asked.filter(x => kept(x, lines)).length } }),
     })
     console.log(`${predictions.length}/${requests.length} request ${r.no}: ${review.mode}, ${predictions.at(-1)!.seconds.toFixed(1)} s`)
   }
@@ -92,15 +98,17 @@ if (wrong.length) console.log(`NOT PUBLISHED: ${wrong.join('; ')}`)
 // A run that failed doesn't use up the one final run.
 if (!wrong.length || set === 'tune') writeFileSync(out, `${JSON.stringify(predictions, null, 1)}\n`)
 if (once && !wrong.length) {
-  const old = JSON.parse(readFileSync('eval/results.json', 'utf8'))
+  const old = JSON.parse(readFileSync(`eval/results${set === 'third' ? '-2' : ''}.json`, 'utf8'))
+  const sum = (k: 'stated' | 'kept') => predictions.reduce((t, p) => t + (p.requests?.[k] ?? 0), 0)
+  const requestsKept = set === 'third' && { stated: sum('stated'), kept: sum('kept') }
   const by = joined.app, wrongOnes = by.filter(x => x.app === 'confirmed' && x.truth !== 'stated').length
   const counts = {
     confirmed: by.filter(x => x.app === 'confirmed').length, wrong: wrongOnes, gaps: by.filter(x => x.truth !== 'stated').length,
     said: by.filter(x => x.truth === 'stated').length, asked: by.filter(x => x.truth === 'stated' && x.app !== 'confirmed').length,
   }
   const pair = (k: 'falseConfirmed' | 'gapsMissed' | 'overAsked') => ({ readback: readback[k], rules: rules[k] })
-  writeFileSync(set === 'second' ? 'eval/results-2.json' : 'eval/results.json', `${JSON.stringify({
-    ...old, ...(set === 'second' && { version, secondsMedian: null, secondsSlowest: null, secondsRequests: null }), date: new Date().toISOString().slice(0, 10), set, requests: requests.length, points: agreed.length, leftOut: joined.leftOut, labelledBy, counts,
+  writeFileSync(`eval/results${n}.json`, `${JSON.stringify({
+    ...old, ...(requestsKept && { requestsKept }), ...(n && { version, secondsMedian: null, secondsSlowest: null, secondsRequests: null }), date: new Date().toISOString().slice(0, 10), set, requests: requests.length, points: agreed.length, leftOut: joined.leftOut, labelledBy, counts,
     falseConfirmed: pair('falseConfirmed'), gapsMissed: pair('gapsMissed'), overAsked: pair('overAsked'), centsPerRequest: cents, centsRequests: requests.length,
   }, null, 2)}\n`)
 }

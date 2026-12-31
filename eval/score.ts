@@ -64,3 +64,13 @@ export function problems(joined: ReturnType<typeof join>, runs: Run[]): string[]
   if (broken) out.push(`${broken} requests had a failed AI step`)
   return out
 }
+
+const SMALL = new Set('a an the and or of for to in on by at with from is are be it its that this i we you they my our your their will would should must can could need needs want wants like also as all any some have has site website page pages'.split(' '))
+const telling = (text: string) => [...new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(w => !SMALL.has(w)).map(w => (w.length > 3 ? w.replace(/s$/, '') : w)))]
+/** True when one line of the brief shows at least half of the telling words of a stated request. */
+export function kept(request: string, lines: string[]): boolean {
+  const words = telling(request)
+  return words.length > 0 && lines.some(line => { const has = new Set(telling(line)); return words.filter(w => has.has(w)).length * 2 >= words.length })
+}
+/** The requests that both labellers found in a message, in the first one's words. */
+export const bothFound = (a: string[], b: string[]) => a.filter(x => kept(x, b) || b.some(y => kept(y, [x])))

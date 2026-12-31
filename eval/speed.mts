@@ -33,6 +33,6 @@ const sorted = [...seconds].sort((a, b) => a - b), half = sorted.length / 2
 const median = (sorted[Math.floor(half - 0.5)] + sorted[Math.floor(half)]) / 2
 console.log({ requests: seconds.length, median, slowest: sorted.at(-1), backup })
 if (backup) throw new Error('Not saved: some answers came from backup mode')
-// results.json holds the first test and stays as it was.
-const old = JSON.parse(readFileSync('eval/results-2.json', 'utf8'))
-writeFileSync('eval/results-2.json', `${JSON.stringify({ ...old, secondsMedian: median, secondsSlowest: sorted.at(-1), secondsRequests: seconds.length }, null, 2)}\n`)
+// The results of the first two tests stay as they were.
+const old = JSON.parse(readFileSync('eval/results-3.json', 'utf8'))
+writeFileSync('eval/results-3.json', `${JSON.stringify({ ...old, secondsMedian: median, secondsSlowest: sorted.at(-1), secondsRequests: seconds.length }, null, 2)}\n`)

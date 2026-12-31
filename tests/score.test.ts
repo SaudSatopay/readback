@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { agreement, join, problems, score, type Scored } from '@/eval/score'
+import { agreement, join, problems, score, type Scored, bothFound, kept } from '@/eval/score'
 
 const rows = (n: number, truth: Scored['truth'], app: Scored['app']): Scored[] => Array.from({ length: n }, () => ({ truth, app }))
 
@@ -41,4 +41,10 @@ describe('publishable', () => {
     expect(problems(join([label('9', 'S', 'S')], [run('1', 'open')]), [run('1', 'open')]).join()).toMatch(/no labels match request 1/i)
     expect(problems(join([label('1', 'S', 'S')], [run('1', 'open', 'rules')]), [run('1', 'open', 'rules')]).join()).toMatch(/backup mode/)
   })
+})
+
+describe('stated requests that reach the brief', () => {
+  const brief = ['Online appointment booking online appointment booking', 'Budget Budget is 35k max', 'Contact form with a contact form']
+  test.each([['online appointment booking', true], ['a booking page', true], ['a WhatsApp button', false], ['Budget is 35k', true], ['the website', false]] as const)('%s: %s', (request, there) => expect(kept(request, brief)).toBe(there))
+  test('counts only what both labellers found', () => expect(bothFound(['a booking page', 'a chat button', 'in Hindi'], ['booking page for guests', 'the chat button'])).toEqual(['a booking page', 'a chat button']))
 })
