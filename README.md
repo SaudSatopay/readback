@@ -1,29 +1,132 @@
-# Readback
+<a href="https://readback-rouge.vercel.app"><img src="docs/banner.webp" width="100%" alt="Nobody said it. Paste your client's message. Readback finds what they forgot to tell you, and writes the reply that asks."></a>
 
-**Paste a client's message. We find what they forgot to tell you, and write the reply that asks.**
+<p align="center">
+  <a href="https://readback-rouge.vercel.app"><img src="docs/try.webp" height="58" alt="Try it live"></a>
+</p>
+<p align="center">
+  Free, no sign-up. Pick an example if you have no message at hand.<br>
+  <sub>Built by <b>ALL STARS</b> for BuildWithBold India 2026, on the brief "BriefReady: Project Brief Review".</sub>
+</p>
 
-Readback is our answer to the "BriefReady: Project Brief Review" brief, built by team ALL STARS for BuildWithBold India 2026.
+<h2><img src="docs/1-problem.webp" width="100%" alt="1. The problem"></h2>
 
-- Live site: **https://readback-rouge.vercel.app** (no sign-in needed)
-- Accuracy, cost and limits: https://readback-rouge.vercel.app/proof
+A client writes: **"Build a modern website quickly."** How many pages? By when? Who writes the text?
 
-## Why
+We gave that one sentence to five AI readers and asked each for eight decisions. They planned anything from **1 to 5 pages**. None of their 40 answers was backed by the client's words. When people guess like that, they quote the wrong price and build the wrong thing.
 
-Freelancers get requests such as "Build a modern website quickly". We gave that sentence to five AI readers and asked each for eight decisions. They planned anything from 1 to 5 pages, and none of the 40 answers was backed by the client's words. When everyone makes the same guess, it feels like a fact.
+The dangerous guess is the one everybody shares. If all five readers agree, it feels like a fact. **Nobody said it.**
 
-So Readback has one rule: **only the client's own words can confirm a point.** Agreement never does.
+<h2><img src="docs/2-what-you-get.webp" width="100%" alt="2. What you get"></h2>
 
-## What it does
+<img src="docs/three-steps.webp" width="100%" alt="Three phones on a wet road at night. The first shows the paste box, the second one open question, the third the finished reply.">
 
-1. **Paste** one request. The original wording stays on screen.
-2. **Read** the review. Every point is Confirmed, Unclear or Missing, with the client's phrase marked in the message. Vague words such as "modern" and "ASAP" are flagged.
-3. **Edit** the brief and the checklist. Anything unsettled reads "To be confirmed".
-4. **Copy** a short reply with at most six questions, most important first.
-5. **Paste the client's answer** and the settled points clear. If the answer contradicts the first message, that point opens again.
+<table>
+<tr>
+<td width="33%" valign="top"><b>1. Paste</b><br>One message from a client, as they sent it.</td>
+<td width="33%" valign="top"><b>2. Check</b><br>Every point they left open, one at a time, with the question to ask.</td>
+<td width="33%" valign="top"><b>3. Reply</b><br>A short reply with at most six questions. Copy it and send it yourself.</td>
+</tr>
+</table>
 
-Also inside: guess first and compare, the smallest and largest website that fit the message, a one-point-at-a-time walk-through, "How we decided" for every label, three reply styles, download, print, and a backup mode that works without AI.
+There is one rule: **only the client's own words can settle a point.** Agreement never does.
 
-## Run it
+| | Label | What it means | What Readback does |
+|:-:|---|---|---|
+| <img src="docs/confirmed.webp" width="34" alt=""> | **Confirmed** | The client's words settle it | Puts it in the brief, with the quote |
+| <img src="docs/unclear.webp" width="34" alt=""> | **Unclear** | Their words leave room: "5–10 pages", "ASAP", "modern" | Asks which one they mean |
+| <img src="docs/missing.webp" width="34" alt=""> | **Missing** | They never mentioned it | Asks, and shows what the readers assumed |
+
+<img src="docs/laptop.webp" width="100%" alt="A laptop shows the brief beside the client's message: seven things still open. A phone shows the reply.">
+
+When the client answers, paste that too. Settled points clear, and if the answer contradicts the first message, the point opens again.
+
+<details>
+<summary><b>Everything else inside</b></summary>
+<br>
+
+- An editable brief and checklist. Anything unsettled reads "To be confirmed".
+- Guess first: say what you would build while the AI reads, then see which answers the client really gave.
+- Two websites: the smallest and the largest one that fit the same message.
+- "How we decided" for every label.
+- Three tones for the reply, and copy, download and print for the brief.
+- Backup mode: if the AI doesn't answer, simple rules read the message, and the site says so.
+
+</details>
+
+<h2><img src="docs/3-how-it-works.webp" width="100%" alt="3. How it works"></h2>
+
+<img src="docs/pipeline.webp" width="100%" alt="AI finds, code decides. 1 Hide: emails, phone numbers and links never leave the browser. 2 Read: five AI readers plan the job, each on its own. 3 Match: code finds every quote in the message, word for word. 4 Check: a stronger model asks if the quote really settles it. 5 Label: fixed rules decide. If the AI fails, nothing gets confirmed.">
+
+- **The AI collects evidence and code decides.** The label rules are plain functions, so we can test them exactly.
+- **Failure never confirms.** If the check fails, is refused or times out, the point is Unclear at best.
+- **A quote is judged with its sentence.** "We do not want a blog" must not confirm "a blog".
+
+<details>
+<summary><b>Where each step lives in the code</b></summary>
+<br>
+
+| Step | Code |
+|---|---|
+| Hide contact details, drop older quoted emails | [`lib/mask.ts`](lib/mask.ts), [`lib/quoted.ts`](lib/quoted.ts) |
+| Read: 5 Claude Haiku readers and 1 extractor, at the same time | [`lib/ai/readers.ts`](lib/ai/readers.ts), [`lib/ai/extract.ts`](lib/ai/extract.ts) |
+| Match quotes, and read the sentence around them | [`lib/match.ts`](lib/match.ts), [`lib/context.ts`](lib/context.ts) |
+| Check: 1 Claude Opus call | [`lib/ai/check.ts`](lib/ai/check.ts) |
+| Label rules | [`lib/label.ts`](lib/label.ts) |
+| Join the steps, 45-second limit | [`lib/review.ts`](lib/review.ts), [`lib/reply.ts`](lib/reply.ts) |
+| Backup mode | [`lib/rules-only.ts`](lib/rules-only.ts) |
+| Screens | [`components/`](components), [`lib/session.ts`](lib/session.ts) |
+| 3D scenes and film | [`art/`](art) |
+
+Nine decisions are checked: deadline, pages, payments, page text, photos, rounds of changes, what "finished" means, contact form, and who edits the site later.
+
+</details>
+
+<details>
+<summary><b>Models, libraries and services</b></summary>
+<br>
+
+| Used for | What |
+|---|---|
+| Reading | Claude Haiku 5.5 (Anthropic API) |
+| Checking quotes | Claude Opus 5.6 (Anthropic API) |
+| Site | Next.js, React, TypeScript, Zod, Anthropic SDK, hosted on Vercel |
+| Tests | Vitest, Playwright, axe |
+| Fonts | Big Shoulders Stencil and Overpass (SIL Open Font License) |
+| 3D pictures and film | Blender, rendered by us. Road surface: [Asphalt 02](https://polyhaven.com/a/asphalt_02). Dawn sky: [Aarfontein Sunrise](https://polyhaven.com/a/aarfontein_sunrise). Both from Poly Haven, CC0 |
+
+</details>
+
+<details>
+<summary><b>Privacy, safety and accessibility</b></summary>
+<br>
+
+- The browser hides emails, payment ids, phone numbers and links **before** anything is sent. The server hides them again. Names and street addresses are not hidden.
+- We store nothing on a server. Your work stays in your browser tab until you close it. The AI provider may keep the cleaned text for up to 30 days.
+- The message is treated as text to read, never as instructions.
+- Each visitor can send 20 AI requests in 10 minutes. A Vercel firewall rule enforces this.
+- The API key stays on the server. Logs hold error types only, never message text.
+- A person edits everything and sends the reply themselves.
+- Labels differ by word and shape, not only colour. Everything works by keyboard, and motion stops for visitors who ask for less of it.
+
+</details>
+
+<h2><img src="docs/4-proof.webp" width="100%" alt="4. The proof"></h2>
+
+We set our targets before we wrote any code, and we publish what we measure, good or bad.
+
+| What we measure | Target | Result |
+|---|---|---|
+| Marked Confirmed when the client hadn't settled it | 2% or less | Not measured yet |
+| Real gaps it missed | 10% or less | Not measured yet |
+| First-time users who finished alone | 4 of 5 | Not measured yet |
+
+Accuracy gets one final run on 40 requests we never tuned on. Two people label each request by hand, without seeing each other's answers. The numbers will appear here and on the [accuracy page](https://readback-rouge.vercel.app/proof).
+
+**297 unit tests** cover the label rules and everything around them. **27 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+
+Our research is open too: 20 labelled public requests and 280 reader answers in [`data/research/`](data/research).
+
+<h2><img src="docs/5-run-it.webp" width="100%" alt="5. Run it"></h2>
 
 You need Node 22.
 
@@ -32,88 +135,22 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Without an API key the site runs in backup mode, which uses simple rules.
-
-For the full version, copy `.env.example` to `.env.local` and add a [Claude API key](https://platform.claude.com).
+Open http://localhost:3000. Without an API key the site runs in backup mode. For the full version, copy `.env.example` to `.env.local` and add a [Claude API key](https://platform.claude.com).
 
 | Command | What it does |
 |---|---|
 | `npm test` | Unit tests |
-| `npm run test:e2e` | Browser tests. Uses made-up answers, so it never spends credit. Run `npx playwright install chromium` first |
+| `npm run test:e2e` | Browser tests with made-up answers, so they never spend credit. Run `npx playwright install chromium` first |
 | `npm run typecheck`, `npm run lint` | Code checks |
 | `npm run eval -- tune <folder>` | Accuracy test. Uses credit |
 
-## How it works
-
-```
-message -> hide contact details -> drop older quoted emails
-        -> 5 Claude Haiku readers + 1 extractor, at the same time
-        -> code finds each quote in the message, word for word
-        -> 1 Claude Opus call checks whether each quote settles its question
-        -> fixed rules set the label
-        -> brief, checklist and reply, built in the browser
-```
-
-| Part | Where |
-|---|---|
-| Hiding contacts, dropping quoted emails | [`lib/mask.ts`](lib/mask.ts), [`lib/quoted.ts`](lib/quoted.ts) |
-| Finding quotes, reading the sentence around them | [`lib/match.ts`](lib/match.ts), [`lib/context.ts`](lib/context.ts) |
-| Label rules | [`lib/label.ts`](lib/label.ts) |
-| Claude calls | [`lib/ai/`](lib/ai) |
-| Joining the steps | [`lib/review.ts`](lib/review.ts), [`lib/reply.ts`](lib/reply.ts) |
-| Backup mode | [`lib/rules-only.ts`](lib/rules-only.ts) |
-| Screens | [`components/`](components), [`lib/session.ts`](lib/session.ts) |
-| 3D scenes | [`art/`](art) |
-
-**Main decisions**
-
-- **The AI collects evidence and code decides.** The label rules are plain functions, so we can test them exactly.
-- **Failure never confirms.** If the check fails, is refused or times out, the point is Unclear at best. If the readers fail or 45 seconds pass, the site says so and uses simple rules.
-- **A quote is judged with its sentence.** "We do not want a blog" must not confirm "a blog".
-- **Nine fixed decisions.** Deadline, pages, payments, page text, photos, rounds of changes, what "finished" means, contact form, and who edits the site later.
-
-## Models, libraries and services
-
-| Used for | What |
-|---|---|
-| Reading | Claude Haiku 5.5 (Anthropic API) |
-| Checking quotes | Claude Opus 5.6 (Anthropic API) |
-| Site | Next.js, React, TypeScript, Zod, Anthropic SDK |
-| Tests | Vitest, Playwright, axe |
-| Fonts | Big Shoulders Stencil and Overpass (SIL Open Font License) |
-| 3D pictures and film | Blender, rendered by us. Road surface: [Asphalt 02](https://polyhaven.com/a/asphalt_02). Dawn sky: [Aarfontein Sunrise](https://polyhaven.com/a/aarfontein_sunrise). Both from Poly Haven, CC0 |
-
-## Privacy and safety
-
-- The browser hides emails, payment ids, phone numbers and links **before** anything is sent. The server hides them again. Names and street addresses are not hidden.
-- We store nothing on a server. Your work stays in your browser tab until you close it. The AI provider may keep the cleaned text for up to 30 days.
-- The message is treated as text to read, never as instructions.
-- Each visitor can send 20 AI requests in 10 minutes. A Vercel firewall rule enforces this.
-- The API key stays on the server. Logs hold error types only, never message text.
-- A person edits everything and sends the reply themselves.
-
-## Accessibility
-
-Labels differ by word and shape, not only colour. Everything works by keyboard. The browser tests scan the start, brief, reply and one-at-a-time screens with axe at three sizes. Motion stops when the visitor asks for less of it.
-
-## Test results
-
-Accuracy, cost and speed are **not measured yet**. They will appear here and on `/proof` after the one final run on 40 requests we never tuned on. Each request is labelled by hand by two people who don't see each other's answers.
-
-Our Round 1 research is in [`data/research/`](data/research): 20 labelled public requests and 280 reader answers.
-
-## Known limits
-
-- It knows which questions to ask about websites only.
-- It checks nine decisions. A job can hang on something else.
-- It is built for messages in English.
-- Backup mode can confirm only an exact page count or a date.
-
-## What's next
+<h2><img src="docs/6-next.webp" width="100%" alt="6. What's next"></h2>
 
 1. Decision lists for apps, branding and events.
 2. A sign-off page, so the client confirms the final brief in writing.
 3. Hindi and Hinglish messages.
+
+**What it can't do yet.** It only knows which questions to ask about websites. It checks nine decisions, and a job can hang on something else. It is built for messages in English. Backup mode can confirm only an exact page count or a date.
 
 ## Team
 
@@ -123,9 +160,9 @@ Our Round 1 research is in [`data/research/`](data/research): 20 labelled public
 | Harsh Mishra | Backend | _to be written by Harsh_ |
 | Parva Panchal | Frontend and design | _to be written by Parva_ |
 
-## What we reused, and how AI helped
+**What we reused, and how AI helped**
 
-- **Starter:** the project began from `create-next-app`.
-- **Made before the build window:** the research data in `data/research/` and the written plan, both from our Round 1 submission. No earlier code or picture is used.
-- **AI:** Claude (Anthropic) wrote most of the code, tests and 3D scene scripts under our direction, and an independent AI review found bugs that we fixed.
+- The project began from `create-next-app`.
+- The research data and the written plan come from our Round 1 submission, before the build window. No earlier code or picture is used.
+- Claude (Anthropic) wrote most of the code, tests and 3D scene scripts under our direction, and an independent AI review found bugs that we fixed.
 - Hand labels are made by people only.

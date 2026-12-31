@@ -2,11 +2,13 @@
 
     blender --background --python scene.py -- <shot> <output> <work folder> [samples=64 scale=100 frame=1 from=1 to=192 ...]
 """
+import json
 import math
 import os
 import sys
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -236,6 +238,9 @@ def group(name, parts, loc, rot):
     return e
 
 
+SCREENS = []                                             # every live screen in the shot, and what it shows
+
+
 def phone(loc, turn, tilt=(0.02, -0.025), glow=1.0, screen="screen.png"):
     k = 1.25
     w, h = 0.76 * k, 1.60 * k
@@ -252,6 +257,7 @@ def phone(loc, turn, tilt=(0.02, -0.025), glow=1.0, screen="screen.png"):
              slab("screen", rounded(w - 0.075, h - 0.075, 0.10 * k), 0.088 * k, 0.0893 * k, glass.mat, 0, True)]
     for y, l in ((0.42, 0.2), (0.12, 0.13), (-0.03, 0.13)):
         b = slab("key", rounded(0.02, l, 0.008, 3), 0.03 * k, 0.06 * k, metal.mat); b.location = (w / 2 + 0.004, y * k, 0); parts.append(b)
+    SCREENS.append((parts[2], screen))
     return group("phone", parts, loc, (tilt[0], tilt[1], R(turn)))
 
 
@@ -650,8 +656,99 @@ def sprite(n):
     camera((0, -7.2, 2.6), (0, 0, 0.62), 118, (0, -0.3, 0.6), 0, (220, 220))
 
 
+def laptop(loc, turn, screen, lean=74, glow=1.0):
+    """An open laptop with a live screen. The keys are real, so the screen can light them."""
+    w, d, h = 3.12, 2.14, 2.04
+    shell = Nodes("shell"); p = shell.coord("Object")
+    shell.bsdf(Base_Color=lin((74, 76, 82)), Metallic=1.0, Roughness=shell.math("MULTIPLY_ADD", shell.noise(p, 40, 4), 0.18, 0.26), Normal=shell.bump(shell.noise(p, 300, 2), 0.08, 0.004))
+    keys, well = plain("keys", (13, 13, 15), 0.42), plain("well", (6, 6, 7), 0.7)
+    base = [slab("base", rounded(w, d, 0.13), 0, 0.105, shell.mat, 0.02), slab("well", rounded(2.72, 1.02, 0.04), 0.104, 0.1065, well)]
+    base[1].location.y = 0.34
+    pad = slab("trackpad", rounded(1.12, 0.66, 0.05), 0.104, 0.1075, shell.mat, 0.002); pad.location.y = -0.62; base.append(pad)
+    for r in range(6):
+        n = 14 if r else 13
+        for c in range(n):
+            if r == 5 and 4 <= c <= 8:
+                continue
+            k = slab("key", rounded(2.66 / n - 0.026, 0.142, 0.018, 3), 0.106, 0.122, keys, 0.003)
+            k.location = (-1.33 + 2.66 / n * (c + 0.5), 0.34 + 0.415 - 0.166 * r, 0); base.append(k)
+    space = slab("space", rounded(0.92, 0.142, 0.018, 3), 0.106, 0.122, keys, 0.003); space.location = (0, 0.34 - 0.415, 0); base.append(space)
+    glass = Nodes("display"); uv = glass.coord()
+    glass.bsdf(Base_Color=(0.004, 0.004, 0.005, 1), Roughness=glass.math("ADD", glass.math("MULTIPLY", glass.image("smudge.png", glass.place(uv, 0.7)), 0.3), 0.09),
+               Emission_Color=glass.image(screen, uv, True), Emission_Strength=glow, IOR=1.5)
+    up = lambda pts: [(x, y + h / 2) for x, y in pts]
+    lid = [slab("lid", up(rounded(w, h, 0.13)), -0.055, 0, shell.mat, 0.015), slab("bezel", up(rounded(w - 0.03, h - 0.03, 0.115)), 0, 0.004, plain("bezel", (4, 4, 5), 0.2)),
+           slab("display", up(rounded(w - 0.13, (w - 0.13) / 1.6, 0.05)), 0.004, 0.006, glass.mat, 0, True)]
+    SCREENS.append((lid[2], screen))
+    hinge = group("hinge", lid, (0, d / 2 - 0.03, 0.10), (R(lean), 0, 0))
+    return group("laptop", base + [hinge], loc, (0, 0, R(turn)))
+
+
+def stand(x, y, turn, screen, lean=72, glow=1.0):
+    """A phone standing on its lower edge, leaning back a little."""
+    return phone((x, y, 1.0 * math.sin(R(lean)) + 0.045), turn, (R(lean), 0), glow, screen)
+
+
+def stage(red=1.0, blue=1.0):
+    """The night road, lit for something that has a screen of its own."""
+    world((0.05, 0.09, 0.22), 0.07)
+    light("AREA", (-13, 7, 3.0), (0, 0, 0.6), 4200 * blue, (0.03, 0.14, 1.0), 2.6)
+    light("AREA", (13, 6, 3.0), (0, 0, 0.6), 2700 * red, (1.0, 0.02, 0.012), 2.6)
+    light("SPOT", (6.5, 26, 5.0), (0.5, -2, 0), 6200, (1.0, 0.86, 0.66), cone=42, soft=0.4)
+    light("SPOT", (2.5, -8, 7.5), (0.4, -0.4, 0.4), 620, (1.0, 0.93, 0.84), cone=40, soft=0.8).visible_glossy = False      # no lamp in the glass
+    street(1.1, 1.0)
+    haze(0.007, 0.6)
+    road(0.6, False, -1.6)
+
+
+def glare():
+    """One street lamp behind the camera for each screen, placed so that a soft band of light crosses the glass."""
+    bpy.context.view_layer.update()
+    eye = S.camera.matrix_world.translation
+    for o, _ in SCREENS:
+        for p in o.data.polygons:
+            p.use_smooth = False                        # real glass is flat, so it mirrors like a window
+        vs = [v.co for v in o.data.vertices]
+        w, top, low = max(v.x for v in vs), max(v.y for v in vs), min(v.y for v in vs)
+        at = o.matrix_world @ Vector((w * 0.34, low + (top - low) * 0.60, max(v.z for v in vs)))
+        n = (o.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
+        d = (at - eye).normalized()
+        away = d - 2 * d.dot(n) * n
+        side = away.cross(Vector((0, 0, 1))).normalized()
+        for shift, wide, power in ((0, 1.25, 150), (1.35, 0.32, 34)):
+            spot = at + away * 18 - side * shift
+            lamp_ = light("AREA", spot, at, power, (0.78, 0.88, 1.0))
+            lamp_.data.shape, lamp_.data.size, lamp_.data.size_y = "RECTANGLE", wide, 15
+            lamp_.rotation_euler.rotate_axis("Z", R(32))
+            lamp_.visible_diffuse = False
+
+
+def devices(n):
+    """The product: a laptop and a phone on the road, showing real screenshots."""
+    stage()
+    glow = num("glow", 1)
+    a, b = (("pc-walk1.png", "ph-walk5.png"), ("pc-brief.png", "ph-reply.png"))[n - 1]
+    laptop((-0.35, 0.35, 0.035), 11, a, 75, glow)
+    stand(2.25, -0.55, -15, b, glow=glow)
+    marker(1, (3.75, 1.9, 0.03), -14); marker(2, (-3.7, 3.4, 0.03), 16); marker(3, (0.9, 5.6, 0.03), 5)
+    tape((-13, 11, 3.6), (15, 10, 3.2), 1.0, 0.7, 1)
+    camera((0.35, -7.3, 1.75), (0.42, 0, 1.02), 40, (-0.2, 0.7, 1.0), 0.75, (2560, 1440))
+    glare()
+
+
+def trio(_):
+    """Three steps on three phones."""
+    stage(0.8, 0.8)
+    for x, y, turn, pic in ((-2.35, 0.15, 13, "ph-start.png"), (0, -0.25, 0, "ph-walk1.png"), (2.35, 0.15, -13, "ph-reply.png")):
+        stand(x, y, turn, pic, 77, num("glow", 1))
+    marker(4, (-4.6, 3.6, 0.03), 18); marker(5, (4.5, 3.9, 0.03), -14)
+    tape((-13, 11, 3.6), (15, 10, 3.2), 1.0, 0.7, 2)
+    camera((0, -7.6, 1.35), (0, 0, 1.02), 42, (0, -0.3, 1.0), 0.8, (2560, 1440))
+    glare()
+
+
 SHOTS = {"hero": hero, "torches": torches, "closeup": closeup, "ruler": ruler, "dawn": dawn, "desk": desk, "paper": lambda _: sheet_of("paper"), "pad": lambda _: sheet_of("pad"),
-         "handset": handset, "sprite": sprite, "tag": tag, "eyelet": eyelet}
+         "handset": handset, "sprite": sprite, "tag": tag, "eyelet": eyelet, "devices": devices, "trio": trio}
 
 
 def render(path):
@@ -660,6 +757,15 @@ def render(path):
     S.render.image_settings.quality = 96
     S.render.filepath = path
     bpy.ops.render.render(write_still=True)
+    if SHOT == "batch" and SCREENS:                     # where each screen sits in the picture, for screens.py
+        found = []
+        for o, file in SCREENS:
+            x, y, z = (max(v.co[i] for v in o.data.vertices) for i in range(3))
+            low = min(v.co.y for v in o.data.vertices)
+            spots = [world_to_camera_view(S, S.camera, o.matrix_world @ Vector(c)) for c in ((-x, y, z), (x, y, z), (x, low, z), (-x, low, z))]
+            found.append({"file": file, "corners": [(p.x, 1 - p.y) for p in spots]})
+        with open(path + ".json", "w") as out:
+            json.dump(found, out)
 
 
 def clear(keep=()):
@@ -686,7 +792,7 @@ if __name__ == "__main__":
             if os.path.exists(f"{OUT}/{name}"):
                 continue
             OPT["striped"] = striped
-            clear(); S.render.film_transparent = False
+            clear(); SCREENS.clear(); S.render.film_transparent = False
             SHOTS[shot](int(f))
             render(f"{OUT}/{name}")
     elif "to" in OPT:                                   # a film: OUT is a folder, finished frames are skipped
