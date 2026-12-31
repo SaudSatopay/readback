@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local working notes and test output
+/.superpowers/
+/test-results/
+/playwright-report/
+
+# full third-party request texts never go in the repository
+*PRIVATE*
+labels-*.xlsx
+!.env.example

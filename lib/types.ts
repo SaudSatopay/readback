@@ -1,0 +1,45 @@
+export type DecisionId =
+  | 'deadline' | 'pages' | 'payments' | 'text_by' | 'photos_by'
+  | 'revisions' | 'finished_when' | 'enquiry_form' | 'self_edit'
+
+export type ReaderId = 'freelancer' | 'studio' | 'shop' | 'budget' | 'agency'
+
+/** One reader's answer to one decision. `quote` is null when the client never said it. */
+export interface Reading { reader: ReaderId; decision: DecisionId; answer: string; quote: string | null }
+
+/** Offsets into the message the user pasted. */
+export interface Span { start: number; end: number }
+
+export type Verdict = 'settles' | 'partly' | 'unrelated' | 'failed'
+
+/** `assumed` and `open` both display as "Missing". They differ only in how we ask. */
+export type Label = 'confirmed' | 'unclear' | 'assumed' | 'open'
+
+export type Category = 'deliverable' | 'feature' | 'constraint' | 'date' | 'responsibility'
+
+/** Why a point got its label. */
+export interface Trace { quoted: number; total: number; verdict: Verdict; rule: string }
+
+export interface Point {
+  id: string
+  kind: 'decision' | 'stated' | 'vague'
+  title: string
+  label: Label
+  category: Category | null
+  quote: string | null
+  /** Where the quote sits in the pasted message. Null when it came from the client's later reply. */
+  span: Span | null
+  answers: { reader: ReaderId; answer: string }[]
+  question: string | null
+  trace: Trace | null
+  from?: 'reply'
+}
+
+export interface Review {
+  mode: 'ai' | 'rules' | 'saved'
+  scope: 'website' | 'other' | 'not_a_request'
+  readers: number
+  points: Point[]
+  /** AI steps that failed while the rest worked. The screen tells the user. */
+  failed?: ('extract' | 'check')[]
+}
