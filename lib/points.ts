@@ -25,11 +25,12 @@ export function decisionPoint(d: Decision, answers: Reading[], l: Labelled, verd
 
 /**
  * "Launch by 15 March" settles the deadline and only touches on what "finished" means. Quoting it back for that second point
- * would sound as if we doubt the date, so we ask openly. The label stays Unclear.
+ * would sound as if we doubt the date, so we ask openly. The same goes for a date that is itself unclear: its own question quotes it.
+ * The label stays Unclear.
  */
 export const askedOpenly = (points: Point[]): Point[] => points.map(p => {
   const d = DECISIONS.find(x => x.id === p.id)
-  return d && p.label === 'unclear' && p.quote && points.some(x => x !== p && x.kind === 'decision' && x.label === 'confirmed' && (x.quote === p.quote || (d.id === 'finished_when' && x.span && p.span && overlaps(x.span, p.span)))) ? { ...p, question: d.ask.open } : p
+  return d && p.label === 'unclear' && p.quote && points.some(x => x !== p && x.kind === 'decision' && ((x.label === 'confirmed' && x.quote === p.quote) || (d.id === 'finished_when' && x.span && p.span && overlaps(x.span, p.span)))) ? { ...p, question: d.ask.open } : p
 })
 
 /**

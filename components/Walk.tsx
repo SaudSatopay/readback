@@ -63,6 +63,7 @@ function Card({ message, row, view, focus, next, onDone }: CardProps) {
   return (
     <div className="words">
       {row.state === 'unclear' && row.quote && <Sentence message={message} quote={row.quote} />}
+      {row.state === 'unclear' && row.point?.also && <Sentence message={message} quote={row.point.also.quote} />}
       <h2 ref={head} tabIndex={-1} className={line.length > 34 ? 'paint long' : 'paint'}>{line}</h2>
       <div className="tag">
         <h3>{!isOpen(row) ? 'In your brief' : row.asksYou ? 'They want to know' : row.asked ? 'Your reply will ask' : full ? 'Not in your reply, which already has six questions' : 'You could ask'}</h3>

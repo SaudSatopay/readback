@@ -40,7 +40,7 @@ export function Detail({ row }: { row: Row }) {
       {!open && <p>{headline(row)}</p>}
       {row.maybe && <p><b>Only a maybe:</b> “{row.maybe}” Nothing changed.</p>}
       {row.was.length > 0 && <History row={row} />}
-      {row.state === 'unclear' && row.quote && <p>They wrote “{row.quote}”.</p>}
+      {row.state === 'unclear' && row.quote && <p>They wrote “{row.quote}”{row.point?.also && <> and also “{row.point.also.quote}”</>}.</p>}
       {row.state === 'missing' && <p>The message doesn’t mention this.</p>}
       {row.asksYou && open && <p><b>They asked you this.</b> Type your answer in the brief, and your reply will include it.</p>}
       {open && row.question && (

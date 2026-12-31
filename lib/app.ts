@@ -1,3 +1,4 @@
+import { withOffers } from './also-ask'
 import { checkMessage, type InputError } from './limits'
 import { mask } from './mask'
 import { requestReview, RequestError, withOriginalWords, withReplyWords, type RequestCode } from './request'
@@ -23,9 +24,11 @@ interface AppState {
   /** The user opened the guessing game, so the brief waits for them. */
   guessing: boolean
   session: Session | null
+  /** The brief that "New message" put aside, so that one wrong click loses nothing. */
+  last: Session | null
 }
 
-const FIRST: AppState = { screen: 'start', draft: '', notice: null, step: null, ready: null, guess: {}, guessing: false, session: null }
+const FIRST: AppState = { screen: 'start', draft: '', notice: null, step: null, ready: null, guess: {}, guessing: false, session: null, last: null }
 const KEY = 'readback:v1'
 
 export const app = createStore<AppState>(FIRST)
@@ -37,11 +40,11 @@ export function keepInThisTab() {
     // Anything typed before the page was ready is newer than the saved draft.
     const typed = document.querySelector<HTMLTextAreaElement>('#message')?.value
     if (typed) app.set({ draft: typed })
-    else if (saved) app.set({ draft: saved.draft ?? '', session: saved.session ? upgrade(saved.session) : null, screen: saved.session ? 'result' : 'start' })
+    else if (saved) app.set({ draft: saved.draft ?? '', session: saved.session ? upgrade(saved.session) : null, last: saved.last ? upgrade(saved.last) : null, screen: saved.session ? 'result' : 'start' })
   } catch { /* storage is blocked or damaged: start fresh */ }
   return app.subscribe(() => {
-    const { draft, session } = app.get()
-    try { sessionStorage.setItem(KEY, JSON.stringify({ draft, session })) } catch {}
+    const { draft, session, last } = app.get()
+    try { sessionStorage.setItem(KEY, JSON.stringify({ draft, session, last })) } catch {}
   })
 }
 
@@ -70,7 +73,7 @@ export async function startReview({ retry = false, anyway = false } = {}) {
   try {
     const review = withOriginalWords(await requestReview(mask(message), step => app.set({ step }), mine.signal, anyway), message)
     if (before && review.mode === 'rules') back(before, 'server')
-    else if (before) openBrief(review, work(before))
+    else if (before) openBrief(withOffers(review, before), work(before))
     else if (review.scope === 'not_a_request') app.set({ screen: 'start', notice: 'not_a_request' }, 'back')
     else if (app.get().guessing) app.set({ ready: review })
     else openBrief(review)
@@ -107,7 +110,12 @@ export function openSample(sample: Sample) {
   else void startReview()
 }
 
-export const newMessage = () => app.set({ ...FIRST }, 'back')
+export const newMessage = () => app.set({ ...FIRST, last: app.get().session }, 'back')
+/** Opens the brief that "New message" put aside, exactly as it was. */
+export function lastBrief() {
+  const { last } = app.get()
+  if (last) app.set({ screen: 'result', draft: last.message, session: last, last: null, notice: null }, 'open')
+}
 
 export function edit(change: (s: Session) => Partial<Session>) {
   const { session } = app.get()

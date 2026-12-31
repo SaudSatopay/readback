@@ -168,7 +168,7 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
         const sure = SURE.includes(does), { text, joined } = rewritten(does, now, old, at.quote, safe, false)
         if (!sure && look && !old) return null
         return {
-          id, kind: 'stated', title, label: sure ? 'confirmed' : 'unclear', category: look || (does === 'replaces' && DROPPED.test(at.quote)) ? 'constraint' : null, quote: at.quote, span: at.span, answers: [], from: 'reply', value: '', does, said: at.said, place: at.place,
+          id, kind: 'stated', title, label: sure ? 'confirmed' : 'unclear', category: look || ((does === 'replaces' || does === 'answers') && DROPPED.test(at.quote)) ? 'constraint' : null, quote: at.quote, span: at.span, answers: [], from: 'reply', value: '', does, said: at.said, place: at.place,
           ...(sure && text && { text }), ...(sure && joined && { joined }), question: sure ? null : wrote(at.quote, /Should this be included\?$/.test(e?.question ?? '') ? 'Should this be included?' : 'Could you say more about this?'), trace: trace(does, sure ? AGREED : 'The client’s reply only partly answers this'),
         }
       },
@@ -182,7 +182,7 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
       item: { id: f.id, point: f.title, before: null, words: f.quote, question: `Does the client ask for this, rule it out or hand it over: ${f.title}?` },
       build: does => {
         const p = statedPoint(f, SURE.includes(does) ? 'settles' : 'partly', safe, false)
-        return { ...p, from: 'reply', value: '', does, said: at.said, place: at.place, ...(does === 'wish' && { question: wrote(f.quote, 'Should this be included?') }) }
+        return { ...p, ...(DROPPED.test(f.quote) && { category: 'constraint' as const }), from: 'reply', value: '', does, said: at.said, place: at.place, ...(does === 'wish' && { question: wrote(f.quote, 'Should this be included?') }) }
       },
     }
   })

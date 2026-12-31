@@ -7,6 +7,9 @@
   Free, no sign-up. Pick an example if you have no message at hand.<br>
   <sub>Built by <b>ALL STARS</b> for BuildWithBold India 2026, on the brief "BriefReady: Project Brief Review".</sub>
 </p>
+<p align="center">
+  <a href="https://github.com/SaudSatopay/readback/actions/workflows/tests.yml"><img src="https://github.com/SaudSatopay/readback/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+</p>
 
 <h2><img src="docs/1-problem.webp" width="100%" alt="1. The problem"></h2>
 
@@ -38,6 +41,8 @@ There is one rule: **only the client's own words can settle a point.** Agreement
 
 <img src="docs/laptop.webp" width="100%" alt="A laptop shows the brief beside the client's message: eight things still open. A phone shows the reply.">
 
+**A message can contradict itself.** "Our budget is 15k", and later "20k max". Both are real quotes, so Readback confirms neither and asks one question that quotes both. The same goes for two page counts, two dates, or a blog that is wanted and then ruled out.
+
 When the client answers, paste that too:
 
 - **A clear change is taken.** "Make it 4 pages, adding About" updates the brief. The old answer stays on record, and one click brings it back.
@@ -51,6 +56,8 @@ When the client answers, paste that too:
 <br>
 
 - An editable brief. Anything unsettled reads "To be confirmed".
+- One click adds a question about the budget, or the domain and hosting. If the client asked for bookings or payments, you can also ask how those should work.
+- "New message" by mistake? One click brings the last brief back.
 - A checklist with every named page, every feature, and the work that falls to you, such as writing the text or making the logo.
 - Guess first: say what you would build while the AI reads, then see which answers the client really gave.
 - Two websites: the smallest and the largest one that fit the same message.
@@ -69,6 +76,8 @@ When the client answers, paste that too:
 - **A failed check never confirms.** If it fails, is refused or times out, the point is Unclear at best. If the readers fail, backup mode takes over: simple rules that can confirm only one exact page count or one exact date, and the site says so.
 - **A quote settles only what it talks about.** "No online orders" says nothing about payments, and "we'll send photos" says nothing about a logo. Code checks this, whatever the AI says.
 - **A quote is judged with its sentence.** "We do not want a blog" must not confirm "a blog".
+- **Conflicting payment instructions stay open.** When one part rules out online payments and another requires them, both quotes appear beside a question about whether visitors should pay online. This also works in backup mode. The rule covers explicit wording and can miss indirect contradictions.
+- **Explicit feature lists get a second look.** Items under headings such as `Features:` or `Deliverables:` are checked even if the extractor missed them. Uncertain or negative bullets are left to the usual review. A failed check keeps an item out of the checklist.
 - **A client's answer goes through the same steps.** The stronger model says what each sentence does to a point: repeat, add, replace, contradict or only wish. Code can only hold it back: every word of a new line must be the client's, "maybe" changes nothing, and an agreed price never disappears.
 
 <details>
@@ -81,9 +90,12 @@ When the client answers, paste that too:
 | Read: 5 Claude Haiku readers and 1 extractor, at the same time | [`lib/ai/readers.ts`](lib/ai/readers.ts), [`lib/ai/extract.ts`](lib/ai/extract.ts) |
 | Match quotes, and read the sentence around them | [`lib/match.ts`](lib/match.ts), [`lib/context.ts`](lib/context.ts) |
 | Check: 1 Claude Opus call | [`lib/ai/check.ts`](lib/ai/check.ts) |
+| Compare explicit payment statements and recover missed list items | [`lib/payment-clash.ts`](lib/payment-clash.ts), [`lib/listed.ts`](lib/listed.ts) |
 | Label rules | [`lib/label.ts`](lib/label.ts) |
 | Read a client's answer, and hold it back | [`lib/reply.ts`](lib/reply.ts), [`lib/change.ts`](lib/change.ts), [`lib/merge.ts`](lib/merge.ts) |
 | Join the steps, 45-second limit | [`lib/review.ts`](lib/review.ts) |
+| Two answers in one message | [`lib/clash.ts`](lib/clash.ts) |
+| Questions you can add | [`lib/also-ask.ts`](lib/also-ask.ts) |
 | Backup mode | [`lib/rules-only.ts`](lib/rules-only.ts) |
 | Screens | [`components/`](components), [`lib/session.ts`](lib/session.ts) |
 | 3D scenes and film | [`art/`](art) |
@@ -140,6 +152,10 @@ Speed was timed on the live site with 8 public requests, and cost is the average
 
 **What these numbers can't show.** The sample is small. With 25 confirmed points and one mistake, the true rate of wrong ones could be anywhere from 0.7% to 19.5% (95% interval, wider in practice because points from one message are related). Simple word rules make no mistakes in the first two rows either, because they confirm almost nothing: they asked about everything the client had said.
 
+**See every label.** [One page](https://readback-rouge.vercel.app/eval) shows all 25 requests against all ten decisions, with each mistake marked. It is counted from the published files, and `npm test` counts them again.
+
+**We changed the site after this test.** The clash check, the extra questions and three small fixes came later. They can lower a label or add a question, but they never confirm anything new.
+
 **AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 237 of 250 points, and we scored those. Readback also runs on Claude, so it may share their blind spots.
 
 <details>
@@ -171,7 +187,7 @@ Every label and answer is in [`eval/`](eval), and more is on the [accuracy page]
 
 **The five AI visitors are a separate group.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
-**585 unit tests** cover the label rules and everything around them. **39 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**644 unit tests** cover the label rules and everything around them. **42 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 An audit on 31 December found where our own site broke its promise. [What we changed, and what we didn't](docs/AUDIT.md).
 
@@ -226,12 +242,12 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 <h2><img src="docs/6-next.webp" width="100%" alt="6. What's next"></h2>
 
 1. Labels by people, to check the accuracy above, and first visits with times and notes.
-2. Questions about budget, domain and hosting. All five visitors wanted at least one of these asked too.
+2. Ask about budget, domain and hosting without a click, once we know when clients welcome it.
 3. Decision lists for apps, branding and events.
 4. A sign-off page, so the client confirms the final brief in writing.
 5. Hindi and Hinglish messages.
 
-**What it can't do yet.** It only knows which questions to ask about websites. It checks ten decisions, and doesn't ask for a missing budget, domain or hosting. It is built for messages in English. Backup mode can confirm only an exact page count or a date.
+**What it can't do yet.** It only knows which questions to ask about websites. It checks ten decisions. It asks about a missing budget, domain or hosting only when you tap that question. It notices two different budgets, page counts or dates, but not every contradiction. It is built for messages in English. Backup mode can confirm only an exact page count or a date.
 
 ## Team
 

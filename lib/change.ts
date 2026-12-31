@@ -3,6 +3,8 @@
  * These plain rules can hold that back, but never push it further.
  */
 
+import type { Span } from './types'
+
 /** Words that always mean "not decided yet". Longer conditions are left to the model, which reads the whole reply. */
 const UNSURE = /\b(?:maybe|might|perhaps|possibly|probably|not sure|unsure|undecided)\b/i
 const ASKS = /^\W*(?:and |but |so |or |please )*(?:can|could|would|should|shall|will|is|are|do|does|what if|how about|what about)\b/i
@@ -34,10 +36,11 @@ export const holds = (text: string, sentence: string) => { const known = new Set
 
 const TIMES: Record<string, number> = { k: 1e3, thousand: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5 }
 /** The sums of money in a text, as numbers: "₹40,000", "40k" and "1.5 lakh". A year or a count of pages is not money. */
-export const money = (text: string): number[] =>
+export const sums = (text: string): { value: number; span: Span }[] =>
   [...text.matchAll(/(₹|rs\.?|inr|\$|usd|€|eur|£|gbp)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|lakhs?|lacs?|rupees|dollars|euros|pounds|\/-)?(?![\w])/gi)]
     .filter(([, sign, n, unit]) => sign || unit || /,\d{2,3}\b/.test(n) || (/^\d{4,}$/.test(n) && !/^(?:19|20)\d\d$/.test(n)))
-    .map(([, , n, unit]) => Math.round(Number(n.replace(/,/g, '')) * (TIMES[unit?.toLowerCase()] ?? 1) * 100) / 100)
+    .map(m => ({ value: Math.round(Number(m[2].replace(/,/g, '')) * (TIMES[m[3]?.toLowerCase()] ?? 1) * 100) / 100, span: { start: m.index, end: m.index + m[0].trimEnd().length } }))
+export const money = (text: string): number[] => sums(text).map(s => s.value)
 
 /**
  * How the brief may write a point after a change. The model proposes the words, and code accepts them only when the client wrote every one.

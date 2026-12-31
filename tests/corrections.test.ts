@@ -368,3 +368,21 @@ test('if the check fails, nothing changes', async () => {
   checkReply.mockReset().mockResolvedValue({ results: {}, missed: [], failed: true })
   await expect(readAnswer({ reply: '6 pages', sent: 'x', extra: [] })).rejects.toThrow('check failed')
 })
+
+/** A blind reviewer wrote "Skip the Hindi version for now", and it landed on the checklist as work to do. */
+describe('something the client drops is no work to do', () => {
+  const maybe = (): Session => start({ ...detail('wish-0', 'Hindi version', 'Maybe a Hindi version too'), label: 'unclear', category: 'feature', question: 'You wrote “Maybe a Hindi version too”. Should this be included?' })
+  test('a wish that is dropped stays in the brief as a limit', async () => {
+    const quote = 'Skip the Hindi version for now', s = await round(maybe(), `${quote}.`, { extra: [{ id: 'wish-0', quote }] })
+    expect(row(s, 'wish-0')).toMatchObject({ state: 'confirmed', value: quote })
+    expect(view(s).checklist).toEqual([])
+  })
+  test('a wish that is taken up is work to do', async () => {
+    const quote = 'Please include the Hindi version', s = await round(maybe(), `${quote}.`, { extra: [{ id: 'wish-0', quote }] })
+    expect(view(s).checklist).toHaveLength(1)
+  })
+  test('so does something new that is ruled out', async () => {
+    const quote = 'Forget the gallery', s = await round(start(open('logo')), `${quote}.`, { more: [{ category: 'feature', text: 'Gallery', quote }] })
+    expect(view(s).checklist).toEqual([])
+  })
+})

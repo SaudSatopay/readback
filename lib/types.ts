@@ -33,6 +33,8 @@ export interface Point {
   /** Where the quote sits in the pasted message. Null once it comes from the client's later reply. */
   span: Span | null
   answers: { reader: ReaderId; answer: string }[]
+  /** The other place in the first message, when it gives two different answers. */
+  also?: { quote: string; span: Span }
   question: string | null
   trace: Trace | null
   /** Set when the quote came from the client's later reply, with the answer we read in it. */

@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { offers, toggleOffer } from '@/lib/also-ask'
 import { edit, sendAnswer } from '@/lib/app'
 import { STYLES, type Style } from '@/lib/export'
 import type { Session, View } from '@/lib/session'
@@ -13,6 +14,8 @@ export function Reply({ session, view }: { session: Session; view: View }) {
   const [wanted, setWanted] = useState<Style | null>(null)
   const own = session.reply !== null
   const left = view.rows.filter(r => isOpen(r) && r.question && !r.asked).length
+  // With six questions kept by hand, one more would find no place.
+  const more = own ? [] : offers(session).filter(o => o.on || !view.full)
   const choose = (style: Style) => (own ? setWanted(style) : edit(() => ({ style })))
   const replace = () => { edit(s => ({ reply: null, style: wanted ?? s.style })); setWanted(null) }
 
@@ -39,6 +42,12 @@ export function Reply({ session, view }: { session: Session; view: View }) {
       )}
       {!own && left > 0 && <p className="left-over">These are the {view.questions.length} that matter most. {left === 1 ? 'One more is' : `${left} more are`} in the brief, where you can add {left === 1 ? 'it' : 'them'}.</p>}
       {!own && view.waiting.length > 0 && <p className="left-over"><b>They asked you:</b> {view.waiting.map(q => `“${q}”`).join(' ')} Your reply doesn’t answer {view.waiting.length === 1 ? 'that' : 'those'} yet. Type your answer in the brief, or add it above.</p>}
+      {more.length > 0 && (
+        <div className="chips also" role="group" aria-label="Also ask about">
+          <span aria-hidden>Also ask about</span>
+          {more.map(o => <button key={o.id} type="button" className="chip" aria-pressed={o.on} onClick={() => edit(s => toggleOffer(s, o.id))}>{o.title}</button>)}
+        </div>
+      )}
       <CopyButton text={view.reply} label="Copy reply" className="big wide" onCopy={() => edit(() => ({ sent: view.reply }))} />
     </>
   )

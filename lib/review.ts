@@ -1,5 +1,6 @@
 import { checkQuotes, type Item } from './ai/check'
 import { AiError } from './ai/client'
+import { markClashes } from './clash'
 import { extractStated } from './ai/extract'
 import { readAll } from './ai/readers'
 import { DECISIONS } from './decisions'
@@ -104,8 +105,8 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
   if (items.length && Object.values(verdicts).every(v => v === 'failed')) failed.push('check')
   return {
     mode: 'ai', scope: other ? 'other' : 'website', readers,
-    points: withVagueWords([...decisions.filter(p => !other || (p.label !== 'assumed' && p.label !== 'open') || !DECISIONS.find(d => d.id === p.id)!.web), ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f))).filter(p => p.label === 'confirmed' || !wholeJob(p.quote!)),
-      ...wishes.map(wishPoint), ...asked.map(theirQuestion)], message),
+    points: withVagueWords(markClashes([...decisions.filter(p => !other || (p.label !== 'assumed' && p.label !== 'open') || !DECISIONS.find(d => d.id === p.id)!.web), ...extra.map(f => statedPoint(f, verdicts[f.id] ?? 'failed', message, shaky(f))).filter(p => p.label === 'confirmed' || !wholeJob(p.quote!)),
+      ...wishes.map(wishPoint), ...asked.map(theirQuestion)], message), message),
     ...(failed.length && { failed }),
   }
 }

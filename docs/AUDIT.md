@@ -121,4 +121,16 @@ No old test was removed or switched off. Where the behaviour changed on purpose,
 - People haven't labelled the accuracy test. Four freelancers and designers have tried the site for the first time, and all four finished alone. That is our own report, and we publish no times or notes.
 - A list of pages written as bullets can't be quoted in one piece, so the site asks about pages once more than it should.
 - About one in five other requests still doesn't reach the brief as a line of its own. The client's message stays beside it.
-- We don't ask about a missing budget, domain or hosting.
+- We ask about a missing budget, domain or hosting only when the user taps that question.
+- The clash check knows budgets, page counts, dates, and one thing both wanted and ruled out. It was quiet on all 125 public requests we have, so it is tested on made-up messages only.
+
+## After the audit
+
+On the evening of 31 December we read four rival projects and let two AI reviewers compare three sites. That showed more faults in ours, all fixed the same day:
+
+| Fault | Now |
+|---|---|
+| "Our budget is 15k", then "20k max": both were Confirmed | Neither is. One question quotes both |
+| A sentence about money and a date was quoted back to ask what "finished" means | The question is asked openly |
+| "Skip the Hindi version" became a task on the checklist | It stays in the brief as a limit |
+| "New message" threw the brief away | One click brings it back |

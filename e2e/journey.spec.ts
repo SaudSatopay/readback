@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { rulesOnly } from '../lib/rules-only'
 import { bakeryReview, MESSAGE } from './bakery'
 import { expect, test } from './browser'
 
@@ -147,6 +148,19 @@ test.describe('on a computer', () => {
     await expect(page.getByText('You guessed 1 point. The client had settled 0 of them.')).toBeVisible()
   })
 
+  test('“New message” by mistake loses nothing', async ({ page }) => {
+    await mock(page)
+    await open(page)
+    await page.getByRole('textbox', { name: 'Rounds of changes' }).fill('Two rounds')
+    await page.getByRole('button', { name: 'New message' }).click()
+    await expect(page.getByRole('heading', { name: 'Nobody said it.' })).toBeVisible()
+    await expect(page.getByLabel('Client’s message')).toHaveValue('')
+    await page.reload()
+    await page.getByRole('button', { name: 'Go back to your last brief' }).click()
+    await expect(page.getByRole('textbox', { name: 'Rounds of changes' })).toHaveValue('Two rounds')
+    await expect(page.getByLabel('Client’s message')).toContainText('Crumb & Co')
+  })
+
   test('when copying is blocked, the text is selected for copying by hand', async ({ page }) => {
     await mock(page)
     await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
@@ -281,6 +295,8 @@ for (const [name, width] of [['computer', 1440], ['tablet', 820], ['phone', 375]
     await toReply(page)
     await settled(page)
     await check()
+    await page.goto('/eval')
+    await check()
   })
 
 test('the whole journey works by keyboard', async ({ page, context }) => {
@@ -378,6 +394,13 @@ test('the proof page shows a result or says it is not measured', async ({ page }
   const cells = await page.locator('td').allTextContents()
   expect(cells.every(c => c.trim())).toBe(true)
   expect(cells.join()).not.toMatch(/null|NaN|undefined/)
+
+  await page.getByRole('link', { name: 'See every label, request by request' }).click()
+  await expect(page.getByRole('heading', { name: 'Every label.' })).toBeVisible()
+  const grid = page.getByRole('region', { name: 'Every label of the third test' })
+  await expect(grid.locator('tbody tr')).toHaveCount(25)
+  await expect(grid.locator('td.wrong')).toHaveCount(1)
+  await expect(grid.locator('td.asked')).toHaveCount(9)
 })
 
 /** What the server would return for "make it 6 pages" and friends. */
@@ -520,6 +543,32 @@ test.describe('what the client asks for, and asks you', () => {
     await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/You asked “Can you do it under 15k\?” Yes/)
     await settled(page)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  })
+  test('two answers in one message become one question that quotes both', async ({ page }) => {
+    const text = 'We need a site for our clinic with 5 pages. Our budget is 15k. Just 3 pages please. Total budget is 20k max.'
+    await mock(page, { ...rulesOnly(text), mode: 'ai', readers: 5 })
+    await open(page, text)
+    await expect(page.getByRole('link', { name: /Our budget is 15k|Total budget is 20k max/ })).toHaveCount(2)
+    await page.getByRole('button', { name: /^Budget/ }).click()
+    await expect(page.getByText('They wrote “Our budget is 15k” and also “Total budget is 20k max”.')).toBeVisible()
+    await toReply(page)
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/You wrote “5 pages” and also “3 pages”\. Which one is right\?[\s\S]*You wrote “Our budget is 15k” and also “Total budget is 20k max”\. Which one is right\?/)
+    await expect(page.getByRole('group', { name: 'Also ask about' }).getByRole('button')).toHaveText(['Domain and hosting'])
+  })
+  test('budget and hosting are asked only after a click, and a refresh keeps them', async ({ page }) => {
+    const text = 'We need a clean website for our gym with 4 pages.', reply = page.getByRole('textbox', { name: 'Your reply' }), budget = page.getByRole('button', { name: 'Budget', exact: true })
+    await mock(page, { ...rulesOnly(text), mode: 'ai', readers: 5 })
+    await open(page, text)
+    await toReply(page)
+    await expect(reply).not.toHaveValue(/budget/)
+    await budget.click()
+    await expect(reply).toHaveValue(/What budget do you have in mind\?/)
+    await page.reload()
+    await toReply(page)
+    await expect(budget).toHaveAttribute('aria-pressed', 'true')
+    await expect(reply).toHaveValue(/What budget do you have in mind\?/)
+    await budget.click()
+    await expect(reply).not.toHaveValue(/budget/)
   })
   test('a job that is no website gets no website questions, and says so', async ({ page }) => {
     const r = bakeryReview()

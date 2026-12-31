@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
-import { app, backupMode, openSample, startReview, type Notice } from '@/lib/app'
+import { app, backupMode, lastBrief, openSample, startReview, type Notice } from '@/lib/app'
 import { MAX_LENGTH } from '@/lib/limits'
 import { SAMPLES } from '@/lib/samples'
 import { Film } from './Film'
@@ -20,7 +20,7 @@ const NOTICE: Record<Notice, string> = {
 const CAN_BACK_UP: Notice[] = ['rate_limited', 'offline', 'server']
 
 export function Start() {
-  const { draft, notice } = useApp()
+  const { draft, last, notice } = useApp()
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { if (notice) box.current?.focus() }, [notice])
   useEffect(() => {
@@ -69,6 +69,7 @@ export function Start() {
               ))}
             </p>
           </div>
+          {last && <p className="put-aside"><button type="button" className="link" onClick={lastBrief}>Go back to your last brief</button></p>}
         </form>
 
         <footer>

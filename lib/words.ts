@@ -20,6 +20,10 @@ const NOBODY: Record<string, string> = {
   finished_when: 'Nobody said what done means.',
   enquiry_form: 'Nobody mentioned a contact form.',
   self_edit: 'Nobody said who updates it.',
+  budget: 'Nobody said how much.',
+  hosting: 'Nobody mentioned hosting.',
+  booking_how: 'Nobody said how booking works.',
+  pay_how: 'Nobody said how to pay.',
 }
 
 /** A longer quote belongs on the tag, not on the road. */
@@ -31,6 +35,7 @@ export function painted(r: Row): string {
   if (r.state === 'yours') return 'You filled this in.'
   if (r.state === 'missing') return NOBODY[r.id] ?? 'Nobody said it.'
   if (r.asksYou) return 'They asked you.'
+  if (r.point?.also) return 'They said both.'
   const quote = r.quote ?? ''
   if (r.id === 'look') {
     const words = quote.split(', ')
@@ -52,6 +57,7 @@ export function headline(r: Row): string {
   if (r.state === 'confirmed') return p?.from === 'reply' ? 'The client said this in their reply.' : 'The client said this.'
   if (r.asksYou) return 'Only you can answer this, and your reply doesn’t answer it yet.'
   if (r.id === 'look') return 'Everyone pictures something else. Ask for a site they like.'
+  if (r.state === 'unclear' && p?.also) return 'The message says two different things. Only the client knows which one holds.'
   const guess = guessed(p)
   if (r.state === 'unclear') return guess ? `It leaves room for more than one answer. ${guess}` : 'It leaves room for more than one answer.'
   return guess ?? 'There is nothing about this in the message.'

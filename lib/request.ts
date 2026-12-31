@@ -17,8 +17,10 @@ export function withOriginalWords(review: Review, original: string): Review {
     ...review,
     points: review.points.map(p => {
       if (!p.span || !p.quote) return p
-      const quote = original.slice(p.span.start, p.span.end)
-      return quote === p.quote ? p : { ...p, quote, question: p.question?.replace(p.quote, () => quote) ?? null }
+      const quote = original.slice(p.span.start, p.span.end), other = p.also && original.slice(p.also.span.start, p.also.span.end)
+      if (quote === p.quote && other === p.also?.quote) return p
+      const question = p.question?.replace(p.quote, () => quote) ?? null
+      return { ...p, quote, question: p.also ? question?.replace(p.also.quote, () => other!) ?? null : question, ...(p.also && { also: { ...p.also, quote: other! } }) }
     }),
   }
 }
