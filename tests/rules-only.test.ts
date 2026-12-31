@@ -7,7 +7,7 @@ const confirmed = (message: string) => rulesOnly(message).points.filter(p => p.l
 
 test('says it is backup mode and used no readers', () => {
   expect(rulesOnly('I need a website for my shop')).toMatchObject({ mode: 'rules', readers: 0, scope: 'website' })
-  expect(rulesOnly('x').points.filter(p => p.kind === 'decision')).toHaveLength(9)
+  expect(rulesOnly('x').points.filter(p => p.kind === 'decision')).toHaveLength(10)
 })
 test.each([
   ['I need a 6 page site', '6 page'], ['We want five pages', 'five pages'], ['a one-page site', 'one-page'],

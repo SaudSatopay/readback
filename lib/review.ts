@@ -3,13 +3,14 @@ import { AiError } from './ai/client'
 import { extractStated, type Stated } from './ai/extract'
 import { readAll } from './ai/readers'
 import { DECISIONS } from './decisions'
-import { labelDecision, pickQuote } from './label'
+import { labelDecision, onSubject, pickQuote } from './label'
 import { sentenceAt, undercut } from './context'
 import { mask } from './mask'
 import { findQuote, locateQuote, trimEnd } from './match'
 import { decisionPoint, withVagueWords } from './points'
 import { ownWords } from './quoted'
 import { rulesOnly } from './rules-only'
+import { wrote } from './say'
 import { findVague } from './vague'
 import type { Point, Reading, Review, Span, Verdict } from './types'
 
@@ -75,7 +76,7 @@ function statedPoint(f: Found, verdict: Verdict, message: string, shaky: boolean
   const settled = verdict === 'settles' && !taken && !shaky
   return {
     id: f.id, kind: 'stated', title: f.title, label: settled ? 'confirmed' : 'unclear', category: f.category,
-    quote: f.quote, span: f.span, answers: [], question: settled ? null : `You wrote “${f.quote}”. Could you say more about this?`,
+    quote: f.quote, span: f.span, answers: [], question: settled ? null : wrote(f.quote, 'Could you say more about this?'),
     trace: { quoted: 1, total: 1, verdict, rule: verdict === 'failed' ? 'The check failed, so we treat this as unclear'
       : taken ? 'The words around the quote take it back or soften it' : shaky ? 'The quote has words that can mean different things' : settled ? 'The client states this, and the check agreed' : 'The client’s words leave room for doubt' },
   }
@@ -107,7 +108,7 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
 
   const decisions = DECISIONS.map(d => {
     const verdict = verdicts[d.id] ?? 'failed'
-    const quoted = of(d.id).filter(r => r.quote && locateQuote(message, r.quote)).length
+    const quoted = of(d.id).filter(r => r.quote && onSubject(d.id, r.quote) && locateQuote(message, r.quote)).length
     return decisionPoint(d, of(d.id), labelDecision(of(d.id), message, verdict), verdict, quoted)
   })
   // The nine decisions already cover these words, so the brief doesn't say them twice.

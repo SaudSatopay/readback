@@ -22,6 +22,7 @@ const PLANS: Record<DecisionId, Plan> = {
   finished_when: [['client_approves', 'site_live', 'client_approves', 'site_live', 'client_approves'], null, 'failed'],
   enquiry_form: [['yes', 'yes', 'yes', 'yes', 'yes'], 'a contact form', 'settles'],
   self_edit: [['yes', 'yes', 'yes', 'no', 'yes'], 'easy to update', 'partly'],
+  logo: [['has_one', 'needs_one', 'has_one', 'has_one', 'needs_one'], null, 'failed'],
 }
 const READERS = ['freelancer', 'studio', 'shop', 'budget', 'agency'] as const
 

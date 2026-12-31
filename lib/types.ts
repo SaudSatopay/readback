@@ -1,5 +1,5 @@
 export type DecisionId =
-  | 'deadline' | 'pages' | 'payments' | 'text_by' | 'photos_by'
+  | 'deadline' | 'pages' | 'payments' | 'text_by' | 'photos_by' | 'logo'
   | 'revisions' | 'finished_when' | 'enquiry_form' | 'self_edit'
 
 export type ReaderId = 'freelancer' | 'studio' | 'shop' | 'budget' | 'agency'
@@ -12,7 +12,7 @@ export interface Span { start: number; end: number }
 
 export type Verdict = 'settles' | 'partly' | 'unrelated' | 'failed'
 
-/** `assumed` and `open` both display as "Missing". They differ only in how we ask. */
+/** `assumed` and `open` both display as "Missing" and ask the same neutral question. `assumed` means every reader made the same guess. */
 export type Label = 'confirmed' | 'unclear' | 'assumed' | 'open'
 
 export type Category = 'deliverable' | 'feature' | 'constraint' | 'date' | 'responsibility'

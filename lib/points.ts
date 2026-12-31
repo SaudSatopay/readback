@@ -3,11 +3,10 @@ import type { Labelled } from './label'
 import type { Category, Point, Reading, Verdict } from './types'
 import { findVague } from './vague'
 
-/** The question that fits a label: quote the client, name our guess, or ask openly. */
-function ask(d: Decision, l: Labelled, answers: Reading[]) {
+/** The question that fits a label. It quotes the client or asks openly, and never repeats a reader's guess. */
+function ask(d: Decision, l: Labelled) {
   if (l.label === 'confirmed') return null
-  if (l.label === 'unclear') return d.ask.unclear(l.quote!)
-  return l.label === 'assumed' ? d.ask.assumed(answers[0].answer) : d.ask.open
+  return l.question ?? (l.label === 'unclear' ? d.ask.unclear(l.quote!) : d.ask.open)
 }
 
 /** "No payments" is a limit on the job, not something to build. */
@@ -18,7 +17,7 @@ export function decisionPoint(d: Decision, answers: Reading[], l: Labelled, verd
   return {
     id: d.id, kind: 'decision', title: d.title, label: l.label, category: category(d, answers, l.quote),
     quote: l.quote, span: l.span, answers: answers.map(({ reader, answer }) => ({ reader, answer })),
-    question: ask(d, l, answers),
+    question: ask(d, l),
     trace: { quoted, total: answers.length, verdict, rule: l.rule },
   }
 }

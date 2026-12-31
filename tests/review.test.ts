@@ -38,7 +38,7 @@ describe('runReview', () => {
     const r = await runReview(MESSAGE, s => steps.push(s))
     expect(r).toMatchObject({ mode: 'ai', scope: 'website', readers: 5 })
     expect(point(r, 'pages')).toMatchObject({ label: 'confirmed', quote: '6 page website' })
-    expect(point(r, 'payments')).toMatchObject({ label: 'assumed', question: 'Nobody needs to pay on the site. Is that right?' })
+    expect(point(r, 'payments')).toMatchObject({ label: 'assumed', question: 'Should visitors be able to pay on the site?' })
     expect(MESSAGE.slice(point(r, 'pages').span!.start, point(r, 'pages').span!.end)).toBe('6 page website')
     expect(steps).toEqual([
       { type: 'step', step: 'reading', done: 0, total: 5 }, { type: 'step', step: 'reading', done: 1, total: 5 },

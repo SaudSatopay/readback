@@ -1,4 +1,4 @@
-import { buildBrief, MAX_QUESTIONS, openQuestions, pickSix, TBC, type Question, type Task } from './brief'
+import { buildBrief, covers, MAX_QUESTIONS, openQuestions, pickSix, TBC, type Question, type Task } from './brief'
 import { replyText, type Style } from './export'
 import { mergeReply } from './merge'
 import type { DecisionId, Point, Review } from './types'
@@ -67,7 +67,7 @@ export function view(s: Session): View {
       const state: RowState = edit && edit !== f.value ? 'yours' : base === 'confirmed' && value === TBC ? 'missing' : base
       return {
         id: f.id, title: f.title, value, state, number: base === 'confirmed' && value !== TBC ? null : ++number, point, quote,
-        question: texts.get(f.id) ?? null, asked: questions.some(q => q.id === f.id),
+        question: texts.get(f.id) ?? null, asked: questions.some(q => covers(q, f.id)),
       }
     })
 

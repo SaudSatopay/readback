@@ -1,5 +1,6 @@
-import { decision } from './decisions'
+import { decision, PHOTOS_AND_LOGO } from './decisions'
 import { replyText } from './export'
+import { listed } from './say'
 import type { Point, Review } from './types'
 
 export const TBC = 'To be confirmed'
@@ -16,7 +17,10 @@ function settledValue(p: Point, short = false) {
   return short ? `“${p.quote}”` : p.quote!
 }
 
-export interface Question { id: string; text: string }
+export interface Question { id: string; text: string; /** Another point the same question asks about. */ also?: string }
+
+/** True when a question covers a point. */
+export const covers = (q: Question, id: string) => q.id === id || q.also === id
 export interface Field { id: string; title: string; value: string }
 export interface Task { id: string; text: string; done: boolean }
 export interface Brief { fields: Field[]; checklist: Task[]; questions: Question[]; reply: string }
@@ -27,8 +31,7 @@ const isLook = (p: Point) => p.kind === 'vague' && p.label === 'unclear' && p.ca
 export function lookQuestion(points: Point[]): Question | null {
   const words = [...new Set(points.filter(isLook).map(p => p.quote!.toLowerCase()))].map(w => `“${w}”`)
   if (!words.length) return null
-  const list = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]
-  return { id: 'look', text: `You said ${list}. Can you share one or two sites you like?` }
+  return { id: 'look', text: `You said ${listed(words)}. Can you share one or two sites you like?` }
 }
 
 /** Every question still worth asking, most important first. The one about the look comes last. */
@@ -38,9 +41,17 @@ export function openQuestions(points: Point[]): Question[] {
   return look ? [...rest, look] : rest
 }
 
+/** Joins the photo and logo questions while both are open. */
+function pair(questions: Question[]): Question[] {
+  const open = (id: string) => questions.find(q => q.id === id && q.text === decision(id)?.ask.open)
+  if (!open('photos_by') || !open('logo')) return questions
+  return questions.filter(q => q.id !== 'logo').map(q => (q.id === 'photos_by' ? { ...q, text: PHOTOS_AND_LOGO, also: 'logo' } : q))
+}
+
 /** Keeps the six that matter most. The look question always keeps its place, or nobody would ask about "modern". */
-export function pickSix(questions: Question[], pinned: string[] = []): Question[] {
-  const first = questions.filter(q => q.id === 'look' || pinned.includes(q.id))
+export function pickSix(all: Question[], pinned: string[] = []): Question[] {
+  const questions = pair(all)
+  const first = questions.filter(q => q.id === 'look' || pinned.some(id => covers(q, id)))
   const room = Math.max(0, MAX_QUESTIONS - first.length)
   const chosen = new Set([...first.slice(0, MAX_QUESTIONS), ...questions.filter(q => !first.includes(q)).slice(0, room)])
   return questions.filter(q => chosen.has(q))

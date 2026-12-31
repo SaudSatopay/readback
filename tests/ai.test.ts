@@ -14,6 +14,7 @@ const reading = {
   deadline: { answer: 14, quote: null }, pages: { answer: 5, quote: 'five pages' }, payments: { answer: 'no', quote: null },
   text_by: { answer: 'client', quote: null }, photos_by: { answer: 'client', quote: null }, revisions: { answer: 2, quote: null },
   finished_when: { answer: 'client_approves', quote: null }, enquiry_form: { answer: 'yes', quote: null }, self_edit: { answer: 'no', quote: null },
+  logo: { answer: 'has_one', quote: null },
 }
 const sent = (call = 0) => parse.mock.calls[call][0]
 
@@ -41,11 +42,11 @@ describe('callClaude', () => {
 })
 
 describe('readAll', () => {
-  test('five readers answer nine decisions each', async () => {
+  test('five readers answer ten decisions each', async () => {
     parse.mockResolvedValue(ok(reading))
     const done: number[] = []
     const got = await readAll('I need five pages', n => done.push(n))
-    expect(got).toHaveLength(45)
+    expect(got).toHaveLength(50)
     expect(got).toContainEqual({ reader: 'studio', decision: 'pages', answer: '5', quote: 'five pages' })
     expect(done).toEqual([1, 2, 3, 4, 5])
   })

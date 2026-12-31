@@ -1,5 +1,6 @@
 import { decision } from './decisions'
 import evidence from '@/data/evidence.json'
+import { listed } from './say'
 import type { Row } from './session'
 import { isRange } from './label'
 import type { DecisionId, Point, Verdict } from './types'
@@ -14,12 +15,12 @@ const NOBODY: Record<string, string> = {
   payments: 'Nobody mentioned payments.',
   text_by: 'Nobody said who writes it.',
   photos_by: 'Nobody said who sends photos.',
+  logo: 'Nobody mentioned a logo.',
   revisions: 'Nobody said how many changes.',
   finished_when: 'Nobody said what done means.',
   enquiry_form: 'Nobody mentioned a contact form.',
   self_edit: 'Nobody said who updates it.',
 }
-const list = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0])
 
 /** A longer quote belongs on the tag, not on the road. */
 export const LONG = 34
@@ -33,7 +34,7 @@ export function painted(r: Row): string {
   if (r.id === 'look') {
     const words = quote.split(', ')
     if (quote.length > LONG) return 'Those are opinions.'
-    return `${list(words.map(w => `“${w}”`))} ${words.length > 1 ? 'are opinions.' : 'is an opinion.'}`
+    return `${listed(words.map(w => `“${w}”`))} ${words.length > 1 ? 'are opinions.' : 'is an opinion.'}`
   }
   if (quote.length > LONG) return `${r.title}: still unclear.`
   if (isDecision(r.id) && isRange(r.id, quote)) return `“${quote}” is a range.`
@@ -65,7 +66,7 @@ function guessed(p: Point | null): string | null {
   return `Our AI readers guessed differently: ${sorted.map(([answer, n]) => `${n} assumed ${assumed(d.show(answer))}`).join(', ')}.`
 }
 /** An answer inside a sentence: 2 rounds, you would do it, “no”. */
-const assumed = (s: string) => (/^\d/.test(s) ? s : s === 'You' ? 'you would do it' : s === 'Client' ? 'the client would do it' : `“${s[0].toLowerCase()}${s.slice(1)}”`)
+const assumed = (s: string) => (/^\d/.test(s) ? s : s === 'You' ? 'you would do it' : s.startsWith('They ') ? `t${s.slice(1)}` : s === 'Client' ? 'the client would do it' : `“${s[0].toLowerCase()}${s.slice(1)}”`)
 
 export function leftOut(id: string): string | null {
   const n = (evidence.leftOut as Record<string, number>)[id]

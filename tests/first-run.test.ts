@@ -27,7 +27,7 @@ test('a zero means the reader had no guess, so we never show it as one', async (
   expect(got.filter(r => r.decision === 'pages')).toEqual([])
   expect(got.filter(r => r.decision === 'revisions').map(r => r.answer)).toEqual(['0', '0', '0', '0', '0'])
   const r = await review('Build a modern website quickly', { pages: { answer: 0, quote: null } })
-  expect(r.points.find(p => p.id === 'pages')).toMatchObject({ label: 'open', question: 'Which pages do you need?' })
+  expect(r.points.find(p => p.id === 'pages')).toMatchObject({ label: 'open', question: 'Which pages do you need, and how many in total?' })
 })
 
 describe('vague or unclear words are never confirmed inside a longer quote', () => {

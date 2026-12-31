@@ -2,6 +2,9 @@ import type { DecisionId, Span } from './types'
 
 export const COUNT = '(?:\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)'
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+/** "four" or "4" as a number. */
+export const toNumber = (word: string) => { const w = word.toLowerCase(); return WORDS.includes(w) ? WORDS.indexOf(w) : { fifteen: 15, twenty: 20 }[w] ?? Number(w) }
+
 const DAY = '(?:mon|tues|wednes|thurs|fri|satur|sun)day'
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
 const NTH = '\\d{1,2}(?:st|nd|rd|th)?'

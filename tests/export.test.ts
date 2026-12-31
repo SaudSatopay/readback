@@ -15,7 +15,7 @@ describe('replyText', () => {
   test('the three styles differ', () => expect(new Set(STYLES.map(s => replyText(questions, s))).size).toBe(3))
   test('one question is not called "a few"', () => STYLES.forEach(s => expect(replyText(questions.slice(1), s)).not.toMatch(/a few|details:/)))
   test('a later round thanks the client for the answers', () => expect(replyText(questions, 'friendly', 2)).toMatch(/^Hi, thanks for the answers\./))
-  test('nothing left to ask', () => STYLES.forEach(s => expect(replyText([], s)).toContain('no questions')))
+  test('nothing left to ask', () => STYLES.forEach(s => expect(replyText([], s)).toMatch(/[Nn]o further questions about the points checked so far/)))
 })
 
 describe('briefToText', () => {
