@@ -209,6 +209,11 @@ describe('nothing the client says is dropped without a word', () => {
     const once = await round(start(open('logo')), `${quote}.`, { more: [{ category: 'feature', text: 'Hindi', quote }] }, {}, [{ id: 'new', title: 'Language', answer: null, quote }])
     expect(view(once).rows.filter(r => r.value === quote)).toHaveLength(1)
   })
+  test('words first taken as something new move to the point they belong to', async () => {
+    const quote = 'We need online deposits for phone orders', s = await round(start(open('payments')), `${quote}.`, { more: [{ category: 'feature', text: 'Online deposits', quote }] }, {}, [{ id: 'payments', title: 'Payments', answer: 'yes', quote: `${quote}.` }], { payments: 'partly' })
+    expect(view(s).rows).toHaveLength(1)
+    expect(row(s, 'payments')).toMatchObject({ state: 'unclear', quote: `${quote}.` })
+  })
   test('without that second check, the user still sees the sentence', async () => {
     say({}, {}, [{ id: 'new', title: 'Hindi', answer: null, quote: 'The site must also work in Hindi' }])
     checkReply.mockReset().mockResolvedValueOnce({ results: {}, missed: [{ id: 'new', title: 'Hindi', answer: null, quote: 'The site must also work in Hindi' }], failed: false }).mockResolvedValueOnce({ results: {}, missed: [], failed: true })

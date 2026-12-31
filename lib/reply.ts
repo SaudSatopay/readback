@@ -173,7 +173,7 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
     { id: 'look', title: 'Look and feel', ...(before('look') && { settled: before('look')! }) },
     ...extra.filter(e => e.id !== 'look').map(e => ({ id: e.id, title: e.title, ...(e.words && { settled: e.words }) })),
   ]
-  const used: { id: string; span: Span; text?: string }[] = [], out: Point[] = []
+  let used: { id: string; span: Span; text?: string }[] = [], out: Point[] = []
   /** Turns judged words into points. What the brief already covers is not added a second time as something new. */
   const take = (drafts: Draft[], results: Record<string, Judged>) => {
     for (const { item, at, build } of drafts) {
@@ -182,8 +182,13 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
       // Something "new" that the brief already says is no news.
       if (does === 'same' && isNew(item.id)) { used.push({ id: item.id, span: at.span }); continue }
       const really = does !== 'same' && SURE.includes(does) && undecided(at.said, at.quote) ? 'wish' : does, point = build(really, now)
+      if (!point) continue
+      // Words first taken as something new belong to this point after all.
+      const moved = isNew(item.id) ? [] : used.filter(u => isNew(u.id) && u.span.start >= at.span.start && u.span.end <= at.span.end).map(u => u.id)
+      used = used.filter(u => !moved.includes(u.id)); out = out.filter(p => !moved.includes(p.id))
       // A maybe about a settled point is shown with its whole sentence.
-      if (point) { used.push({ id: item.id, span: really === 'wish' && item.before ? sentenceSpan(safe, at.span) : at.span, text: point.text }); out.push(point) }
+      used.push({ id: item.id, span: really === 'wish' && item.before ? sentenceSpan(safe, at.span) : at.span, text: point.text })
+      out.push(point)
     }
   }
   const drafts = [
