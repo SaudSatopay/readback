@@ -43,7 +43,7 @@ describe('6. an answer is read against the reply that was really sent', () => {
     const asks = 'Hi, one quick question:\n\n1. We would plan no online payments. Is that right?'
     says({ payments: { answer: 'yes', quote: 'we do want online payments', asked: 'We would plan no online payments. Is that right?' } })
     await readReply({ reply: 'And we do want online payments.', sent: asks, extra: [] })
-    expect(checkQuotes.mock.calls[0][0][0]).toMatchObject({ answer: 'Payments: yes', question: expect.stringContaining('Will visitors pay online') })
+    expect(checkQuotes.mock.calls[0][0][0]).toMatchObject({ answer: 'yes, Payments: yes', question: expect.stringContaining('Will visitors pay online') })
   })
   test('"yes" to a question we never sent settles nothing', async () => {
     says({ pages: { answer: 5, quote: 'yes', asked: 'We would plan 5 pages. Is that right?' } })

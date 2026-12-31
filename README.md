@@ -132,7 +132,7 @@ Speed was timed on the live site with 20 public requests. Cost is the average of
 
 **The five visitors were AI agents too.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
-**306 unit tests** cover the label rules and everything around them. **27 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**307 unit tests** cover the label rules and everything around them. **27 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 Our research is open too: 20 labelled public requests and 280 reader answers in [`data/research/`](data/research).
 

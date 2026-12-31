@@ -72,11 +72,12 @@ export async function readReply({ reply, sent, extra }: ReplyInput, signal?: Abo
     const lost = bareYes(at.quote) && !question
     const range = isRange(d.id, at.quote)
     drafts.push({
-      // Name the point in the answer. A bare "Yes" beside "We would plan no payments, is that right?" can be read either way.
+      // Name the point in the answer. A bare "Yes" beside "Nobody needs to pay on the site, is that right?" can be read either way.
       item: {
         id: d.id, quote: at.quote, sentence: at.sentence,
-        question: question ? `${d.reader} The builder had asked: “${question}”` : d.check(value),
-        answer: !question ? 'yes' : `${d.title}: ${d.answers === 'number' ? d.show(value) : value.replace(/_/g, ' ')}`,
+        question: `${d.check(value)}${question ? ` The client was answering this question: “${question}”` : ''}`,
+        // A number of days can't be seen in "by 15 February", so it stays out.
+        answer: question && d.id !== 'deadline' ? `yes, ${d.title}: ${d.answers === 'number' ? d.show(value) : value.replace(/_/g, ' ')}` : 'yes',
       },
       build: verdict => {
         const settled = verdict === 'settles' && !range && !lost

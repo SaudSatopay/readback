@@ -64,8 +64,8 @@ function guessed(p: Point | null): string | null {
   if (sorted.length === 1) return `All ${COUNT[p.answers.length]?.toLowerCase() ?? p.answers.length} AI readers assumed ${assumed(d.show(sorted[0][0]))}.`
   return `Our AI readers guessed differently: ${sorted.map(([answer, n]) => `${n} assumed ${assumed(d.show(answer))}`).join(', ')}.`
 }
-/** An answer inside a sentence: 2 rounds, you, the client, “no”. */
-const assumed = (s: string) => (/^\d/.test(s) ? s : s === 'You' ? 'you' : s === 'Client' ? 'the client' : `“${s[0].toLowerCase()}${s.slice(1)}”`)
+/** An answer inside a sentence: 2 rounds, you would do it, “no”. */
+const assumed = (s: string) => (/^\d/.test(s) ? s : s === 'You' ? 'you would do it' : s === 'Client' ? 'the client would do it' : `“${s[0].toLowerCase()}${s.slice(1)}”`)
 
 export function leftOut(id: string): string | null {
   const n = (evidence.leftOut as Record<string, number>)[id]

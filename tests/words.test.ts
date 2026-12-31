@@ -28,5 +28,7 @@ test('points nobody mentioned say so, also ones we have no line for', () => {
 test('the explanation never claims more agreement or disagreement than there was', () => {
   expect(headline(row({ id: 'revisions', state: 'missing', point: answers('revisions', '2', '2', '2', '2', '2') }))).toBe('All five AI readers assumed 2 rounds.')
   expect(headline(row({ id: 'revisions', state: 'missing', point: answers('revisions', '2', '2', '2', '2', '3') }))).toBe('Our AI readers guessed differently: 4 assumed 2 rounds, 1 assumed 3 rounds.')
+  expect(headline(row({ id: 'text_by', state: 'missing', point: answers('text_by', 'builder', 'builder', 'builder', 'builder', 'builder') }))).toBe('All five AI readers assumed you would do it.')
+  expect(headline(row({ id: 'text_by', state: 'missing', point: answers('text_by', 'client', 'client', 'client', 'builder', 'builder') }))).toBe('Our AI readers guessed differently: 3 assumed the client would do it, 2 assumed you would do it.')
   expect(headline(row({ id: 'payments', state: 'missing', point: answers('payments', 'no', 'no', 'no', 'no', 'no') }))).toBe('All five AI readers assumed “no”.')
 })

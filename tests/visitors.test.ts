@@ -65,3 +65,14 @@ test('"I want a new portfolio website" is the job itself, not a detail to ask ab
   expect(r.points.filter(p => p.kind === 'stated').map(p => p.quote)).toEqual(['some booking thing'])
   expect(r.points.find(p => p.kind === 'stated')!.question).toBe('You wrote “some booking thing”. Could you say more about this?')
 })
+
+test('a date in the client’s answer is checked as a date, not as a number of days', async () => {
+  const { readReply } = await import('@/lib/reply')
+  const sent = 'Hi, one question:\n\n1. What date do you need this by?'
+  callClaude.mockResolvedValue({ ...Object.fromEntries(DECISIONS.map(d => [d.id, { answer: null, quote: null, asked: null }])), look: null, extra: [], deadline: { answer: 46, quote: 'We need it by 15 February.', asked: 'What date do you need this by?' } })
+  await readReply({ reply: 'We need it by 15 February.', sent, extra: [] })
+  const item = checkQuotes.mock.calls[0][0][0] as { question: string; answer: string }
+  expect(item.question).toMatch(/fix one date/)
+  expect(item.question).toContain('“What date do you need this by?”')
+  expect(`${item.question} ${item.answer}`).not.toMatch(/calendar days|46/)
+})

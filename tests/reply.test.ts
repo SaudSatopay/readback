@@ -37,7 +37,7 @@ describe('readReply', () => {
   test('"yes" is checked against the question we asked', async () => {
     says({ pages: { answer: 5, quote: 'yes', asked: 'We would plan 5 pages. Is that right?' } })
     expect((await readReply({ reply: '1. yes', sent, extra: [] }))[0].label).toBe('confirmed')
-    expect(checkQuotes.mock.calls[0][0][0]).toMatchObject({ question: expect.stringContaining('“We would plan 5 pages. Is that right?”'), answer: 'Pages: 5 pages', quote: 'yes' })
+    expect(checkQuotes.mock.calls[0][0][0]).toMatchObject({ question: expect.stringContaining('“We would plan 5 pages. Is that right?”'), answer: 'yes, Pages: 5 pages', quote: 'yes' })
   })
   test('"whatever you think is best" confirms nothing', async () => {
     says({ pages: { answer: 5, quote: 'whatever you think is best' } })
