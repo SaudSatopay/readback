@@ -4,6 +4,16 @@ export interface Scored { truth: 'stated' | 'unclear' | 'not_stated'; app: Label
 
 const share = (part: number, whole: number) => (whole ? part / whole : 0)
 
+/**
+ * The range the true rate probably lies in, at 95% (Wilson). It assumes that every point is independent.
+ * Points from one message are related, so the honest range is somewhat wider.
+ */
+export function interval(part: number, whole: number): [number, number] {
+  if (!whole) return [0, 1]
+  const z = 1.96, p = part / whole, d = 1 + z * z / whole, mid = p + z * z / (2 * whole), half = z * Math.sqrt(p * (1 - p) / whole + z * z / (4 * whole * whole))
+  return [Math.max(0, (mid - half) / d), Math.min(1, (mid + half) / d)]
+}
+
 /** Three numbers. The third stops an app that asks about everything from looking perfect. */
 export function score(rows: Scored[]) {
   const confirmed = rows.filter(r => r.app === 'confirmed')

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Logo, Scene } from '@/components/Shared'
 import results from '@/eval/results.json'
+import { interval } from '@/eval/score'
 
 export const metadata: Metadata = { title: 'Readback: how accurate is it?', description: 'Our test results, cost, speed and known limits.' }
 
@@ -24,6 +25,8 @@ function method() {
   if (r.labelledBy[0].startsWith('person')) return `${start} Two people labelled each one by hand. ${scored}`
   return `${start} The labels were made by AI, not by people. Every request was read once by ${r.labelledBy.join(' and once by ')}, working alone with the instructions we had written for people, and without our answers. ${scored} Readback also runs on Claude, so it may share their blind spots.`
 }
+
+const range = (part: number, whole: number) => interval(part, whole).map(x => (x * 100).toFixed(1)).join('% to ') + '%'
 
 export default function Proof() {
   const accuracy = [
@@ -61,6 +64,18 @@ export default function Proof() {
             <tbody>{accuracy.map(a => <tr key={a.name}><th scope="row">{a.name}</th><td data-label="Target">{a.target}</td><td data-label="Readback">{percent(a.readback)}{a.of && ` (${a.of})`}</td><td data-label="Simple word rules">{percent(a.rules)}</td></tr>)}</tbody>
           </table>
         </div>
+        {r.counts && (
+          <>
+            <p>
+              <b>One wrong label is behind both of the first two numbers.</b> {r.counts.wrong} of {r.counts.confirmed} asks how often a Confirmed label is wrong. {r.counts.wrong} of {r.counts.gaps} asks how many real gaps were closed by mistake.
+              The last row counts points left open in the brief. A reply holds at most six questions, so fewer reach the client.
+            </p>
+            <p>
+              <b>This sample is small.</b> With {r.counts.confirmed} confirmed points, the true rate of wrong ones could be anywhere from {range(r.counts.wrong, r.counts.confirmed)}. Points from one message are related, so the real range is wider still. This test can neither prove nor rule out our 2% target.
+            </p>
+            {r.date === '2026-12-31' && <p><b>It describes the version of 31 December, 16:12.</b> We changed how payments, logos and page lists are read after that, and have not tested the new version on fresh requests yet.</p>}
+          </>
+        )}
       </section>
 
       <section>
@@ -77,7 +92,7 @@ export default function Proof() {
         <h2>What it can’t do</h2>
         <ul className="limits">
           <li>It only knows which questions to ask about websites.</li>
-          <li>It checks nine decisions. A job can hang on something else, so read the message yourself too.</li>
+          <li>It checks ten decisions, plus the details a client states. It doesn’t ask for a missing budget, domain or hosting, so read the message yourself too.</li>
           <li>It is built for messages in English. Other languages may work worse.</li>
           <li>It hides emails, phone numbers and links, but not names or street addresses. Remove those if they matter.</li>
           <li>Backup mode uses simple rules and can confirm only an exact page count or a date.</li>
