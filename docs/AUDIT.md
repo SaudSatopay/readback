@@ -50,9 +50,21 @@ We checked the audit before following it, and found more:
 
 - **More payment and design decisions.** The audit suggested separate states for checkout, links, deposits, fonts and more. That would mean more questions for every client. We added one decision, the logo.
 - **Changing the old score.** At least one of the 14 mismatches in our first accuracy test looks like a wrong label, not a wrong answer. We left the published result as it was.
-- **Proving the 2% target.** With about 40 confirmed points no test can do that. It would take about 180 of them without a single mistake.
+- **Proving the 2% target.** With 30 or 40 confirmed points no test can do that. It would take about 180 of them without a single mistake.
 
-<!-- RESULTS -->
+## Accuracy after the changes
+
+We collected 40 new public requests, had two AI models label them alone, froze the code, and ran the test once.
+
+| | First test, earlier version | Second test, this version |
+|---|---|---|
+| Wrongly Confirmed | 2.3% (1 of 44) | 0% (0 of 30) |
+| Real gaps missed | 0.3% (1 of 286) | 0% (0 of 328) |
+| Said, but still asked | 23% (13 of 56) | 27% (11 of 41) |
+
+The requests differ, so this doesn't prove that the new version is better. With 30 confirmed points and no mistake, the true rate of wrong ones could still be as high as 11.4%. After the test we fixed one rule for extra details, where the page name "About" was read as "about". It doesn't touch the ten decisions that were scored.
+
+Client answers aren't part of that test, so we checked them apart. All 48 answers in [`eval/replies.ts`](../eval/replies.ts) came out right with the real AI, but we had tuned on them. An AI reviewer who hadn't written the code then wrote 30 more, and 29 came out right on the first run. The miss was "a new logo" where the check looked for the words "new one".
 
 ## Do five AI readers help?
 
