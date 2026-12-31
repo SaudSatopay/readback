@@ -185,7 +185,7 @@ Every label and answer is in [`eval/`](eval), and more is on the [accuracy page]
 
 **The five AI visitors are a separate group.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
-**678 unit tests** cover the label rules and everything around them. **43 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**678 unit tests** cover the label rules and everything around them. **44 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 An audit on 31 December found where our own site broke its promise. [What we changed, and what we didn't](docs/AUDIT.md).
 

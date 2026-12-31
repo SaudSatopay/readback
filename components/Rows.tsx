@@ -10,7 +10,7 @@ import { STATE_WORD, Tent } from './Tent'
 
 /** One editable line of the brief. */
 function Line({ row, open, place, onOpen }: { row: Row; open: boolean; place: number; onOpen: (id: string | null) => void }) {
-  const value = row.value === TBC ? '' : row.value
+  const value = row.typed ?? (row.value === TBC ? '' : row.value)
   return (
     <li id={`row-${row.id}`} style={{ '--i': place } as CSSProperties} className={`row ${row.state}${row.state === 'yours' || (row.state === 'confirmed' && row.point?.from) ? ' cleared' : ''}`}>
       <div className="row-line">

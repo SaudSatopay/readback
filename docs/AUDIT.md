@@ -135,5 +135,6 @@ On the evening of 31 December we read four rival projects, let two AI reviewers 
 | "Skip the Hindi version" became a task on the checklist | It stays in the brief as a limit |
 | "New message" threw the brief away | One click brings it back |
 | Text typed in the first moment after a refresh could lose to an older draft, on a slow computer | The newer text wins |
+| Typed key by key, "Two rounds" in the brief became "Tworounds". Our tests had always pasted the text | The field keeps every space, and a test now types like a person |
 | "No online payments", then "customers must pay online": nobody asked | One question quotes both |
 | The AI names at most twelve requests, so a long "Features:" list was cut short | Code reads the list too, up to twenty lines. Each item must pass the same check |

@@ -65,6 +65,24 @@ test.describe('on a computer', () => {
     await expect.poll(() => clipboard(page)).toBe('Hi Meera, one question: how many pages?')
   })
 
+  test('typing key by key keeps every space, in the brief, the checklist and the reply', async ({ page }) => {
+    await mock(page)
+    await open(page)
+    const rounds = page.getByRole('textbox', { name: 'Rounds of changes' })
+    await rounds.pressSequentially('Two rounds, by phone')
+    await expect(rounds).toHaveValue('Two rounds, by phone')
+    await page.locator('summary', { hasText: 'Checklist' }).click()
+    const task = page.locator('.checklist, details').getByRole('textbox').first()
+    await task.fill('')
+    await task.pressSequentially('A new form')
+    await expect(task).toHaveValue('A new form')
+    await toReply(page)
+    const reply = page.getByRole('textbox', { name: 'Your reply' })
+    await reply.fill('')
+    await reply.pressSequentially('Hi Meera, one thing')
+    await expect(reply).toHaveValue('Hi Meera, one thing')
+  })
+
   test('two fast clicks send one request, and edits survive a refresh', async ({ page }) => {
     const calls = await mock(page, bakeryReview(), 400)
     await page.goto('/')

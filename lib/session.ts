@@ -30,6 +30,8 @@ export type RowState = 'confirmed' | 'unclear' | 'missing' | 'yours'
 
 export interface Row {
   id: string; title: string; value: string; state: RowState
+  /** Exactly what the user typed, so the field keeps a space while they are still typing. */
+  typed?: string
   /** The marker number. Null for rows the client settled. */
   number: number | null
   point: Point | null
@@ -75,7 +77,7 @@ export function view(s: Session): View {
       const value = f.id in s.edits ? edit || TBC : f.value
       const state: RowState = edit && edit !== f.value ? 'yours' : base === 'confirmed' && value === TBC ? 'missing' : base
       return {
-        id: f.id, title: f.title[0].toUpperCase() + f.title.slice(1), value, state, number: base === 'confirmed' && value !== TBC ? null : ++number, point, quote,
+        id: f.id, title: f.title[0].toUpperCase() + f.title.slice(1), value, state, ...(f.id in s.edits && { typed: s.edits[f.id] }), number: base === 'confirmed' && value !== TBC ? null : ++number, point, quote,
         question: texts.get(f.id) ?? null, asked: questions.some(q => covers(q, f.id)),
         updated: state === 'confirmed' && point?.changed !== undefined, maybe: point?.maybe ?? null, asksYou: !!point?.asks,
         was: (point?.was ?? []).map(w => ({ words: w.point.text ?? w.point.quote ?? '', round: w.round, by: w.by })),
