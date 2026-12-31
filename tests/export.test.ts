@@ -33,7 +33,7 @@ describe('briefToText', () => {
   test('includes what the user typed, marked as theirs', () => {
     const s = newSession('m', review)
     s.edits.Pages = 'Five, agreed by phone'
-    s.checklist = [{ id: 'Form', text: 'Form', done: true }, { id: 'x', text: '  ', done: false }]
+    s.tasks = { done: { Form: true }, text: { Form: 'Form' }, removed: [], added: [{ id: 'x', text: '  ', done: false }] }
     const text = briefToText(view(s))
     expect(text).toContain('Pages: Five, agreed by phone (added by us)')
     expect(text).toContain('[x] Form')

@@ -60,8 +60,8 @@ export default function Proof() {
         <ul className="limits">
           <li>It only knows which questions to ask about websites.</li>
           <li>It checks nine decisions. A job can hang on something else, so read the message yourself too.</li>
-          <li>We tested messages in English. Other languages may work worse.</li>
-          <li>It hides emails, phone numbers and links, but not names. Remove names if they matter.</li>
+          <li>It is built for messages in English. Other languages may work worse.</li>
+          <li>It hides emails, phone numbers and links, but not names or street addresses. Remove those if they matter.</li>
           <li>Backup mode uses simple rules and can confirm only an exact page count or a date.</li>
         </ul>
       </section>

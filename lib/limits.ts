@@ -7,3 +7,6 @@ export function checkMessage(message: unknown): InputError | null {
   if (message.trim().length < MIN_LENGTH) return 'too_short'
   return message.length > MAX_LENGTH ? 'too_long' : null
 }
+
+/** Refuses a huge body before reading it. Six thousand characters never need this much room. */
+export const tooBig = (request: Request) => Number(request.headers.get('content-length') ?? 0) > 64_000

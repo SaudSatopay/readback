@@ -2,18 +2,18 @@ import { z } from 'zod'
 import type { Verdict } from '../types'
 import { callClaude, CHECKER_MODEL, READ_ONLY, wrap } from './client'
 
-export interface Item { id: string; question: string; answer: string; quote: string }
+export interface Item { id: string; question: string; answer: string; quote: string; /** The sentence around the quote. */ sentence?: string }
 
 const Results = z.object({
   results: z.array(z.object({ id: z.string(), verdict: z.enum(['settles', 'partly', 'unrelated']) })),
 })
 
-const SYSTEM = `You check evidence. Each item has a question about a website job, an answer someone gave, and the client's words they quoted for it. You see nothing else, on purpose.
+const SYSTEM = `You check evidence. Each item has a question about a website job, an answer someone gave, the client's words they quoted for it, and the sentence those words came from. You see nothing else, on purpose.
 
-Decide what the quoted words do on their own:
+Decide what the quoted words do. Use the sentence only to see whether it takes the words back, softens them, or talks about something else:
 - settles: a careful builder could act on this answer from these words alone. No other answer fits them.
-- partly: the words are about this question, but another answer would fit them too. Ranges, "about", "maybe", "soon" and "easy" are partly.
-- unrelated: the words do not answer this question, even if the answer sounds likely.
+- partly: the words are about this question, but another answer would fit them too. Ranges, "about", "maybe", "soon" and "easy" are partly. So is anything the sentence softens.
+- unrelated: the words do not answer this question, or the sentence says the opposite, even if the answer sounds likely.
 
 When unsure between two, choose the weaker one. Return one result for every id.
 

@@ -27,12 +27,12 @@ function Notices({ session }: { session: Session }) {
       {mode === 'rules' && (
         <p className="banner">
           <b>This is backup mode.</b> The AI didn’t answer, so simple rules read the message. They can confirm only an exact page count or a date.{' '}
-          <button type="button" className="link" onClick={() => void startReview()}>Try the AI again</button>
+          <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try the AI again</button>
         </p>
       )}
       {mode === 'saved' && <p className="banner"><b>Saved result.</b> The AI read this example earlier. Paste your own message to run it live.</p>}
-      {failed?.includes('check') && <p className="banner"><b>The quote check failed,</b> so nothing is marked Confirmed. <button type="button" className="link" onClick={() => void startReview()}>Try again</button></p>}
-      {failed?.includes('extract') && <p className="banner"><b>We couldn’t list the extra details</b> the client gave, so only the nine main decisions are here. <button type="button" className="link" onClick={() => void startReview()}>Try again</button></p>}
+      {failed?.includes('check') && <p className="banner"><b>The quote check failed,</b> so nothing is marked Confirmed. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
+      {failed?.includes('extract') && <p className="banner"><b>We couldn’t list the extra details</b> the client gave, so only the nine main decisions are here. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
       {scope === 'other' && <p className="banner"><b>This may not be a website job.</b> We only know which questions to ask about websites.</p>}
       {mode === 'ai' && readers > 0 && readers < 5 && <p className="banner">{readers} of 5 readers finished. The labels follow the same rules.</p>}
     </>

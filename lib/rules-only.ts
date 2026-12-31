@@ -29,5 +29,5 @@ export function rulesOnly(text: string): Review {
     const l = d.id === 'pages' || d.id === 'deadline' ? look(d.id, message) : nothing
     return { ...decisionPoint(d, [], l, 'failed', 0), trace: { quoted: 0, total: 0, verdict: 'failed' as const, rule: l.rule } }
   })
-  return { mode: 'rules', scope: ASKS.test(message) ? 'website' : 'not_a_request', readers: 0, points: withVagueWords(points, message) }
+  return { mode: 'rules', scope: ASKS.test(message) ? 'website' : 'not_a_request', readers: 0, points: withVagueWords(points, message), ...(message !== text && { older: true }) }
 }

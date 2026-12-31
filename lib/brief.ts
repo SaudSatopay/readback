@@ -1,8 +1,20 @@
+import { decision } from './decisions'
 import { replyText } from './export'
 import type { Point, Review } from './types'
 
 export const TBC = 'To be confirmed'
 export const MAX_QUESTIONS = 6
+
+/** An answer such as "yes" or "2. ok", which says nothing without its question. */
+export const bareYes = (quote: string) =>
+  /^\W*(?:\d+\s*[.):-]?\s*)?(?:yes|yep|yeah|ok|okay|sure|correct|right|agreed|fine|no|nope|that['’]?s (?:right|fine|correct|ok))(?: please| thanks?)?\W*$/i.test(quote)
+
+/** What the brief shows for a settled point: the client's words, or the answer when their words were only "yes". */
+function settledValue(p: Point, short = false) {
+  const plain = p.from && p.value && bareYes(p.quote!) ? decision(p.id)?.show(p.value) : undefined
+  if (plain) return short ? plain : `${plain} (client said “${p.quote}”)`
+  return short ? `“${p.quote}”` : p.quote!
+}
 
 export interface Question { id: string; text: string }
 export interface Field { id: string; title: string; value: string }
@@ -39,12 +51,12 @@ export function buildBrief(review: Review): Brief {
   const points = review.points.filter(p => p.kind !== 'vague')
   const look = lookQuestion(review.points)
 
-  const fields = points.map(p => ({ id: p.id, title: p.title, value: p.label === 'confirmed' && p.quote ? p.quote : TBC }))
+  const fields = points.map(p => ({ id: p.id, title: p.title, value: p.label === 'confirmed' && p.quote ? settledValue(p) : TBC }))
   if (look) fields.push({ id: 'look', title: 'Look and feel', value: TBC })
 
   const checklist = points
     .filter(p => p.label === 'confirmed' && (p.category === 'deliverable' || p.category === 'feature'))
-    .map(p => ({ id: p.id, text: `${p.title}: “${p.quote}”`, done: false }))
+    .map(p => ({ id: p.id, text: `${p.title}: ${settledValue(p, true)}`, done: false }))
 
   const questions = pickSix(openQuestions(review.points))
 

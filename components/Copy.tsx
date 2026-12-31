@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** Copies text. When the browser refuses, it shows the text already selected. */
-export function CopyButton({ text, label, className = '' }: { text: string; label: string; className?: string }) {
+export function CopyButton({ text, label, className = '', onCopy }: { text: string; label: string; className?: string; onCopy?: () => void }) {
   const [copied, setCopied] = useState(false)
   const [byHand, setByHand] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -21,6 +21,7 @@ export function CopyButton({ text, label, className = '' }: { text: string; labe
   }, [byHand])
 
   const copy = async () => {
+    onCopy?.()
     try { await navigator.clipboard.writeText(text); setCopied(true) } catch { setByHand(true) }
   }
   return (

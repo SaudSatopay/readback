@@ -1,11 +1,10 @@
-import { mergeReply } from './merge'
 import { checkMessage, type InputError } from './limits'
 import { mask } from './mask'
-import { requestReview, RequestError, withOriginalWords, type RequestCode } from './request'
+import { requestReview, RequestError, withOriginalWords, withReplyWords, type RequestCode } from './request'
 import type { Step } from './review'
 import { rulesOnly } from './rules-only'
 import type { Sample } from './samples'
-import { newSession, view, type Session } from './session'
+import { afterReply, newSession, view, type Session } from './session'
 import { createStore } from './store'
 import type { Point, Review } from './types'
 
@@ -41,42 +40,60 @@ export function keepInThisTab() {
 
 let running: AbortController | null = null
 
-export function openBrief(review: Review) {
+export function openBrief(review: Review, kept: Partial<Session> = {}) {
   const { draft, guess } = app.get()
-  app.set({ screen: 'result', session: newSession(draft, review, guess), ready: null, step: null })
+  app.set({ screen: 'result', session: { ...newSession(draft, review, guess), ...kept }, ready: null, step: null, notice: null })
 }
 
-export async function startReview() {
+/** What the user did with a brief, carried over when the AI reads the same message again. */
+const work = ({ edits, tasks, skipped, pinned, reply, style, guess }: Session): Partial<Session> => ({ edits, tasks, skipped, pinned, reply, style, guess })
+
+/** `retry` keeps the current brief and its edits. `anyway` reads a text that did not look like a request. */
+export async function startReview({ retry = false, anyway = false } = {}) {
   if (running) return
-  const message = app.get().draft
+  const before = retry ? app.get().session : null
+  const message = before?.message ?? app.get().draft
   const bad: InputError | null = checkMessage(message)
   if (bad) return app.set({ notice: bad })
 
   const mine = running = new AbortController()
-  app.set({ screen: 'reading', notice: null, step: null, ready: null, guess: {} })
+  app.set({ screen: 'reading', draft: message, notice: null, step: null, ready: null, guess: {} })
   try {
-    const review = withOriginalWords(await requestReview(mask(message), step => app.set({ step }), mine.signal), message)
-    if (review.scope === 'not_a_request') app.set({ screen: 'start', notice: 'not_a_request' })
+    const review = withOriginalWords(await requestReview(mask(message), step => app.set({ step }), mine.signal, anyway), message)
+    if (before && review.mode === 'rules') back(before, 'server')
+    else if (before) openBrief(review, work(before))
+    else if (review.scope === 'not_a_request') app.set({ screen: 'start', notice: 'not_a_request' })
     else if (Object.keys(app.get().guess).length) app.set({ ready: review })
     else openBrief(review)
   } catch (error) {
-    if (!mine.signal.aborted) app.set({ screen: 'start', notice: error instanceof RequestError ? error.code : 'server' })
+    const notice = error instanceof RequestError ? error.code : 'server'
+    if (mine.signal.aborted) return
+    if (before) back(before, notice)
+    else app.set({ screen: 'start', notice })
   } finally {
     if (running === mine) running = null
   }
 }
 
+/** The retry failed, so the brief the user already had comes back untouched. */
+const back = (session: Session, notice: Notice) => app.set({ screen: 'result', session, notice, step: null, ready: null })
+
 export function stopReview() {
   running?.abort()
   running = null
-  app.set({ screen: 'start', step: null, ready: null })
+  app.set({ screen: app.get().session ? 'result' : 'start', step: null, ready: null })
 }
 
 /** Simple rules, in the browser. Works without the server or a connection. */
-export const backupMode = () => openBrief(withOriginalWords(rulesOnly(mask(app.get().draft)), app.get().draft))
+export function backupMode() {
+  const { draft } = app.get()
+  const review = withOriginalWords(rulesOnly(mask(draft)), draft)
+  if (review.scope === 'not_a_request') app.set({ notice: 'not_a_request' })
+  else openBrief(review)
+}
 
 export function openSample(sample: Sample) {
-  app.set({ draft: sample.message, notice: null, guess: {} })
+  app.set({ draft: sample.message, notice: null, guess: {}, session: null })
   if (sample.review) openBrief(sample.review)
   else void startReview()
 }
@@ -88,21 +105,24 @@ export function edit(change: (s: Session) => Partial<Session>) {
   if (session) app.set({ session: { ...session, ...change(session) } })
 }
 
-/** Sends the client's answer. Returns how many points it cleared, or null when it couldn't be read. */
-export async function sendAnswer(reply: string): Promise<number | null> {
+/** Sends the client's answer. Returns how many points it settled and reopened, or null when it couldn't be read. */
+export async function sendAnswer(reply: string): Promise<{ settled: number; reopened: number } | null> {
   const before = app.get().session!
   try {
+    const now = view(before)
+    const extra = now.rows.filter(r => r.point?.kind === 'stated' && r.question && r.state !== 'confirmed').map(r => ({ id: r.id, title: mask(r.title), question: mask(r.question!) }))
     const response = await fetch('/api/reply', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ reply: mask(reply), asked: view(before).questions.map(q => ({ id: q.id, text: mask(q.text) })) }),
+      body: JSON.stringify({ reply: mask(reply), sent: mask(before.sent ?? now.reply).slice(0, 6000), extra }),
     })
     if (!response.ok) return null
     const { points } = await response.json() as { points: Point[] }
     const session = app.get().session
     // The user may have opened another message meanwhile.
     if (!session || session.message !== before.message) return null
-    const review = mergeReply(session.review, points)
-    edit(() => ({ review, ...(points.length && { reply: null, round: session.round + 1 }) }))
-    return view(app.get().session!).settled - view(session).settled
+    const was = new Map(view(session).rows.map(r => [r.id, r.state === 'confirmed']))
+    edit(s => afterReply(s, withReplyWords(points, reply)))
+    const rows = view(app.get().session!).rows
+    return { settled: rows.filter(r => r.state === 'confirmed' && !was.get(r.id)).length, reopened: rows.filter(r => r.state !== 'confirmed' && was.get(r.id)).length }
   } catch { return null }
 }

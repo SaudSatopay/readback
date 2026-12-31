@@ -59,7 +59,7 @@ export function Walk({ session, view, onDone }: { session: Session; view: View; 
             <h2 ref={head} tabIndex={-1}>{view.questions.length ? 'Your reply is ready' : 'Nothing left to ask'}</h2>
             <p>{view.questions.length ? `It asks ${view.questions.length} ${view.questions.length === 1 ? 'question' : 'questions'}, most important first.` : 'Every point is settled.'}</p>
             <div className="walk-actions">
-              <CopyButton text={view.reply} label="Copy reply" className="yellow big wide" />
+              <CopyButton text={view.reply} label="Copy reply" className="yellow big wide" onCopy={() => edit(() => ({ sent: view.reply }))} />
               <button type="button" className="button line wide" onClick={onDone}>See the brief</button>
             </div>
           </>

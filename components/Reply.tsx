@@ -33,7 +33,7 @@ export function Reply({ session, view }: { session: Session; view: View }) {
           {wanted && <>{' '}<button type="button" className="link" onClick={() => setWanted(null)}>Keep my text</button></>}
         </p>
       )}
-      <CopyButton text={view.reply} label="Copy reply" className="big wide" />
+      <CopyButton text={view.reply} label="Copy reply" className="big wide" onCopy={() => edit(() => ({ sent: view.reply }))} />
     </section>
   )
 }
@@ -50,9 +50,12 @@ export function ReplyRound() {
     setResult('')
     const cleared = await sendAnswer(text)
     setBusy(false)
-    if (cleared === null) return setResult('We couldn’t read that answer, so nothing changed. Try again, or type the answers into the brief.')
-    if (cleared > 0) setText('')
-    setResult(cleared > 0 ? `${cleared} ${cleared === 1 ? 'point is' : 'points are'} now settled. Your reply asks what’s left.` : 'That answer didn’t settle any more points. Check the brief for what’s still unclear.')
+    if (!cleared) return setResult('We couldn’t read that answer, so nothing changed. Try again, or type the answers into the brief.')
+    const { settled, reopened } = cleared
+    if (settled || reopened) setText('')
+    const done = settled ? `${settled} ${settled === 1 ? 'point is' : 'points are'} now settled.` : 'That answer didn’t settle any more points.'
+    const undone = reopened ? ` ${reopened} ${reopened === 1 ? 'point changed' : 'points changed'} and needs another look.` : ''
+    setResult(`${done}${undone} Your reply asks what’s left.`)
   }
   return (
     <section className="round" aria-labelledby="round-title">

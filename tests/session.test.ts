@@ -53,7 +53,7 @@ describe('view', () => {
   test('the checklist can be ticked, reworded and extended', () => {
     const s = session([p('enquiry_form', 'confirmed', { category: 'feature' })])
     expect(view(s).checklist).toHaveLength(1)
-    s.checklist = [{ id: 'enquiry_form', text: 'Form with name and phone', done: true }, { id: 'mine-1', text: 'Map', done: false }]
+    s.tasks = { done: { enquiry_form: true }, text: { enquiry_form: 'Form with name and phone' }, removed: [], added: [{ id: 'mine-1', text: 'Map', done: false }] }
     expect(view(s).checklist[0]).toEqual({ id: 'enquiry_form', text: 'Form with name and phone', done: true })
   })
 })

@@ -61,6 +61,10 @@ describe('findVague', () => {
     expect(findVague('We sell modernist prints')).toEqual([])
     expect(findVague('breakfast, sooner')).toEqual([])
   })
+  test('ignores phrases that mean something else', () => {
+    expect(findVague('a fast loading site. Quick question. Have a nice day')).toEqual([])
+    expect(findVague('a nice site, fast')).toHaveLength(2)
+  })
   test('separates words about time from words about the look', () => {
     expect(findVague('modern, quickly').map(v => v.about)).toEqual(['look', 'time'])
   })

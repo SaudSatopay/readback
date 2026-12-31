@@ -27,7 +27,7 @@ export interface Point {
   label: Label
   category: Category | null
   quote: string | null
-  /** Where the quote sits in the pasted message. Null when it came from the client's later reply. */
+  /** Where the quote sits in the pasted message. Null once it comes from the client's later reply. */
   span: Span | null
   answers: { reader: ReaderId; answer: string }[]
   question: string | null
@@ -44,4 +44,6 @@ export interface Review {
   points: Point[]
   /** AI steps that failed while the rest worked. The screen tells the user. */
   failed?: ('extract' | 'check')[]
+  /** True when older messages quoted below the client's own words were left out. */
+  older?: boolean
 }

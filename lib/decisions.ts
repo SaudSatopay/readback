@@ -8,6 +8,8 @@ export interface Decision {
   answers: 'number' | string[]
   /** The question as the AI readers see it. */
   reader: string
+  /** What the checker is asked instead, when the reader's answer can't be checked from the words alone. */
+  check?: string
   /** Ends the sentence "You're about to guess …". */
   guess: string
   /** A reader's answer in plain words. */
@@ -29,6 +31,7 @@ export const DECISIONS: Decision[] = [
   {
     id: 'deadline', title: 'Deadline', category: 'date', answers: 'number',
     reader: 'In how many calendar days from today must the finished site be delivered?',
+    check: 'Do these words fix one date, or one exact period, for finishing this job?',
     guess: 'when they need it',
     show: a => n(a, 'day'),
     ask: {

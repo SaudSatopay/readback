@@ -1,6 +1,10 @@
-import { buildBrief, openQuestions, pickSix, TBC, type Question, type Task } from './brief'
+import { buildBrief, MAX_QUESTIONS, openQuestions, pickSix, TBC, type Question, type Task } from './brief'
 import { replyText, type Style } from './export'
+import { mergeReply } from './merge'
 import type { DecisionId, Point, Review } from './types'
+
+/** The user's changes to the checklist, kept apart so that it can still follow the brief. */
+export interface Tasks { done: Record<string, boolean>; text: Record<string, string>; removed: string[]; added: Task[] }
 
 /** Everything the user has done with one review. Kept in this browser tab only. */
 export interface Session {
@@ -8,8 +12,9 @@ export interface Session {
   review: Review
   /** What the user typed into a field, by row id. */
   edits: Record<string, string>
-  /** Null until the user changes the checklist. */
-  checklist: Task[] | null
+  tasks: Tasks
+  /** The reply as it was last copied. The client's answer is read against this text. */
+  sent: string | null
   skipped: string[]
   pinned: string[]
   /** Null until the user edits the reply by hand. */
@@ -32,10 +37,10 @@ export interface Row {
   asked: boolean
 }
 
-export interface View { rows: Row[]; settled: number; checklist: Task[]; questions: Question[]; reply: string }
+export interface View { rows: Row[]; settled: number; checklist: Task[]; questions: Question[]; reply: string; /** Six questions are already chosen, so another would push one out. */ full: boolean }
 
 export const newSession = (message: string, review: Review, guess: Session['guess'] = {}): Session => ({
-  message, review, edits: {}, checklist: null, skipped: [], pinned: [], reply: null, style: 'friendly', round: 1, guess,
+  message, review, edits: {}, tasks: { done: {}, text: {}, removed: [], added: [] }, sent: null, skipped: [], pinned: [], reply: null, style: 'friendly', round: 1, guess,
 })
 
 const ORDER = { confirmed: 0, unclear: 1, missing: 2 }
@@ -44,7 +49,8 @@ const ORDER = { confirmed: 0, unclear: 1, missing: 2 }
 export function view(s: Session): View {
   const brief = buildBrief(s.review)
   const typed = (id: string) => s.edits[id]?.trim()
-  const questions = pickSix(openQuestions(s.review.points).filter(q => !typed(q.id) && !s.skipped.includes(q.id)), s.pinned)
+  const open = openQuestions(s.review.points).filter(q => !typed(q.id) && !s.skipped.includes(q.id))
+  const questions = pickSix(open, s.pinned)
   const texts = new Map(openQuestions(s.review.points).map(q => [q.id, q.text]))
 
   let number = 0
@@ -60,7 +66,7 @@ export function view(s: Session): View {
       const value = f.id in s.edits ? edit || TBC : f.value
       const state: RowState = edit && edit !== f.value ? 'yours' : base === 'confirmed' && value === TBC ? 'missing' : base
       return {
-        id: f.id, title: f.title, value, state, number: base === 'confirmed' ? null : ++number, point, quote,
+        id: f.id, title: f.title, value, state, number: base === 'confirmed' && value !== TBC ? null : ++number, point, quote,
         question: texts.get(f.id) ?? null, asked: questions.some(q => q.id === f.id),
       }
     })
@@ -68,8 +74,20 @@ export function view(s: Session): View {
   return {
     rows,
     settled: rows.filter(r => r.state === 'confirmed' || r.state === 'yours').length,
-    checklist: s.checklist ?? brief.checklist,
+    checklist: [
+      ...brief.checklist.filter(t => !s.tasks.removed.includes(t.id)).map(t => ({ ...t, text: s.tasks.text[t.id] ?? t.text, done: s.tasks.done[t.id] ?? false })),
+      ...s.tasks.added,
+    ],
     questions,
     reply: s.reply ?? replyText(questions, s.style, s.round),
+    full: open.filter(q => q.id === 'look' || s.pinned.includes(q.id)).length >= MAX_QUESTIONS,
   }
+}
+
+/** What changes when the client answers. Their words replace anything the user had typed for the same point. */
+export function afterReply(s: Session, found: Point[]): Partial<Session> {
+  const review = mergeReply(s.review, found)
+  if (!found.length) return { review }
+  const answered = new Set(review.points.filter(p => p.from === 'reply').map(p => p.id))
+  return { review, edits: Object.fromEntries(Object.entries(s.edits).filter(([id]) => !answered.has(id))), reply: null, sent: null, round: s.round + 1 }
 }

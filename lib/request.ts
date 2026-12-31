@@ -1,11 +1,15 @@
 import type { InputError } from './limits'
 import type { Step } from './review'
-import type { Review } from './types'
+import type { Point, Review } from './types'
 
 export type RequestCode = InputError | 'rate_limited' | 'offline' | 'server'
 export class RequestError extends Error {
   constructor(readonly code: RequestCode) { super(code) }
 }
+
+/** Reply points come with their place in the client's reply. This puts the real words back and drops the place. */
+export const withReplyWords = (points: Point[], reply: string): Point[] =>
+  withOriginalWords({ mode: 'ai', scope: 'website', readers: 0, points }, reply).points.map(p => ({ ...p, span: null }))
 
 /** The server only sees hidden contact details. Put the client's real words back for the user. */
 export function withOriginalWords(review: Review, original: string): Review {
@@ -19,10 +23,10 @@ export function withOriginalWords(review: Review, original: string): Review {
   }
 }
 
-export async function requestReview(message: string, onStep: (s: Step) => void, signal?: AbortSignal): Promise<Review> {
+export async function requestReview(message: string, onStep: (s: Step) => void, signal?: AbortSignal, anyway = false): Promise<Review> {
   let response: Response
   try {
-    response = await fetch('/api/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message }), signal })
+    response = await fetch('/api/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message, anyway }), signal })
   } catch { throw new RequestError('offline') }
   if (response.status === 429) throw new RequestError('rate_limited')
   if (response.status === 400) throw new RequestError((await response.json().catch(() => null))?.error ?? 'bad_request')

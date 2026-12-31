@@ -11,6 +11,8 @@ const READERS: Record<ReaderId, string> = {
   agency: 'a project manager at a web agency',
 }
 const NEEDED = 3
+/** After this long, three finished readers are enough. */
+const PATIENCE_MS = 20_000
 
 const quote = z.string().nullable()
 const Plan = z.object(Object.fromEntries(DECISIONS.map(d => [d.id, z.object({
@@ -18,7 +20,7 @@ const Plan = z.object(Object.fromEntries(DECISIONS.map(d => [d.id, z.object({
   quote,
 })])))
 
-const today = () => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }).format(new Date())
+export const today = () => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }).format(new Date())
 
 const system = (who: string) => `You are ${who}. A client has sent the message below and you must plan the job from it alone.
 
@@ -38,17 +40,28 @@ Questions:
 ${DECISIONS.map(d => `- ${d.id}: ${d.reader} Answer with ${d.answers === 'number' ? 'a whole number' : d.answers.join(' or ')}.`).join('\n')}`
 
 /** Five readers plan the same job on their own. Throws unless at least three finish. */
-export async function readAll(message: string, onDone: (done: number) => void, signal?: AbortSignal): Promise<Reading[]> {
-  let done = 0
-  const results = await Promise.allSettled((Object.keys(READERS) as ReaderId[]).map(async reader => {
-    const plan = await callClaude({ model: READER_MODEL, system: system(READERS[reader]), user: wrap('client_message', message), schema: Plan, signal })
-    onDone(++done)
-    return DECISIONS.map((d): Reading => {
-      const { answer, quote } = plan[d.id]
-      return { reader, decision: d.id, answer: typeof answer === 'number' ? String(Math.max(1, Math.round(answer))) : answer, quote }
-    })
-  }))
-  const finished = results.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []))
-  if (finished.length < NEEDED) throw new AiError(`only ${finished.length} readers finished`)
-  return finished.flat()
+export function readAll(message: string, onDone: (done: number) => void, signal?: AbortSignal): Promise<Reading[]> {
+  const ids = Object.keys(READERS) as ReaderId[]
+  const plans = new Map<ReaderId, Reading[]>()
+  let failed = 0, late = false
+
+  return new Promise((resolve, reject) => {
+    const settle = () => {
+      const everyone = plans.size + failed === ids.length
+      if (!everyone && !(late && plans.size >= NEEDED)) return
+      clearTimeout(timer)
+      if (plans.size >= NEEDED) resolve(ids.flatMap(id => plans.get(id) ?? []))
+      else reject(new AiError(`only ${plans.size} readers finished`))
+    }
+    const timer = setTimeout(() => { late = true; settle() }, PATIENCE_MS)
+    for (const reader of ids) {
+      callClaude({ model: READER_MODEL, system: system(READERS[reader]), user: wrap('client_message', message), schema: Plan, signal }).then(plan => {
+        plans.set(reader, DECISIONS.map((d): Reading => {
+          const { answer, quote } = plan[d.id]
+          return { reader, decision: d.id, answer: typeof answer === 'number' ? String(Math.max(1, Math.round(answer))) : answer, quote }
+        }))
+        onDone(plans.size)
+      }).catch(() => { failed++ }).then(settle)
+    }
+  })
 }

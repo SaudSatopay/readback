@@ -68,8 +68,11 @@ const seconds = predictions.map(p => p.seconds).sort((a, b) => a - b)
 const readback = score(joined.app), rules = score(joined.rules)
 
 console.log({ set, requests: requests.length, people, scored: agreed.length, readback, rules, centsPerRequest: cents, secondsMedian: seconds[seconds.length >> 1], backupRuns: predictions.filter(p => p.mode !== 'ai').length })
-console.log('Wrongly confirmed:', agreed.filter(l => l.a !== 'S' && predictions.find(p => String(p.no) === String(l.no))!.app[l.decision] === 'confirmed').map(l => `${l.no}/${l.decision} (${l.a})`).join(', ') || 'none')
-console.log('Asked although stated:', agreed.filter(l => l.a === 'S' && predictions.find(p => String(p.no) === String(l.no))!.app[l.decision] !== 'confirmed').map(l => `${l.no}/${l.decision}`).join(', ') || 'none')
+// Mistakes are listed only for the tuning set. Seeing them for the final set would invite tuning on it.
+if (set === 'tune') {
+  console.log('Wrongly confirmed:', agreed.filter(l => l.a !== 'S' && predictions.find(p => String(p.no) === String(l.no))!.app[l.decision] === 'confirmed').map(l => `${l.no}/${l.decision} (${l.a})`).join(', ') || 'none')
+  console.log('Asked although stated:', agreed.filter(l => l.a === 'S' && predictions.find(p => String(p.no) === String(l.no))!.app[l.decision] !== 'confirmed').map(l => `${l.no}/${l.decision}`).join(', ') || 'none')
+}
 
 const wrong = problems(joined, predictions)
 if (wrong.length) console.log(`NOT PUBLISHED: ${wrong.join('; ')}`)

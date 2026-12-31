@@ -20,10 +20,11 @@ export function mergeReply(review: Review, found: Point[]): Review {
     if (look && old.kind === 'vague' && old.category !== 'date') return { ...old, label: 'confirmed' as const }
     const now = found.find(p => p.id === old.id)
     if (!now) return old
-    if (old.label !== 'confirmed') return { ...now, answers: old.answers }
+    const kept = { answers: old.answers, title: old.title, kind: old.kind, category: now.category ?? old.category }
+    if (old.label !== 'confirmed') return { ...now, ...kept }
     if (repeats(old, now)) return old
     return {
-      ...now, label: 'unclear' as const, answers: old.answers,
+      ...now, ...kept, label: 'unclear' as const,
       question: `First you wrote “${old.quote}”, then “${now.quote}”. Which one is right?`,
       trace: now.trace && { ...now.trace, rule: 'The client’s reply says something different from the first message' },
     }

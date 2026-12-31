@@ -24,7 +24,7 @@ export function agreement(pairs: [string, string][]) {
 }
 
 export interface HandLabel { no: string | number; decision: string; a: string; b: string }
-export interface Run { no: string | number; mode: string; app: Record<string, Label>; rules: Record<string, Label> }
+export interface Run { no: string | number; mode: string; failed?: string[]; app: Record<string, Label>; rules: Record<string, Label> }
 
 const TRUTH: Record<string, Scored['truth']> = { S: 'stated', U: 'unclear', N: 'not_stated' }
 
@@ -50,5 +50,7 @@ export function problems(joined: ReturnType<typeof join>, runs: Run[]): string[]
   if (!joined.agreed.length) out.push('there is nothing to score')
   const backup = runs.filter(r => r.mode !== 'ai').length
   if (backup) out.push(`${backup} requests ran in backup mode, so this doesn't measure the AI`)
+  const broken = runs.filter(r => r.failed?.length).length
+  if (broken) out.push(`${broken} requests had a failed AI step`)
   return out
 }
