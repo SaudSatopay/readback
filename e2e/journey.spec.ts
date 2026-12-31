@@ -437,10 +437,10 @@ test('the proof page shows a result or says it is not measured', async ({ page }
 
   await page.getByRole('link', { name: 'See every label, request by request' }).click()
   await expect(page.getByRole('heading', { name: 'Every label.' })).toBeVisible()
-  const grid = page.getByRole('region', { name: 'Every label of the third test' })
+  const grid = page.getByRole('region', { name: 'Every label of the fourth test' })
   await expect(grid.locator('tbody tr')).toHaveCount(25)
-  await expect(grid.locator('td.wrong')).toHaveCount(1)
-  await expect(grid.locator('td.asked')).toHaveCount(9)
+  await expect(grid.locator('td.wrong')).toHaveCount(0)
+  await expect(grid.locator('td.asked')).toHaveCount(8)
 })
 
 /** What the server would return for "make it 6 pages" and friends. */

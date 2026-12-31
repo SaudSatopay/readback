@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-31",
+  "requests": 25,
+  "points": 242,
+  "leftOut": 8,
+  "falseConfirmed": {
+    "readback": 0,
+    "rules": 0
+  },
+  "gapsMissed": {
+    "readback": 0,
+    "rules": 0
+  },
+  "overAsked": {
+    "readback": 0.25806451612903225,
+    "rules": 0.967741935483871
+  },
+  "centsPerRequest": 1.5163120000000003,
+  "secondsMedian": 6.327387949999999,
+  "usersFinished": 4,
+  "usersTotal": 4,
+  "centsRequests": 25,
+  "secondsSlowest": 10.0781919,
+  "secondsRequests": 8,
+  "labelledBy": [
+    "Claude Sonnet 5.6",
+    "Claude Opus 5.6"
+  ],
+  "aiVisitorsFinished": 5,
+  "aiVisitorsTotal": 5,
+  "counts": {
+    "confirmed": 23,
+    "wrong": 0,
+    "gaps": 211,
+    "said": 31,
+    "asked": 8
+  },
+  "version": "5c76ed1",
+  "set": "fourth",
+  "requestsKept": {
+    "stated": 154,
+    "kept": 130
+  }
+}

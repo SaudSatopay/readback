@@ -4,11 +4,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Logo, Scene } from '@/components/Shared'
 import { cells, tally, type Line, type Outcome } from '@/eval/cells'
-import kinds from '@/eval/kinds-3.json'
+import kinds from '@/eval/kinds-4.json'
+import olderKinds from '@/eval/kinds-3.json'
 import first from '@/eval/predictions-final.json'
 import second from '@/eval/predictions-second.json'
+import fourth from '@/eval/predictions-fourth.json'
 import third from '@/eval/predictions-third.json'
-import three from '@/eval/results-3.json'
+import result from '@/eval/results-4.json'
 import type { Run } from '@/eval/score'
 import { decision } from '@/lib/decisions'
 
@@ -48,10 +50,11 @@ function Grid({ lines, kind, name }: { lines: Line[]; kind?: Record<string, stri
 }
 
 export default function Eval() {
-  const lines = cells(labels('labels-3'), third as unknown as Run[], 'third'), n = tally(lines)
+  const lines = cells(labels('labels-4'), fourth as unknown as Run[], 'fourth'), n = tally(lines)
   const find = (o: Outcome) => lines.flatMap(l => l.cells.filter(c => c.outcome === o).map(c => ({ kind: (kinds as Record<string, string>)[l.no], point: decision(c.decision)!.title })))
   const asked = Object.entries(Object.groupBy(find('asked'), x => x.point)).sort((a, b) => b[1]!.length - a[1]!.length)
-  const earlier = [
+  const earlier: { name: string; lines: Line[]; kind?: Record<string, string> }[] = [
+    { name: 'Third test', lines: cells(labels('labels-3'), third as unknown as Run[], 'third'), kind: olderKinds },
     { name: 'First test', lines: cells(labels('labels'), first as unknown as Run[], 'final') },
     { name: 'Second test', lines: cells(labels('labels-2'), second as unknown as Run[], 'second') },
   ]
@@ -69,30 +72,30 @@ export default function Eval() {
         <section>
           <h2>Our last test, request by request</h2>
           <ul className="legend">{ORDER.map(o => <li key={o}><b className={o} aria-hidden>{MARK[o].sign}</b>{MARK[o].says}: {n[o]}</li>)}</ul>
-          <Grid lines={lines} kind={kinds} name="Every label of the third test" />
+          <Grid lines={lines} kind={kinds} name="Every label of the fourth test" />
           <p>
-            <b>AI made the labels, not people.</b> {three.labelledBy.join(' and ')} each read every request alone, without our answers. We publish what kind of job each request was, but not its text, because it belongs to the person who wrote it.
+            <b>AI made the labels, not people.</b> {result.labelledBy.join(' and ')} each read every request alone, without our answers. We publish what kind of job each request was, but not its text, because it belongs to the person who wrote it.
           </p>
         </section>
 
         <section>
           <h2>Where it went wrong</h2>
           <ul className="limits">
-            {find('wrong').map(x => <li key={x.kind}><b>Wrongly confirmed:</b> {x.point.toLowerCase()}, in “{x.kind}”.</li>)}
+            {find('wrong').length ? find('wrong').map(x => <li key={x.kind}><b>Wrongly confirmed:</b> {x.point.toLowerCase()}, in “{x.kind}”.</li>) : <li><b>Wrongly confirmed:</b> nothing in this test. The test before had one, and it is still shown below.</li>}
             <li><b>Asked although the client had said it:</b> {asked.map(([point, all]) => `${point.toLowerCase()} (${all!.length})`).join(', ')}.</li>
-            <li><b>Lost {three.requestsKept.stated - three.requestsKept.kept} other requests:</b> 11 of them belong to the dental clinic text. It described finished work, so Readback wrote no brief for it.</li>
+            <li><b>Lost {result.requestsKept.stated - result.requestsKept.kept} of {result.requestsKept.stated} other requests.</b> For example, analytics in a redesign and backups in a move to WordPress. The client’s message always stays beside the brief.</li>
           </ul>
         </section>
 
         <section>
-          <h2>The two tests before</h2>
-          <p>They used other requests and older versions, so the three don’t show which version is best.</p>
+          <h2>The three tests before</h2>
+          <p>They used other requests and older versions, so the four don’t show which version is best.</p>
           {earlier.map(t => {
             const m = tally(t.lines)
             return (
               <details key={t.name}>
                 <summary>{t.name}: {t.lines.length} requests, {m.wrong} of {m.right + m.wrong} wrongly confirmed, asked about {m.asked} of {m.right + m.asked} things the client had said</summary>
-                <Grid lines={t.lines} name={`Every label of the ${t.name.toLowerCase()}`} />
+                <Grid lines={t.lines} kind={t.kind} name={`Every label of the ${t.name.toLowerCase()}`} />
               </details>
             )
           })}
@@ -101,7 +104,7 @@ export default function Eval() {
         <section>
           <h2>Check it yourself</h2>
           <p>
-            The page is counted from two files: <a href={`${CODE}predictions-third.json`}>our answers</a> and <a href={`${CODE}labels-3.csv`}>the labels</a>, made with <a href={`${CODE}label-instructions-3.md`}>these instructions</a>.
+            The page is counted from two files: <a href={`${CODE}predictions-fourth.json`}>our answers</a> and <a href={`${CODE}labels-4.csv`}>the labels</a>, made with <a href={`${CODE}label-instructions-4.md`}>these instructions</a>.
             In the code, <code>npm test</code> counts them again and fails if a total is off. It needs no key.
           </p>
           <p><Link href="/proof" transitionTypes={['proof']}>Targets, cost, speed and limits</Link></p>

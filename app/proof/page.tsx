@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { Logo, Scene } from '@/components/Shared'
 import first from '@/eval/results.json'
 import second from '@/eval/results-2.json'
-import results from '@/eval/results-3.json'
+import third from '@/eval/results-3.json'
+import results from '@/eval/results-4.json'
 import { interval } from '@/eval/score'
 
 export const metadata: Metadata = { title: 'Readback: how accurate is it?', description: 'Our test results, cost, speed and known limits.' }
@@ -22,7 +23,7 @@ const r = results as Record<string, unknown> as {
   centsPerRequest: Value; centsRequests: Value; secondsMedian: Value; secondsSlowest: Value; secondsRequests: Value; usersFinished: Value; usersTotal: Value
 }
 
-/** Each test has its own file and never changes afterwards. results-3.json belongs to this version. */
+/** Each test has its own file and never changes afterwards. results-4.json belongs to this version. */
 const share = (v: number, part: number, whole: number) => `${percent(v)} (${part} of ${whole})`
 
 /** Says who made the labels. If an AI did, that comes first. */
@@ -33,6 +34,9 @@ function method() {
   if (r.labelledBy[0].startsWith('person')) return `${start} Two people labelled each one by hand. ${scored}`
   return `${start} The labels were made by AI, not by people. Every request was read once by ${r.labelledBy.join(' and once by ')}, working alone with the same written instructions, and without our answers. ${scored} Readback also runs on Claude, so it may share their blind spots.`
 }
+
+/** Every Confirmed label of all four tests. */
+const total = { wrong: first.counts.wrong + second.counts.wrong + third.counts.wrong + results.counts.wrong, confirmed: first.counts.confirmed + second.counts.confirmed + third.counts.confirmed + results.counts.confirmed }
 
 const range = (part: number, whole: number) => interval(part, whole).map(x => (x * 100).toFixed(1)).join('% to ') + '%'
 
@@ -66,7 +70,7 @@ export default function Proof() {
         <p>
           {method()}
         </p>
-        {r.falseConfirmed.readback !== null && r.falseConfirmed.readback > 0.02 && <p className="miss">We missed our first target. We ran this test once, so the number stays.</p>}
+        <p className="miss">{r.falseConfirmed.readback !== null && r.falseConfirmed.readback > 0.02 ? 'We missed our first target. We ran this test once, so the number stays.' : `This test met both accuracy targets. The one before missed the first: ${third.counts.wrong} of ${third.counts.confirmed}. Over all four, ${total.wrong} of ${total.confirmed} Confirmed labels were wrong.`}</p>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Accuracy results">
           <table>
             <thead><tr><th scope="col">What we counted</th><th scope="col">Target</th><th scope="col">Readback</th><th scope="col">Simple word rules</th></tr></thead>
@@ -86,10 +90,13 @@ export default function Proof() {
                 The last row counts points left open in the brief. When Readback is unsure it asks, so it also asks about some things the client did say. A reply holds at most six questions, so fewer reach the client.
               </p>
               <p>
-                <b>It is our third test.</b> Each one used new requests and a newer version, and ran once. Wrongly Confirmed: {share(first.falseConfirmed.readback, first.counts.wrong, first.counts.confirmed)} in the first, {share(second.falseConfirmed.readback, second.counts.wrong, second.counts.confirmed)} in the second, {share(r.falseConfirmed.readback!, r.counts.wrong, r.counts.confirmed)} in this one. Together that is {first.counts.wrong + second.counts.wrong + r.counts.wrong} of {first.counts.confirmed + second.counts.confirmed + r.counts.confirmed}. The requests differ, so this doesn’t show which version is best.
+                <b>It is our fourth test.</b> Each one used new requests and a newer version, and ran once. Wrongly Confirmed: {share(first.falseConfirmed.readback, first.counts.wrong, first.counts.confirmed)} in the first, {share(second.falseConfirmed.readback, second.counts.wrong, second.counts.confirmed)} in the second, {share(third.falseConfirmed.readback, third.counts.wrong, third.counts.confirmed)} in the third, {share(r.falseConfirmed.readback!, r.counts.wrong, r.counts.confirmed)} in this one. The requests differ, so this doesn’t show which version is best.
               </p>
               <p>
-                <b>Other requests</b> are what a client asks for beyond the ten decisions, such as a booking page or a language. We counted those that both labellers had listed. One of the 25 texts turned out to describe finished work, not a request. Readback said so and wrote no brief, and its 11 “requests” count as missed here.
+                <b>Other requests</b> are what a client asks for beyond the ten decisions, such as a booking page or a language. We counted those that both labellers had listed.
+              </p>
+              <p>
+                <b>How we chose the 25.</b> The newest public posts that no earlier test had used. A separate AI first said yes or no to one question: does this ask for work on a website? Some are upkeep or marketing jobs, where the client settles little.
               </p>
             </details>
           </>

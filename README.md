@@ -142,41 +142,41 @@ We set our targets before we wrote any code, and we publish what we measure, goo
 
 | What we measure | Target | Result |
 |---|---|---|
-| Marked Confirmed when the client hadn't settled it | 2% or less | **4%** (1 of 25). We missed this one |
-| Real gaps it missed | 10% or less | **0.5%** (1 of 204) |
-| Asked about something the client did say | None, always shown | **27%** (9 of 33) |
-| Other requests that reached the brief, such as a booking page | None, always shown | **81%** (130 of 160) |
-| Time from paste to reply | 20 seconds or less | **6.8 seconds** in the middle case, 10.8 at most |
+| Marked Confirmed when the client hadn't settled it | 2% or less | **0%** (0 of 23). The test before missed it: 1 of 25 |
+| Real gaps it missed | 10% or less | **0%** (0 of 211) |
+| Asked about something the client did say | None, always shown | **26%** (8 of 31) |
+| Other requests that reached the brief, such as a booking page | None, always shown | **84%** (130 of 154) |
+| Time from paste to reply | 20 seconds or less | **6.3 seconds** in the middle case, 10.1 at most |
 | Cost of one review | About 4 US cents | **1.5 US cents** on average |
 | First-time users who finished alone | 4 of 5 | **4 of 4**, on an earlier version |
 | AI visitors who finished alone, on their first visit | None set | **5 of 5**, on an earlier version |
 
 Speed was timed on the live site with 8 public requests, and cost is the average of 25. Both were measured on 31 December 2026.
 
-**What these numbers can't show.** The sample is small. With 25 confirmed points and one mistake, the true rate of wrong ones could be anywhere from 0.7% to 19.5% (95% interval, wider in practice because points from one message are related). Simple word rules make no mistakes in the first two rows either, because they confirm almost nothing: they asked about everything the client had said.
+**What these numbers can't show.** The sample is small. With 23 confirmed points and no mistake, the true rate of wrong ones could still be as high as 14.3% (95% interval, wider in practice because points from one message are related). Over all four tests, 2 of 122 were wrong. Simple word rules make no mistakes in the first two rows either, because they confirm almost nothing: they asked about everything the client had said.
 
 **See every label.** [One page](https://readback-rouge.vercel.app/eval) shows all 25 requests against all ten decisions, with each mistake marked. It is counted from the published files, and `npm test` counts them again.
 
-**We changed the site after this test.** The clash check, the extra questions and four small fixes came later. They can lower a label or add a question. One addition can confirm more: code now also reads lists such as "Features:", and each item it finds must pass the same check. This test doesn't measure that yet.
+**What this test says about our newest parts.** Reading lists in code saved 4 of the 130 requests that reached the brief. The check for contradictions stayed quiet, because none of the 25 messages contained one, so it is tested only on messages we wrote.
 
-**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 237 of 250 points, and we scored those. Readback also runs on Claude, so it may share their blind spots.
+**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with written instructions and without Readback's answers. They agreed on 242 of 250 points, and we scored those. The labels were public on GitHub before the run. Readback also runs on Claude, so it may share their blind spots.
 
 <details>
 <summary><b>How we tested, and what else we learned</b></summary>
 <br>
 
-**How we tested accuracy.** We took public website requests that we had never seen, froze the code, and ran them once. We don't repeat a test for a better number.
+**How we tested accuracy.** We took the 25 newest public posts that no earlier test had used, after a separate AI had said yes or no to one question: does this ask for work on a website? We froze the code and ran them once. We don't repeat a test for a better number. Some posts are upkeep or marketing jobs, where the client settles little.
 
-**This is our third test.** Each one used new requests and a newer version. The requests differ, so this doesn't show which version is best.
+**This is our fourth test.** Each one used new requests and a newer version. The requests differ, so this doesn't show which version is best.
 
-| | First, 40 requests | Second, 40 requests | Third, 25 requests |
-|---|---|---|---|
-| Wrongly Confirmed | 1 of 44 | 0 of 30 | 1 of 25 |
-| Real gaps missed | 1 of 286 | 0 of 328 | 1 of 204 |
-| Asked although said | 13 of 56 | 11 of 41 | 9 of 33 |
-| Other requests kept | Not measured | Not measured | 130 of 160 |
+| | First, 40 requests | Second, 40 requests | Third, 25 requests | Fourth, 25 requests |
+|---|---|---|---|---|
+| Wrongly Confirmed | 1 of 44 | 0 of 30 | 1 of 25 | 0 of 23 |
+| Real gaps missed | 1 of 286 | 0 of 328 | 1 of 204 | 0 of 211 |
+| Asked although said | 13 of 56 | 11 of 41 | 9 of 33 | 8 of 31 |
+| Other requests kept | Not measured | Not measured | 130 of 160 | 130 of 154 |
 
-**Why we count other requests.** Blind judges asked for a booking page and a WhatsApp button, and the button vanished. Our first two tests could not see that. One of the 25 texts turned out to describe finished work, not a request. Readback said so and wrote no brief, and its 11 "requests" count as missed.
+**Why we count other requests.** Blind judges asked for a booking page and a WhatsApp button, and the button vanished. Our first two tests could not see that. In the third test, one of the 25 texts turned out to describe finished work, not a request. Readback said so and wrote no brief, and its 11 "requests" count as missed.
 
 **Five readers don't make it more accurate.** One reader with the second check did as well on 60 requests, and so did one strong model with a single prompt. The second check matters most: without it, 37 of 103 Confirmed labels were wrong. We keep five readers because they show what everybody assumes when nobody said it. The comparison is in [our audit page](docs/AUDIT.md#do-five-ai-readers-help).
 
@@ -190,7 +190,7 @@ Every label and answer is in [`eval/`](eval), and more is on the [accuracy page]
 
 **The five AI visitors are a separate group.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
-**678 unit tests** cover the label rules and everything around them. **44 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**680 unit tests** cover the label rules and everything around them. **44 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 An audit on 31 December found where our own site broke its promise. [What we changed, and what we didn't](docs/AUDIT.md).
 
@@ -212,9 +212,9 @@ Our research is open too: 20 labelled public requests and 280 reader answers in 
 | Guess first, two websites, the reply round (planned for Round 3) | Built early, because the event dropped that round |
 | Yes-or-no question when all readers guess the same | Changed. It put our guess in the client's mouth, so we ask openly |
 | Eight decisions | Changed to ten: what counts as finished, and the logo apart from the photos |
-| 2% or fewer false "Confirmed" labels | Missed in the last test: 1 of 25. Over all three: 2 of 99 |
+| 2% or fewer false "Confirmed" labels | Met in the last test: 0 of 23. Missed in the one before: 1 of 25. Over all four: 2 of 122 |
 | 10% or fewer gaps missed, 20 seconds or less | Met |
-| 60 new requests, labelled by hand twice | Changed. 105 requests in three tests, labelled twice by AI, not by hand |
+| 60 new requests, labelled by hand twice | Changed. 130 requests in four tests, labelled twice by AI, not by hand |
 | 4 of 5 first-time users finish alone | 4 of 4 |
 | Talk to three freelancers | Not done |
 | Publish the research data | Done, in [`data/research/`](data/research) |
