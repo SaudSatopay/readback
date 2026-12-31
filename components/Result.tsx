@@ -132,7 +132,7 @@ export function Result({ session, landing }: { session: Session; landing: boolea
           <Logo />
           {walk && <Steps rows={view.rows} at={at} turn={turn} />}
           <nav>
-            {(walk || left > 0) && <button type="button" className="link" onClick={() => setWalk(!walk)}>{walk ? 'See the brief' : 'One at a time'}</button>}
+            {(walk || left > 0) && <button type="button" className="link" onClick={() => setWalk(!walk, phone ? 'reply' : 'brief')}>{!walk ? 'One at a time' : phone ? 'Skip to reply' : 'See the brief'}</button>}
             {!(phone && walk) && <button type="button" className="link" onClick={newMessage}>New message</button>}
           </nav>
         </header>

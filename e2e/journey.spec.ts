@@ -24,6 +24,8 @@ async function open(page: Page, message = MESSAGE) {
 const settled = (page: Page) => page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || Number(a.effect?.getComputedTiming().endTime) > 5000))
 /** The second step: the reply. */
 const toReply = (page: Page) => page.getByRole('button', { name: 'Your reply', exact: true }).click()
+/** From the cards on a phone to the brief. The link goes to the reply first, because that is what people come for. */
+const toBrief = async (page: Page) => { await page.getByRole('button', { name: 'Skip to reply' }).click(); await page.getByRole('button', { name: 'The brief', exact: true }).click() }
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText())
 
 test.describe('on a computer', () => {
@@ -249,7 +251,7 @@ test.describe('on a phone', () => {
     await page.getByLabel('Your answer').fill('6 pages')
     await page.getByRole('button', { name: 'Save' }).click()
     await page.getByRole('button', { name: 'Ask this' }).click()
-    await page.getByRole('button', { name: 'See the brief' }).click()
+    await toBrief(page)
     await expect(page.getByRole('textbox', { name: 'Pages', exact: true })).toHaveValue('6 pages')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
@@ -271,7 +273,8 @@ for (const [name, width] of [['computer', 1440], ['tablet', 820], ['phone', 375]
     await expect(page.getByText(name === 'phone' ? '1 of 8' : 'of 12 points settled')).toBeVisible()
     await settled(page)
     await check()
-    await page.getByRole('button', { name: name === 'phone' ? 'See the brief' : 'One at a time' }).click()
+    if (name === 'phone') await toBrief(page)
+    else await page.getByRole('button', { name: 'One at a time' }).click()
     await settled(page)
     await check()
     if (name !== 'phone') await page.getByRole('button', { name: 'See the brief' }).click()
@@ -452,9 +455,9 @@ test.describe('when the client changes their mind', () => {
       await page.goto('/')
       await page.getByLabel('Client’s message').fill(MESSAGE)
       await page.getByRole('button', { name: 'Find what’s missing' }).click()
-      await expect(page.getByRole('button', { name: /See the brief|One at a time/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Skip to reply|One at a time/ })).toBeVisible()
       await settled(page)
-      if (width < 768) await page.getByRole('button', { name: 'See the brief' }).click()
+      if (width < 768) await toBrief(page)
       const long = `Replace the old deadline with 30 April 2027 ${'because of the festival season '.repeat(4)}`.trim()
       await answer(page, long, [heard('deadline', 'Deadline', long, '120', { category: 'date', does: 'replaces', text: '30 April 2027' })])
       await expect(page.getByText('1 point is updated')).toBeVisible()
@@ -498,7 +501,7 @@ test.describe('what the client asks for, and asks you', () => {
     await page.goto('/')
     await page.getByLabel('Client’s message').fill(ASKED)
     await page.getByRole('button', { name: 'Find what’s missing' }).click()
-    await expect(page.getByRole('button', { name: 'Skip to your reply' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Skip to reply' })).toBeInViewport({ ratio: 1 })
     await settled(page)
     for (let i = 0; i < 12 && !(await page.getByRole('heading', { name: 'They asked you.' }).isVisible()); i++) { await page.locator('.walk-actions .big').click(); await settled(page) }
     await page.getByRole('button', { name: 'Answer it' }).click()
@@ -506,7 +509,7 @@ test.describe('what the client asks for, and asks you', () => {
     await page.getByRole('button', { name: 'Save' }).click()
     await settled(page)
     await page.goto('/')
-    await page.getByRole('button', { name: 'Skip to your reply' }).click()
+    await page.getByRole('button', { name: 'Skip to reply' }).click()
     await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/You asked “Can you do it under 15k\?” Yes/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
