@@ -62,19 +62,19 @@
         "answers": [
           {
             "reader": "freelancer",
-            "answer": "7"
+            "answer": "6"
           },
           {
             "reader": "studio",
-            "answer": "7"
+            "answer": "5"
           },
           {
             "reader": "shop",
-            "answer": "7"
+            "answer": "6"
           },
           {
             "reader": "budget",
-            "answer": "7"
+            "answer": "5"
           },
           {
             "reader": "agency",
@@ -85,7 +85,7 @@
         "trace": {
           "quoted": 5,
           "total": 5,
-          "verdict": "partly",
+          "verdict": "settles",
           "rule": "The client gave a range, not one answer"
         }
       },
@@ -131,7 +131,7 @@
         "id": "text_by",
         "kind": "decision",
         "title": "Page text",
-        "label": "assumed",
+        "label": "open",
         "category": "responsibility",
         "quote": null,
         "span": null,
@@ -154,7 +154,7 @@
           },
           {
             "reader": "agency",
-            "answer": "client"
+            "answer": "builder"
           }
         ],
         "question": "Who will write the text?",
@@ -162,7 +162,7 @@
           "quoted": 0,
           "total": 5,
           "verdict": "failed",
-          "rule": "No reader could quote the client, yet all five gave the same answer"
+          "rule": "No reader could quote the client, and the answers differ"
         }
       },
       {
@@ -332,9 +332,9 @@
         "title": "Editing it later",
         "label": "unclear",
         "category": "feature",
-        "quote": "Make it modern and easy to update",
+        "quote": "easy to update",
         "span": {
-          "start": 210,
+          "start": 229,
           "end": 243
         },
         "answers": [
@@ -359,7 +359,7 @@
             "answer": "yes"
           }
         ],
-        "question": "You wrote “Make it modern and easy to update”. Do you want to edit the site yourself later?",
+        "question": "You wrote “easy to update”. Do you want to edit the site yourself later?",
         "trace": {
           "quoted": 5,
           "total": 5,
@@ -368,15 +368,53 @@
         }
       },
       {
+        "id": "logo",
+        "kind": "decision",
+        "title": "Logo",
+        "label": "open",
+        "category": "responsibility",
+        "quote": null,
+        "span": null,
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "needs_one"
+          },
+          {
+            "reader": "studio",
+            "answer": "has_one"
+          },
+          {
+            "reader": "shop",
+            "answer": "needs_one"
+          },
+          {
+            "reader": "budget",
+            "answer": "needs_one"
+          },
+          {
+            "reader": "agency",
+            "answer": "needs_one"
+          }
+        ],
+        "question": "Do you already have a logo?",
+        "trace": {
+          "quoted": 0,
+          "total": 5,
+          "verdict": "failed",
+          "rule": "No reader could quote the client, and the answers differ"
+        }
+      },
+      {
         "id": "stated-0",
         "kind": "stated",
-        "title": "Core pages",
+        "title": "Core page list",
         "label": "confirmed",
         "category": "deliverable",
-        "quote": "Core pages are Home, Menu, About and Contact, with a contact form",
+        "quote": "Core pages are Home, Menu, About and Contact",
         "span": {
           "start": 65,
-          "end": 130
+          "end": 109
         },
         "answers": [],
         "question": null,

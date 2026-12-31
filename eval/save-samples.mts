@@ -1,11 +1,12 @@
 /**
  * Runs the three examples through the real AI and saves the results, so they always open.
- * Costs about three requests. Run: npm run samples
+ * Costs about three requests. Run: npm run samples -- [only these]
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { runReview } from '../lib/review'
 
-for (const id of ['vague', 'typical', 'detailed']) {
+const only = process.argv.slice(2)
+for (const id of ['vague', 'typical', 'detailed'].filter(x => !only.length || only.includes(x))) {
   const file = `data/samples/${id}.json`
   const sample = JSON.parse(readFileSync(file, 'utf8'))
   const review = await runReview(sample.message, () => {})

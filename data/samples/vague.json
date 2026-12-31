@@ -25,7 +25,7 @@
           },
           {
             "reader": "studio",
-            "answer": "30"
+            "answer": "14"
           },
           {
             "reader": "shop",
@@ -42,10 +42,10 @@
         ],
         "question": "You wrote “quickly”. What date do you need this by?",
         "trace": {
-          "quoted": 2,
+          "quoted": 1,
           "total": 5,
           "verdict": "partly",
-          "rule": "Only two of five readers could quote the client"
+          "rule": "Only one of five readers could quote the client"
         }
       },
       {
@@ -128,7 +128,7 @@
         "id": "text_by",
         "kind": "decision",
         "title": "Page text",
-        "label": "open",
+        "label": "assumed",
         "category": "responsibility",
         "quote": null,
         "span": null,
@@ -143,11 +143,11 @@
           },
           {
             "reader": "shop",
-            "answer": "client"
+            "answer": "builder"
           },
           {
             "reader": "budget",
-            "answer": "client"
+            "answer": "builder"
           },
           {
             "reader": "agency",
@@ -159,7 +159,7 @@
           "quoted": 0,
           "total": 5,
           "verdict": "failed",
-          "rule": "No reader could quote the client, and the answers differ"
+          "rule": "No reader could quote the client, yet all five gave the same answer"
         }
       },
       {
@@ -173,23 +173,23 @@
         "answers": [
           {
             "reader": "freelancer",
-            "answer": "client"
+            "answer": "builder"
           },
           {
             "reader": "studio",
-            "answer": "client"
+            "answer": "builder"
           },
           {
             "reader": "shop",
-            "answer": "client"
+            "answer": "builder"
           },
           {
             "reader": "budget",
-            "answer": "client"
+            "answer": "builder"
           },
           {
             "reader": "agency",
-            "answer": "client"
+            "answer": "builder"
           }
         ],
         "question": "Who will supply the photos?",
@@ -242,7 +242,7 @@
         "id": "finished_when",
         "kind": "decision",
         "title": "What counts as finished",
-        "label": "open",
+        "label": "assumed",
         "category": "constraint",
         "quote": null,
         "span": null,
@@ -253,7 +253,7 @@
           },
           {
             "reader": "studio",
-            "answer": "client_approves"
+            "answer": "site_live"
           },
           {
             "reader": "shop",
@@ -273,21 +273,21 @@
           "quoted": 0,
           "total": 5,
           "verdict": "failed",
-          "rule": "No reader could quote the client, and the answers differ"
+          "rule": "No reader could quote the client, yet all five gave the same answer"
         }
       },
       {
         "id": "enquiry_form",
         "kind": "decision",
         "title": "Contact form",
-        "label": "open",
+        "label": "assumed",
         "category": "feature",
         "quote": null,
         "span": null,
         "answers": [
           {
             "reader": "freelancer",
-            "answer": "no"
+            "answer": "yes"
           },
           {
             "reader": "studio",
@@ -295,7 +295,7 @@
           },
           {
             "reader": "shop",
-            "answer": "no"
+            "answer": "yes"
           },
           {
             "reader": "budget",
@@ -311,7 +311,7 @@
           "quoted": 0,
           "total": 5,
           "verdict": "failed",
-          "rule": "No reader could quote the client, and the answers differ"
+          "rule": "No reader could quote the client, yet all five gave the same answer"
         }
       },
       {
@@ -345,6 +345,44 @@
           }
         ],
         "question": "Do you want to edit the site yourself later?",
+        "trace": {
+          "quoted": 0,
+          "total": 5,
+          "verdict": "failed",
+          "rule": "No reader could quote the client, yet all five gave the same answer"
+        }
+      },
+      {
+        "id": "logo",
+        "kind": "decision",
+        "title": "Logo",
+        "label": "assumed",
+        "category": "responsibility",
+        "quote": null,
+        "span": null,
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "needs_one"
+          },
+          {
+            "reader": "studio",
+            "answer": "needs_one"
+          },
+          {
+            "reader": "shop",
+            "answer": "needs_one"
+          },
+          {
+            "reader": "budget",
+            "answer": "needs_one"
+          },
+          {
+            "reader": "agency",
+            "answer": "needs_one"
+          }
+        ],
+        "question": "Do you already have a logo?",
         "trace": {
           "quoted": 0,
           "total": 5,

@@ -9,7 +9,7 @@ describe.each(SAMPLES)('saved example: $id', ({ message, review }) => {
   test('is a real, complete AI result', () => {
     expect(review).toMatchObject({ mode: 'saved', readers: 5, scope: 'website' })
     expect(review!.failed).toBeUndefined()
-    expect(review!.points.filter(p => p.kind === 'decision')).toHaveLength(9)
+    expect(review!.points.filter(p => p.kind === 'decision')).toHaveLength(10)
   })
   test('every quote is in the message, exactly where it says', () => {
     for (const p of review!.points.filter(p => p.quote)) {

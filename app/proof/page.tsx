@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Logo, Scene } from '@/components/Shared'
-import results from '@/eval/results.json'
+import first from '@/eval/results.json'
+import results from '@/eval/results-2.json'
 import { interval } from '@/eval/score'
 
 export const metadata: Metadata = { title: 'Readback: how accurate is it?', description: 'Our test results, cost, speed and known limits.' }
@@ -16,6 +17,9 @@ const r = results as Record<string, unknown> as {
   falseConfirmed: Record<'readback' | 'rules', Value>; gapsMissed: Record<'readback' | 'rules', Value>; overAsked: Record<'readback' | 'rules', Value>
   centsPerRequest: Value; centsRequests: Value; secondsMedian: Value; secondsSlowest: Value; secondsRequests: Value; usersFinished: Value; usersTotal: Value
 }
+
+/** results.json holds the first test and never changes. results-2.json is the test of this version. */
+const share = (v: number, part: number, whole: number) => `${percent(v)} (${part} of ${whole})`
 
 /** Says who made the labels. If an AI did, that comes first. */
 function method() {
@@ -37,7 +41,7 @@ export default function Proof() {
   const rest = [
     { name: 'Cost of one review', target: 'About 4 US cents', value: r.centsPerRequest === null ? NONE : `${r.centsPerRequest.toFixed(1)} US cents, the average of ${r.centsRequests} public requests` },
     { name: 'Time from paste to reply', target: '20 seconds or less', value: r.secondsMedian === null || r.secondsSlowest === null ? NONE : `${r.secondsMedian.toFixed(1)} seconds in the middle case, ${r.secondsSlowest.toFixed(1)} at most, for ${r.secondsRequests} public requests on this site` },
-    { name: 'AI visitors who finished alone, on their first visit', target: 'None set', value: r.aiVisitorsFinished === null ? NONE : `${r.aiVisitorsFinished} of ${r.aiVisitorsTotal}` },
+    { name: 'AI visitors who finished alone, on their first visit to an earlier version', target: 'None set', value: r.aiVisitorsFinished === null ? NONE : `${r.aiVisitorsFinished} of ${r.aiVisitorsTotal}` },
     { name: 'First-time users who finished alone', target: '4 of 5', value: r.usersFinished === null ? 'Not tested with people yet' : `${r.usersFinished} of ${r.usersTotal}` },
   ]
   return (
@@ -57,7 +61,7 @@ export default function Proof() {
         <p>
           {method()}
         </p>
-        {r.falseConfirmed.readback !== null && r.falseConfirmed.readback > 0.02 && <p className="miss">We just missed our first target. We ran this test once, so the number stays. When Readback is unsure it asks, which is why it also asks about some things the client did say.</p>}
+        {r.falseConfirmed.readback !== null && r.falseConfirmed.readback > 0.02 && <p className="miss">We missed our first target. We ran this test once, so the number stays.</p>}
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Accuracy results">
           <table>
             <thead><tr><th scope="col">What we counted</th><th scope="col">Target</th><th scope="col">Readback</th><th scope="col">Simple word rules</th></tr></thead>
@@ -67,15 +71,25 @@ export default function Proof() {
         {r.counts && (
           <>
             <p>
-              <b>One wrong label is behind both of the first two numbers.</b> {r.counts.wrong} of {r.counts.confirmed} asks how often a Confirmed label is wrong. {r.counts.wrong} of {r.counts.gaps} asks how many real gaps were closed by mistake.
-              The last row counts points left open in the brief. A reply holds at most six questions, so fewer reach the client.
+              <b>The first two rows count the same mistakes.</b> {r.counts.wrong} of {r.counts.confirmed} asks how often a Confirmed label is wrong. {r.counts.wrong} of {r.counts.gaps} asks how many real gaps were closed by mistake.
+              The last row counts points left open in the brief. When Readback is unsure it asks, so it also asks about some things the client did say. A reply holds at most six questions, so fewer reach the client.
             </p>
             <p>
-              <b>This sample is small.</b> With {r.counts.confirmed} confirmed points, the true rate of wrong ones could be anywhere from {range(r.counts.wrong, r.counts.confirmed)}. Points from one message are related, so the real range is wider still. This test can neither prove nor rule out our 2% target.
+              <b>This sample is small.</b> With {r.counts.confirmed} confirmed points, the true rate of wrong ones could be anywhere from {range(r.counts.wrong, r.counts.confirmed)}. Points from one message are related, so the real range is wider still. This test can’t prove our 2% target. That would take about 180 confirmed points without a mistake.
             </p>
-            {r.date === '2026-12-31' && <p><b>It describes the version of 31 December, 16:12.</b> We changed how payments, logos and page lists are read after that, and have not tested the new version on fresh requests yet.</p>}
+            <p>
+              <b>It is our second test.</b> The first one, of an earlier version on 40 other requests, had {share(first.falseConfirmed.readback, first.counts.wrong, first.counts.confirmed)} wrongly Confirmed, {share(first.gapsMissed.readback, first.counts.wrong, first.counts.gaps)} of real gaps missed, and asked about {share(first.overAsked.readback, first.counts.asked, first.counts.said)} of what the client did say. The requests differ, so the two results don’t prove that the new version is better.
+            </p>
           </>
         )}
+      </section>
+
+      <section>
+        <h2>Do five AI readers help?</h2>
+        <p>
+          Not with accuracy. On 60 earlier requests, one reader with the second check did as well: 1 wrong of 55 Confirmed labels, against 1 of 53 with five readers. One strong model with a single prompt also had 1 of 53.
+          The second check matters most. Without it, 37 of 103 were wrong. We keep five readers because they show what everybody assumes when nobody said it.
+        </p>
       </section>
 
       <section>

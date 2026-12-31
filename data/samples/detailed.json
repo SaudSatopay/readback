@@ -377,7 +377,48 @@
         }
       },
       {
-        "id": "stated-4",
+        "id": "logo",
+        "kind": "decision",
+        "title": "Logo",
+        "label": "confirmed",
+        "category": "responsibility",
+        "quote": "send you our logo and photos",
+        "span": {
+          "start": 259,
+          "end": 287
+        },
+        "answers": [
+          {
+            "reader": "freelancer",
+            "answer": "has_one"
+          },
+          {
+            "reader": "studio",
+            "answer": "has_one"
+          },
+          {
+            "reader": "shop",
+            "answer": "has_one"
+          },
+          {
+            "reader": "budget",
+            "answer": "has_one"
+          },
+          {
+            "reader": "agency",
+            "answer": "has_one"
+          }
+        ],
+        "question": null,
+        "trace": {
+          "quoted": 5,
+          "total": 5,
+          "verdict": "settles",
+          "rule": "Five of five readers quoted the client, and the check agreed"
+        }
+      },
+      {
+        "id": "stated-1",
         "kind": "stated",
         "title": "Budget",
         "label": "confirmed",
@@ -386,26 +427,6 @@
         "span": {
           "start": 499,
           "end": 520
-        },
-        "answers": [],
-        "question": null,
-        "trace": {
-          "quoted": 1,
-          "total": 1,
-          "verdict": "settles",
-          "rule": "The client states this, and the check agreed"
-        }
-      },
-      {
-        "id": "stated-5",
-        "kind": "stated",
-        "title": "Own domain",
-        "label": "confirmed",
-        "category": "constraint",
-        "quote": "all six pages are live on our own domain",
-        "span": {
-          "start": 553,
-          "end": 593
         },
         "answers": [],
         "question": null,

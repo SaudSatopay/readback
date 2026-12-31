@@ -50,7 +50,7 @@ We checked the audit before following it, and found more:
 
 - **More payment and design decisions.** The audit suggested separate states for checkout, links, deposits, fonts and more. That would mean more questions for every client. We added one decision, the logo.
 - **Changing the old score.** At least one of the 14 mismatches in our first accuracy test looks like a wrong label, not a wrong answer. We left the published result as it was.
-- **Proving the 2% target.** With about 40 confirmed points no test can do that. It would take about 184 of them without a single mistake.
+- **Proving the 2% target.** With about 40 confirmed points no test can do that. It would take about 180 of them without a single mistake.
 
 <!-- RESULTS -->
 

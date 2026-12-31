@@ -65,6 +65,9 @@ describe('7 and 10. stated extras', () => {
     const [blog] = await run('We need a website. We do not want a blog on it.', { category: 'feature', text: 'Blog', quote: 'a blog' })
     expect(blog.label).toBe('unclear')
   })
+  test.each([['Core pages are Home, Menu, About and Contact', 'confirmed'], ['a page about our history', 'confirmed'], ['a budget of about ₹40,000', 'unclear'], ['around 40 products', 'unclear'], ['roughly the same menu', 'unclear']])('"about" is doubt only before a number: %s', async (quote, label) => {
+    expect((await run(`We need a website. ${quote}.`, { category: 'deliverable', text: 'Detail', quote }))[0].label).toBe(label)
+  })
   test('the check sees the whole sentence', async () => {
     await run('We need a website with a blog for news.', { category: 'feature', text: 'Blog', quote: 'a blog' })
     expect(checkQuotes.mock.calls[0][0][0].sentence).toBe('We need a website with a blog for news.')

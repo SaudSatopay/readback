@@ -31,7 +31,8 @@ export function locate(items: Stated['items'], message: string, prefix = 'stated
 }
 
 export const overlaps = (a: Span, b: Span) => a.start < b.end && a.end > b.start
-export const INEXACT = /\b(?:about|around|approx\w*|roughly|nearly|almost|maybe|perhaps|probably|possibly|ideally|hopefully|preferably|not sure|might|or so|some kind)\b/i
+/** Doubt in a detail. "About" counts only before a number, because it is also the name of a page. */
+export const INEXACT = /\b(?:about|around)\s+(?:a |an )?(?:[₹$€£]|rs\b|inr\b|usd\b|\d|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|dozen\b|week\b|month\b)|\b(?:approx\w*|roughly|nearly|almost|maybe|perhaps|probably|possibly|ideally|hopefully|preferably|not sure|might|or so|some kind)\b/i
 
 /** Two spans are the same point when they share most of the longer one. */
 export function same(a: Span, b: Span) {
