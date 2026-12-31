@@ -78,7 +78,7 @@
             "answer": "5"
           }
         ],
-        "question": "The site would have 5 pages. Is that right?",
+        "question": "Which pages do you need, and how many in total?",
         "trace": {
           "quoted": 0,
           "total": 5,
@@ -116,7 +116,7 @@
             "answer": "no"
           }
         ],
-        "question": "Nobody needs to pay on the site. Is that right?",
+        "question": "Should visitors be able to pay on the site?",
         "trace": {
           "quoted": 0,
           "total": 5,
@@ -165,7 +165,7 @@
       {
         "id": "photos_by",
         "kind": "decision",
-        "title": "Photos and logo",
+        "title": "Photos",
         "label": "assumed",
         "category": "responsibility",
         "quote": null,
@@ -192,7 +192,7 @@
             "answer": "client"
           }
         ],
-        "question": "You will send the photos and logo. Is that right?",
+        "question": "Who will supply the photos?",
         "trace": {
           "quoted": 0,
           "total": 5,
@@ -230,7 +230,7 @@
             "answer": "2"
           }
         ],
-        "question": "The price would cover 2 rounds of changes. Is that right?",
+        "question": "How many rounds of changes do you expect?",
         "trace": {
           "quoted": 0,
           "total": 5,
@@ -344,7 +344,7 @@
             "answer": "no"
           }
         ],
-        "question": "You don’t need to edit the site yourself later. Is that right?",
+        "question": "Do you want to edit the site yourself later?",
         "trace": {
           "quoted": 0,
           "total": 5,

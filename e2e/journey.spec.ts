@@ -32,7 +32,7 @@ test.describe('on a computer', () => {
   test('paste, review, open a marker, edit, tick, copy the brief and the reply', async ({ page }) => {
     await mock(page)
     await open(page)
-    await expect(page.getByText('4 of 11 points settled')).toBeVisible()
+    await expect(page.getByText('4 of 12 points settled')).toBeVisible()
     await expect(page.getByLabel('Client’s message')).toContainText('Crumb & Co')
 
     await page.getByRole('button', { name: /^Rounds of changes/ }).click()
@@ -41,7 +41,7 @@ test.describe('on a computer', () => {
     await expect(page.getByText('20 of 20 real requests leave this out too.')).toBeVisible()
 
     await page.getByRole('textbox', { name: 'Rounds of changes' }).fill('Two rounds, agreed by phone')
-    await expect(page.getByText('5 of 11 points settled')).toBeVisible()
+    await expect(page.getByText('5 of 12 points settled')).toBeVisible()
     await page.locator('summary', { hasText: 'Checklist' }).click()
     await page.getByRole('checkbox', { name: /Contact form/ }).check()
 
@@ -105,13 +105,13 @@ test.describe('on a computer', () => {
     await page.getByLabel('Client’s answer').fill('6 pages please')
     await page.getByRole('button', { name: 'Update the brief' }).click()
     await expect(page.getByText('We couldn’t read that answer')).toBeVisible()
-    await expect(page.getByText('4 of 11 points settled')).toBeVisible()
+    await expect(page.getByText('4 of 12 points settled')).toBeVisible()
     await page.unroute('**/api/reply')
     await page.route('**/api/reply', r => r.fulfill({ json: { points: [{
       id: 'pages', kind: 'decision', title: 'Pages', label: 'confirmed', category: 'deliverable', quote: '6 pages', span: { start: 0, end: 7 }, answers: [], question: null, from: 'reply', value: '6',
       trace: { quoted: 1, total: 1, verdict: 'settles', rule: 'The client’s reply answers this, and the check agreed' } }] } }))
     await page.getByRole('button', { name: 'Update the brief' }).click()
-    await expect(page.getByText('5 of 11 points settled')).toBeVisible()
+    await expect(page.getByText('5 of 12 points settled')).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/^Hi, thanks for the answers/)
     await page.getByRole('button', { name: 'The brief', exact: true }).click()
     await expect(page.getByRole('textbox', { name: 'Pages', exact: true })).toHaveValue('6 pages')
@@ -233,7 +233,7 @@ test.describe('on a phone', () => {
     expect(await page.locator('.walk-shade').evaluate(e => getComputedStyle(e).viewTransitionName)).toBe('shade')
     expect(await layers.jsonValue()).not.toMatch(/new\(shade\)/)
     await settled(page)
-    await expect(page.getByText('2 of 7')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByText('2 of 8')).toBeInViewport({ ratio: 1 })
     await page.getByRole('button', { name: 'Previous point' }).click()
     await expect(page.getByRole('heading', { name: '“5–10 page” is a range.' })).toBeVisible()
   })
@@ -268,7 +268,7 @@ for (const [name, width] of [['computer', 1440], ['tablet', 820], ['phone', 375]
     await check()
     await page.getByLabel('Client’s message').fill(MESSAGE)
     await page.getByRole('button', { name: 'Find what’s missing' }).click()
-    await expect(page.getByText(name === 'phone' ? '1 of 7' : 'of 11 points settled')).toBeVisible()
+    await expect(page.getByText(name === 'phone' ? '1 of 8' : 'of 12 points settled')).toBeVisible()
     await settled(page)
     await check()
     await page.getByRole('button', { name: name === 'phone' ? 'See the brief' : 'One at a time' }).click()
@@ -310,7 +310,7 @@ test('every card of the walk-through has its own picture, and dawn waits until n
   await page.getByRole('button', { name: 'Use backup mode' }).click()
   await page.getByRole('button', { name: 'One at a time' }).click()
   const picture = () => page.locator('.walk-film').evaluate(e => getComputedStyle(e).backgroundImage.match(/film\/([^"]+)/)?.[1])
-  for (const name of ['w1.webp', 'w2.webp', ...[3, 4, 5, 6, 7, 8, 9, 10].map(n => `y${n}.webp`)]) {
+  for (const name of ['w1.webp', 'w2.webp', ...[3, 4, 5, 6, 7, 8, 9, 10, 11].map(n => `y${n}.webp`)]) {
     await expect.poll(picture).toBe(name)
     await settled(page)
     await page.locator('.walk-actions .big').click()
@@ -375,4 +375,85 @@ test('the proof page shows a result or says it is not measured', async ({ page }
   const cells = await page.locator('td').allTextContents()
   expect(cells.every(c => c.trim())).toBe(true)
   expect(cells.join()).not.toMatch(/null|NaN|undefined/)
+})
+
+/** What the server would return for "make it 6 pages" and friends. */
+const heard = (id: string, title: string, quote: string, value: string, more = {}) => ({
+  id, kind: 'decision', title, label: 'confirmed', category: 'deliverable', quote, span: { start: 0, end: quote.length }, answers: [], question: null, from: 'reply', value, said: quote, near: quote,
+  trace: { quoted: 1, total: 1, verdict: 'settles', rule: 'The client’s reply answers this, and the check agreed' }, ...more,
+})
+const answer = async (page: Page, text: string, points: object[]) => {
+  await page.unroute('**/api/reply').catch(() => {})
+  await page.route('**/api/reply', r => r.fulfill({ json: { points } }))
+  await toReply(page)
+  if (!(await page.getByLabel('Client’s answer').isVisible())) await page.getByRole('button', { name: 'Paste their answer' }).click()
+  await page.getByLabel('Client’s answer').fill(text)
+  await page.getByRole('button', { name: 'Update the brief' }).click()
+}
+
+test.describe('when the client changes their mind', () => {
+  test.beforeEach(({ context }) => context.grantPermissions(['clipboard-read', 'clipboard-write']))
+
+  test('a clear change updates every copy of the brief, keeps the old answer, and can be undone', async ({ page }) => {
+    await mock(page)
+    await open(page)
+    const text = 'Replace the old deadline with 30 April 2027.'
+    await answer(page, text, [heard('deadline', 'Deadline', text, '120', { category: 'date', change: 'replace' })])
+    await expect(page.getByText('1 point is updated, so check if your price changes.')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/^Hi, thanks for the answers\. Noted the changes to the deadline\. A few more questions:/)
+    await page.getByRole('button', { name: 'Copy reply' }).click()
+    await expect.poll(() => clipboard(page)).toContain('Noted the changes to the deadline')
+    expect(await clipboard(page)).not.toMatch(/Which one is right|exact quote|is that right/i)
+
+    await page.getByRole('button', { name: 'The brief', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: 'Deadline' })).toHaveValue('30 April 2027')
+    await page.getByRole('button', { name: /^Deadline/ }).click()
+    const past = page.getByLabel('Earlier answers')
+    await expect(past).toContainText('We open on 20 January, so it should be live by then')
+    await expect(past).toContainText('30 April 2027')
+    await page.getByText('Save the brief').click()
+    await page.getByRole('button', { name: 'Copy brief' }).click()
+    await expect.poll(() => clipboard(page)).toContain('Deadline: 30 April 2027')
+    expect(await clipboard(page)).not.toContain('20 January')
+
+    await page.reload()
+    await expect(page.getByRole('textbox', { name: 'Deadline' })).toHaveValue('30 April 2027')
+    await page.getByRole('button', { name: /^Deadline/ }).click()
+    await page.getByRole('button', { name: /^Go back to/ }).click()
+    await expect(page.getByRole('textbox', { name: 'Deadline' })).toHaveValue('We open on 20 January, so it should be live by then')
+    await expect(page.getByLabel('Earlier answers')).toContainText('You put the older answer back')
+  })
+
+  test('a real contradiction is asked about, and what the user typed elsewhere stays', async ({ page }) => {
+    await mock(page)
+    await open(page)
+    await page.getByRole('textbox', { name: 'Payments' }).fill('No payments')
+    await answer(page, 'We need it by 5 May 2027.', [heard('deadline', 'Deadline', 'We need it by 5 May 2027', '125', { category: 'date' })])
+    await expect(page.getByText('1 point changed and needs another look.')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveValue(/First you wrote “We open on 20 January, so it should be live by then”, then “We need it by 5 May 2027”\. Which one is right\?/)
+    await page.getByRole('button', { name: 'The brief', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: 'Payments' })).toHaveValue('No payments')
+  })
+
+  for (const width of [320, 375, 390, 768, 1024, 1440])
+    test(`the history fits and stays accessible at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 860 })
+      await mock(page)
+      await page.goto('/')
+      await page.getByLabel('Client’s message').fill(MESSAGE)
+      await page.getByRole('button', { name: 'Find what’s missing' }).click()
+      await expect(page.getByRole('button', { name: /See the brief|One at a time/ })).toBeVisible()
+      await settled(page)
+      if (width < 768) await page.getByRole('button', { name: 'See the brief' }).click()
+      const long = `Replace the old deadline with 30 April 2027 ${'because of the festival season '.repeat(4)}`.trim()
+      await answer(page, long, [heard('deadline', 'Deadline', long, '120', { category: 'date', change: 'replace' })])
+      await expect(page.getByText('1 point is updated')).toBeVisible()
+      await page.getByRole('button', { name: 'The brief', exact: true }).click()
+      await page.getByRole('button', { name: /^Deadline/ }).click()
+      await expect(page.getByLabel('Earlier answers')).toBeVisible()
+      await settled(page)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' | ')}`)).toEqual([])
+    })
 })

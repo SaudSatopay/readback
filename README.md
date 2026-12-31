@@ -34,11 +34,16 @@ There is one rule: **only the client's own words can settle a point.** Agreement
 |:-:|---|---|---|
 | <img src="docs/confirmed.webp" width="34" alt=""> | **Confirmed** | The client's words settle it | Puts it in the brief, with the quote |
 | <img src="docs/unclear.webp" width="34" alt=""> | **Unclear** | Their words leave room: "5–10 pages", "ASAP", "modern" | Asks which one they mean |
-| <img src="docs/missing.webp" width="34" alt=""> | **Missing** | They never mentioned it | Asks, and shows what the readers assumed |
+| <img src="docs/missing.webp" width="34" alt=""> | **Missing** | They never mentioned it | Asks an open question, and shows you what the readers assumed |
 
 <img src="docs/laptop.webp" width="100%" alt="A laptop shows the brief beside the client's message: seven things still open. A phone shows the reply.">
 
-When the client answers, paste that too. Settled points clear, and if the answer contradicts the first message, the point opens again.
+When the client answers, paste that too:
+
+- **A clear change is taken.** "Make it 4 pages, adding About" updates the brief. The old answer stays on record, and one click brings it back.
+- **A maybe changes nothing.** "6 pages if the budget allows" is shown to you, and the agreed answer stays.
+- **A contradiction is asked about.** A different answer without any sign of a change goes back to the client.
+- **Anything new is added.** "We also need a blog" becomes a new line.
 
 <details>
 <summary><b>Everything else inside</b></summary>
@@ -48,6 +53,7 @@ When the client answers, paste that too. Settled points clear, and if the answer
 - Guess first: say what you would build while the AI reads, then see which answers the client really gave.
 - Two websites: the smallest and the largest one that fit the same message.
 - "How we decided" for every label.
+- The reply never contains a guess, a price or a promise. What the AI readers assumed is shown only to you.
 - Three tones for the reply, and copy, download and print for the brief.
 - Backup mode: if the AI doesn't answer, simple rules read the message, and the site says so.
 
@@ -55,10 +61,11 @@ When the client answers, paste that too. Settled points clear, and if the answer
 
 <h2><img src="docs/3-how-it-works.webp" width="100%" alt="3. How it works"></h2>
 
-<img src="docs/pipeline.webp" width="100%" alt="AI finds, code decides. 1 Hide: emails, phone numbers and links never leave the browser. 2 Read: five AI readers plan the job, each on its own. 3 Match: code finds every quote in the message, word for word. 4 Check: a stronger model asks if the quote really settles it. 5 Label: fixed rules decide. If the AI fails, nothing gets confirmed.">
+<img src="docs/pipeline.webp" width="100%" alt="AI finds, code decides. 1 Hide: emails, phone numbers and links never leave the browser. 2 Read: five AI readers plan the job, each on its own. 3 Match: code finds every quote in the message, word for word. 4 Check: a stronger model asks if the quote really settles it. 5 Label: fixed rules decide. If the check fails, nothing gets confirmed.">
 
 - **The AI collects evidence and code decides.** The label rules are plain functions, so we can test them exactly.
-- **Failure never confirms.** If the check fails, is refused or times out, the point is Unclear at best.
+- **A failed check never confirms.** If it fails, is refused or times out, the point is Unclear at best. If the readers fail, backup mode takes over: simple rules that can confirm only one exact page count or one exact date, and the site says so.
+- **A quote settles only what it talks about.** "No online orders" says nothing about payments, and "we'll send photos" says nothing about a logo. Code checks this, whatever the AI says.
 - **A quote is judged with its sentence.** "We do not want a blog" must not confirm "a blog".
 
 <details>
@@ -77,7 +84,7 @@ When the client answers, paste that too. Settled points clear, and if the answer
 | Screens | [`components/`](components), [`lib/session.ts`](lib/session.ts) |
 | 3D scenes and film | [`art/`](art) |
 
-Nine decisions are checked: deadline, pages, payments, page text, photos, rounds of changes, what "finished" means, contact form, and who edits the site later.
+Ten decisions are checked: deadline, pages, payments, page text, photos, logo, rounds of changes, what "finished" means, contact form, and who edits the site later. The client's other details, such as a budget, become lines of their own, so the site can show 11 or 12 points.
 
 </details>
 
@@ -128,7 +135,9 @@ Speed was timed on the live site with 20 public requests. Cost is the average of
 
 **How we tested accuracy.** We took 60 public website requests, tuned on 20, then ran the other 40 once. The run is final: we didn't repeat it for a better number.
 
-**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with the instructions we had written for people, and without Readback's answers. They agreed on 342 of the 360 final points, and we scored those. Readback also runs on Claude, so it may share their blind spots. Every label is in [`eval/labels.csv`](eval/labels.csv), and more is on the [accuracy page](https://readback-rouge.vercel.app/proof).
+**AI made the labels, not people.** We had planned to label by hand and ran out of time. Every request was read once by Claude Sonnet 5.6 and once by Claude Opus 5.6, working alone with the instructions we had written for people, and without Readback's answers. They agreed on 342 of the 360 final points, and we scored those. Readback also runs on Claude, so it may share their blind spots. **What the numbers can't show.** One wrong label is behind both of the first two rows. With 44 confirmed points, the true rate of wrong ones could be anywhere from 0.4% to 11.8% (95% interval, wider in practice because points from one message are related). The test describes the version of 31 December, 16:12. We changed how payments, logos and page lists are read after that, and have not tested the new version on fresh requests yet.
+
+Every label is in [`eval/labels.csv`](eval/labels.csv), and more is on the [accuracy page](https://readback-rouge.vercel.app/proof).
 
 **The five visitors were AI agents too.** Each had a role, a client's message and a browser, and no explanation. All five left with a reply on their clipboard. They also found problems that we fixed the same day, such as a reply that offered free work and a question about a date the client had already given.
 
@@ -154,6 +163,8 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 | `npm run typecheck`, `npm run lint` | Code checks |
 | `npm run eval -- tune <folder>` | Accuracy test. Uses credit |
 | `npm run speed -- <folder>` | Times the live site. Uses credit |
+| `npm run compare -- <folder>` | One, three or five readers on the same messages. Shows the price first |
+| `npm run cases` | 29 hard messages with the real AI. Shows the price first |
 
 <h2><img src="docs/6-next.webp" width="100%" alt="6. What's next"></h2>
 
@@ -163,7 +174,7 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 4. A sign-off page, so the client confirms the final brief in writing.
 5. Hindi and Hinglish messages.
 
-**What it can't do yet.** It only knows which questions to ask about websites. It checks nine decisions, and a job can hang on something else. It is built for messages in English. Backup mode can confirm only an exact page count or a date.
+**What it can't do yet.** It only knows which questions to ask about websites. It checks ten decisions, and doesn't ask for a missing budget, domain or hosting. It is built for messages in English. Backup mode can confirm only an exact page count or a date.
 
 ## Team
 
