@@ -1,0 +1,29 @@
+import { z } from 'zod'
+import { callClaude, READ_ONLY, READER_MODEL, wrap } from './client'
+
+const Stated = z.object({
+  scope: z.enum(['website', 'other', 'not_a_request']),
+  items: z.array(z.object({
+    category: z.enum(['deliverable', 'feature', 'constraint', 'date', 'responsibility']),
+    text: z.string(),
+    quote: z.string(),
+  })),
+})
+export type Stated = z.infer<typeof Stated>
+
+const SYSTEM = `You list what a client has actually stated in a project request.
+
+scope: "website" if they want a website, web page, online shop or web app. "other" if they want different work, such as a logo or a phone app. "not_a_request" if the text does not ask for any work.
+
+items: every requirement the client states in so many words, at most 12, most important first.
+- category: deliverable (something to hand over), feature (something it must do or show), constraint (budget, technology, style rule), date, or responsibility (who does or supplies what).
+- text: a name of two to five words, using only words from the message.
+- quote: one unbroken piece of the message, copied character for character, at most 20 words.
+
+Never add anything the client did not write, and never list something they only might want. Leave items empty when nothing is stated.
+
+${READ_ONLY}`
+
+/** Lists the deliverables, features, constraints, dates and responsibilities the client stated. */
+export const extractStated = (message: string, signal?: AbortSignal): Promise<Stated> =>
+  callClaude({ model: READER_MODEL, system: SYSTEM, user: wrap('client_message', message), schema: Stated, signal })
