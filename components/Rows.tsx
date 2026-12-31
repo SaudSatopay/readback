@@ -16,7 +16,7 @@ function Line({ row, open, place, onOpen }: { row: Row; open: boolean; place: nu
       <div className="row-line">
         <button type="button" className="row-toggle" aria-expanded={open} onClick={() => onOpen(open ? null : row.id)}>
           <Shot on={open && row.number !== null}><Tent state={row.state} number={row.number} /></Shot>
-          <span><b>{row.title}</b><small>{STATE_WORD[row.state]}</small></span>
+          <span><b>{row.title}</b><small>{row.updated ? 'Updated' : row.maybe ? `${STATE_WORD[row.state]}, with a maybe` : STATE_WORD[row.state]}</small></span>
         </button>
         <textarea
           className="row-value" aria-label={row.title} placeholder={TBC} value={value}

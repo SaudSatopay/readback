@@ -1,6 +1,6 @@
 import { decision } from './decisions'
 import evidence from '@/data/evidence.json'
-import { listed } from './say'
+import { count, listed } from './say'
 import type { Row } from './session'
 import { isRange } from './label'
 import type { DecisionId, Point, Verdict } from './types'
@@ -71,6 +71,20 @@ const assumed = (s: string) => (/^\d/.test(s) ? s : s === 'You' ? 'you would do 
 export function leftOut(id: string): string | null {
   const n = (evidence.leftOut as Record<string, number>)[id]
   return n === undefined ? null : `${n} of ${evidence.total} real requests leave this out too.`
+}
+
+/** What a client's answer did to the brief. */
+export interface Outcome { settled: number; updated: number; reopened: number; added: number; maybe: number }
+
+export function outcome(o: Outcome): string {
+  const said = [
+    o.settled && `${count(o.settled, 'point', ['is', 'are'])} now settled.`,
+    o.updated && `${count(o.updated, 'point', ['is', 'are'])} updated, so check if your price changes.`,
+    o.reopened && `${count(o.reopened, 'point', ['changed and needs', 'changed and need'])} another look.`,
+    o.added && `${count(o.added, 'new detail', ['is', 'are'])} in the brief.`,
+    o.maybe && `${count(o.maybe, 'answer', ['is', 'are'])} only a maybe, so nothing changed there.`,
+  ].filter(Boolean)
+  return [...(said.length ? said : ['That answer didn’t settle any more points.']), 'Your reply asks what’s left.'].join(' ')
 }
 
 const VERDICT: Record<Verdict, string> = {

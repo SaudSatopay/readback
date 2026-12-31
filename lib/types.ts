@@ -1,3 +1,5 @@
+import type { Change } from './change'
+
 export type DecisionId =
   | 'deadline' | 'pages' | 'payments' | 'text_by' | 'photos_by' | 'logo'
   | 'revisions' | 'finished_when' | 'enquiry_form' | 'self_edit'
@@ -35,7 +37,24 @@ export interface Point {
   /** Set when the quote came from the client's later reply, with the answer we read in it. */
   from?: 'reply'
   value?: string
+  /** How the brief writes it when the quote alone would read badly, as in "replace the old deadline with 30 April". Still the client's words. */
+  text?: string
+  /** The page names behind a count, once the client has changed them. */
+  names?: string[]
+  /** What the client settled before, oldest first. Nothing is thrown away. */
+  was?: Past[]
+  /** The round in which the client replaced an earlier answer. */
+  changed?: number
+  /** A wish or a condition about a settled point. It changes nothing until the client decides. */
+  maybe?: string
+  /** Only on the way from the server: what the sentence does, and the sentences it came from. */
+  change?: Change
+  said?: string
+  near?: string
 }
+
+/** One earlier answer. Round 1 is the first message. */
+export interface Past { point: Omit<Point, 'was'>; round: number; by: 'client' | 'you' }
 
 export interface Review {
   mode: 'ai' | 'rules' | 'saved'

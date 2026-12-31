@@ -1,5 +1,5 @@
 'use client'
-import { edit } from '@/lib/app'
+import { edit, undoChange } from '@/lib/app'
 import type { Row } from '@/lib/session'
 import { headline, leftOut, traceLines } from '@/lib/words'
 
@@ -15,6 +15,22 @@ export function toggleAsk(row: Row) {
 
 export const isOpen = (r: Row) => r.state === 'unclear' || r.state === 'missing'
 
+const ROUND = (n: number) => (n <= 1 ? 'first message' : `answer ${n - 1}`)
+
+/** What the client had settled before, oldest first. Nothing is lost when they change their mind. */
+function History({ row }: { row: Row }) {
+  return (
+    <div className="history">
+      <ol aria-label="Earlier answers">
+        {row.was.map((w, i) => <li key={i}><s>{w.words}</s> <small>{w.by === 'you' ? 'You put the older answer back' : `Changed in the client’s ${ROUND(w.round)}`}</small></li>)}
+        <li><b>{row.updated || row.state === 'confirmed' ? row.value : row.quote}</b> <small>{row.state === 'confirmed' ? 'Now' : 'Not settled yet'}</small></li>
+      </ol>
+      {row.updated && <p>Check if this changes your price.</p>}
+      <button type="button" className="link" onClick={() => undoChange(row.id)}>Go back to “{row.was.at(-1)!.words}”</button>
+    </div>
+  )
+}
+
 /** One line of the brief, opened: what the client said, what we'll ask, and the working behind it. */
 export function Detail({ row }: { row: Row }) {
   const open = isOpen(row)
@@ -22,6 +38,8 @@ export function Detail({ row }: { row: Row }) {
   return (
     <div className="detail">
       {!open && <p>{headline(row)}</p>}
+      {row.maybe && <p><b>Only a maybe:</b> “{row.maybe}” Nothing changed.</p>}
+      {row.was.length > 0 && <History row={row} />}
       {row.state === 'unclear' && row.quote && <p>They wrote “{row.quote}”.</p>}
       {row.state === 'missing' && <p>The message doesn’t mention this.</p>}
       {open && row.question && (

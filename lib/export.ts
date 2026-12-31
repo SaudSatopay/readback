@@ -1,4 +1,5 @@
 import type { Question } from './brief'
+import { listed } from './say'
 import type { View } from './session'
 
 export const STYLES = ['friendly', 'short', 'formal'] as const
@@ -31,11 +32,12 @@ const TEXT = {
 } satisfies Record<Style, unknown>
 
 /** The reply, from fixed wording. It never guesses the client's name or adds anything they didn't say. */
-export function replyText(questions: Question[], style: Style, round = 1): string {
+export function replyText(questions: Question[], style: Style, round = 1, changed: string[] = []): string {
   const t = TEXT[style]
-  if (!questions.length) return t.none
+  const noted = changed.length ? `Noted the changes to the ${listed(changed)}. ` : ''
+  if (!questions.length) return noted ? t.none.replace(/([Nn]o further|There are no)/, `${noted}$1`).replace(/\. no/, '. No') : t.none
   const i = questions.length === 1 ? 0 : 1
-  const opening = round > 1 ? t.again(t.more[i]) : t.first(t.few[i])
+  const opening = round > 1 ? t.again(`${noted}${t.more[i]}`) : t.first(t.few[i])
   return `${opening}\n\n${questions.map((q, n) => `${n + 1}. ${q.text}`).join('\n')}\n\n${t.end}`
 }
 

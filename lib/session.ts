@@ -35,6 +35,12 @@ export interface Row {
   quote: string | null
   question: string | null
   asked: boolean
+  /** The client replaced an earlier answer. */
+  updated: boolean
+  /** Earlier answers, oldest first. */
+  was: { words: string; round: number; by: 'client' | 'you' }[]
+  /** A wish or condition that changes nothing yet. */
+  maybe: string | null
 }
 
 export interface View { rows: Row[]; settled: number; checklist: Task[]; questions: Question[]; reply: string; /** Six questions are already chosen, so another would push one out. */ full: boolean }
@@ -68,6 +74,8 @@ export function view(s: Session): View {
       return {
         id: f.id, title: f.title, value, state, number: base === 'confirmed' && value !== TBC ? null : ++number, point, quote,
         question: texts.get(f.id) ?? null, asked: questions.some(q => covers(q, f.id)),
+        updated: state === 'confirmed' && point?.changed !== undefined, maybe: point?.maybe ?? null,
+        was: (point?.was ?? []).map(w => ({ words: w.point.text ?? w.point.quote ?? '', round: w.round, by: w.by })),
       }
     })
 
@@ -79,15 +87,17 @@ export function view(s: Session): View {
       ...s.tasks.added,
     ],
     questions,
-    reply: s.reply ?? replyText(questions, s.style, s.round),
+    reply: s.reply ?? replyText(questions, s.style, s.round, rows.filter(r => r.updated && r.point?.changed === s.round).map(r => r.title.toLowerCase())),
     full: open.filter(q => q.id === 'look' || s.pinned.includes(q.id)).length >= MAX_QUESTIONS,
   }
 }
 
-/** What changes when the client answers. Their words replace anything the user had typed for the same point. */
+/** What changes when the client answers. Their words replace what the user had typed, but only for the points they answered now. */
 export function afterReply(s: Session, found: Point[]): Partial<Session> {
-  const review = mergeReply(s.review, found)
+  const round = s.round + 1
+  const review = mergeReply(s.review, found, round)
   if (!found.length) return { review }
-  const answered = new Set(review.points.filter(p => p.from === 'reply').map(p => p.id))
-  return { review, edits: Object.fromEntries(Object.entries(s.edits).filter(([id]) => !answered.has(id))), reply: null, sent: null, round: s.round + 1 }
+  const before = new Map(s.review.points.map(p => [p.id, p]))
+  const answered = new Set(review.points.filter(p => { const old = before.get(p.id); return p !== old && !(old && p.maybe && p.quote === old.quote) }).map(p => p.id))
+  return { review, edits: Object.fromEntries(Object.entries(s.edits).filter(([id]) => !answered.has(id))), reply: null, sent: null, round }
 }

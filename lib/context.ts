@@ -17,6 +17,10 @@ const DATES = new RegExp([
   `\\bwithin\\s+${COUNT}\\s+(?:working\\s+|business\\s+)?(?:day|week|month)s?\\b`,
 ].join('|'), 'gi')
 
+/** The date or period inside a longer sentence, as in "replace the old deadline with 30 April 2027". */
+const WHEN = new RegExp(`\\b(?:${NTH}\\s+(?:of\\s+)?${MONTH}\\b${YEAR}|${MONTH}\\s+${NTH}\\b${YEAR}|(?:next\\s+)?${DAY}|${COUNT}\\s+(?:working\\s+|business\\s+)?(?:day|week|month)s?)\\b`, 'i')
+export const dateIn = (text: string) => text.match(WHEN)?.[0] ?? null
+
 /** Words that soften a statement. */
 const HEDGE = /\b(?:about|around|approx\w*|roughly|nearly|almost|maybe|perhaps|probably|possibly|ideally|hopefully|preferably|if possible|or so|up to|at least|at most|minimum|maximum|max|min|under|over|more than|less than|fewer than|between|tentative\w*|not sure|unsure|could|might|or)\b/i
 const NEGATION = /\b(?:no|not|never|without|cannot|don['’]?t|doesn['’]?t|isn['’]?t|won['’]?t|can['’]?t|needn['’]?t)\b/i

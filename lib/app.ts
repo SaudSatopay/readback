@@ -4,9 +4,11 @@ import { requestReview, RequestError, withOriginalWords, withReplyWords, type Re
 import type { Step } from './review'
 import { rulesOnly } from './rules-only'
 import type { Sample } from './samples'
-import { afterReply, newSession, view, type Session } from './session'
+import { putBack } from './merge'
+import { afterReply, newSession, view, type Row, type Session } from './session'
 import { createStore } from './store'
 import type { Point, Review } from './types'
+import type { Outcome } from './words'
 
 export type Notice = RequestCode | 'not_a_request'
 
@@ -110,24 +112,36 @@ export function edit(change: (s: Session) => Partial<Session>) {
   if (session) app.set({ session: { ...session, ...change(session) } })
 }
 
-/** Sends the client's answer. Returns how many points it settled and reopened, or null when it couldn't be read. */
-export async function sendAnswer(reply: string): Promise<{ settled: number; reopened: number } | null> {
+/** Brings back what the client had settled before their last change. */
+export const undoChange = (id: string) => edit(s => ({ review: putBack(s.review, id, s.round) }))
+
+/** Sends the client's answer. Returns what it did to the brief, or null when it couldn't be read. */
+export async function sendAnswer(reply: string): Promise<Outcome | null> {
   const before = app.get().session!
   try {
     const now = view(before)
-    const extra = now.rows.filter(r => r.point?.kind === 'stated' && r.question && r.state !== 'confirmed').map(r => ({ id: r.id, title: mask(r.title), question: mask(r.question!) }))
+    const details = now.rows.filter(r => r.point?.kind === 'stated').sort((a, b) => Number(a.state === 'confirmed') - Number(b.state === 'confirmed'))
+    const extra = details.slice(0, 16).map(r => ({ id: r.id, title: mask(r.title), question: mask(r.question ?? ''), ...(r.state === 'confirmed' && { words: mask(r.value) }) }))
+    const settled = now.rows.filter(r => r.point?.kind === 'decision' && r.state === 'confirmed').map(r => ({ id: r.id, words: mask(r.value).slice(0, 600) }))
     const response = await fetch('/api/reply', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ reply: mask(reply), sent: mask(before.sent ?? now.reply).slice(0, 6000), extra }),
+      body: JSON.stringify({ reply: mask(reply), sent: mask(before.sent ?? now.reply).slice(0, 6000), extra, settled }),
     })
     if (!response.ok) return null
     const { points } = await response.json() as { points: Point[] }
     const session = app.get().session
-    // The user may have opened another message meanwhile.
-    if (!session || session.message !== before.message) return null
-    const was = new Map(view(session).rows.map(r => [r.id, r.state === 'confirmed']))
+    // The user may have opened another message meanwhile, or a newer answer may already be in.
+    if (!session || session.message !== before.message || session.round !== before.round) return null
+    const old = new Map(view(session).rows.map(r => [r.id, r]))
     edit(s => afterReply(s, withReplyWords(points, reply)))
     const rows = view(app.get().session!).rows
-    return { settled: rows.filter(r => r.state === 'confirmed' && !was.get(r.id)).length, reopened: rows.filter(r => r.state !== 'confirmed' && was.get(r.id)).length }
+    const count = (is: (r: Row, was?: Row) => boolean) => rows.filter(r => is(r, old.get(r.id))).length
+    return {
+      settled: count((r, was) => r.state === 'confirmed' && !!was && was.state !== 'confirmed'),
+      updated: count((r, was) => r.updated && r.point !== was?.point && was?.state === 'confirmed' && !r.maybe),
+      reopened: count((r, was) => r.state !== 'confirmed' && was?.state === 'confirmed'),
+      added: count((_r, was) => !was),
+      maybe: count((r, was) => !!r.maybe && r.maybe !== was?.maybe),
+    }
   } catch { return null }
 }

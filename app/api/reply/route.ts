@@ -8,7 +8,8 @@ export const maxDuration = 60
 const Body = z.object({
   reply: z.string().trim().min(2).max(MAX_LENGTH),
   sent: z.string().max(MAX_LENGTH),
-  extra: z.array(z.object({ id: z.string().max(40), title: z.string().max(200), question: z.string().max(600) })).max(12),
+  extra: z.array(z.object({ id: z.string().max(40), title: z.string().max(200), question: z.string().max(600), words: z.string().max(600).optional() })).max(16),
+  settled: z.array(z.object({ id: z.string().max(40), words: z.string().max(600) })).max(16).optional(),
 })
 
 /** Reads the client's answer to our questions and returns the points it settles. */

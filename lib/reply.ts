@@ -3,22 +3,28 @@ import { checkQuotes, type Item } from './ai/check'
 import { AiError, callClaude, READ_ONLY, READER_MODEL, wrap } from './ai/client'
 import { today } from './ai/readers'
 import { bareYes } from './brief'
-import { sentenceAt } from './context'
-import { DECISIONS } from './decisions'
-import { isRange } from './label'
+import { changeIn } from './change'
+import { sentenceAt, sentenceSpan } from './context'
+import { DECISIONS, PHOTOS_AND_LOGO } from './decisions'
+import { isRange, onSubject } from './label'
 import { mask } from './mask'
 import { findQuote, locateQuote } from './match'
 import { ownWords } from './quoted'
+import { INEXACT, locate as findDetails, overlaps, statedPoint, wholeJob } from './stated'
+import type { Stated } from './ai/extract'
 import type { Point } from './types'
 
-/** A detail the client mentioned that needs its own question, such as "some booking thing". */
-export interface Extra { id: string; title: string; question: string }
+/** A detail the client mentioned, such as "some booking thing" or a budget. `words` holds what they settled about it, if anything. */
+export interface Extra { id: string; title: string; question: string; words?: string }
+/** A decision the client already settled, so that "add About" can be understood. */
+export interface Settled { id: string; words: string }
 export interface ReplyInput {
   /** What the client wrote back. */
   reply: string
   /** The message the user really sent, so "2. yes" points to the right question. */
   sent: string
   extra: Extra[]
+  settled?: Settled[]
 }
 
 const words = z.string().nullable()
@@ -29,7 +35,8 @@ const Answers = z.object({
   })])),
   look: z.object({ quote: words }),
   extra: z.array(z.object({ id: z.string(), quote: z.string() })),
-}) as unknown as z.ZodType<Record<string, Answer> & { extra: { id: string; quote: string }[] }>
+  more: z.array(z.object({ category: z.enum(['deliverable', 'feature', 'constraint', 'date', 'responsibility']), text: z.string(), quote: z.string() })),
+}) as unknown as z.ZodType<Record<string, Answer> & { extra: { id: string; quote: string }[]; more?: Stated['items'] }>
 
 const system = `A web builder sent a client some questions. You read the client's reply.
 
@@ -42,20 +49,27 @@ For each point, give the client's answer and the words that give it. Use null wh
 Points:
 ${DECISIONS.map(d => `- ${d.id}: ${d.reader} ${d.answers === 'number' ? 'A whole number.' : `One of: ${d.answers.join(', ')}.`}`).join('\n')}
 - look: words that name a website, brand or style the client likes.
-- extra: for each extra detail listed, the words in the reply that explain it. Leave it out when there are none.
+- extra: for each extra detail listed, the words in the reply that explain it, change it or limit it. Leave it out when there are none.
+- more: anything else the client asks for, rules out or hands over in this reply, which no point and no extra detail covers. text is a short name of one to four words. Leave it empty when there is nothing.
+
+settled_points lists what the client settled before. When the reply changes one of them, give the new answer and the words that change it. For pages, the answer is the new total: if the client adds, swaps or removes pages, work it out from the settled list. When the reply doesn't touch a settled point, use null.
 
 ${READ_ONLY}`
 
 /** Reads the client's answer to our questions. Throws an AiError rather than guess. Spans point into the reply. */
-export async function readReply({ reply, sent, extra }: ReplyInput, signal?: AbortSignal): Promise<Point[]> {
+export async function readReply({ reply, sent, extra, settled = [] }: ReplyInput, signal?: AbortSignal): Promise<Point[]> {
   const safe = ownWords(mask(reply))
   const read = await callClaude({
     model: READER_MODEL, system, schema: Answers, signal,
-    user: [`Today is ${today()}.`, wrap('builder_message', sent), wrap('extra_details', extra.map(e => `${e.id}: ${e.question}`).join('\n')), wrap('client_reply', safe)].join('\n\n'),
+    user: [`Today is ${today()}.`, wrap('builder_message', sent), wrap('settled_points', settled.map(x => `${x.id}: ${x.words}`).join('\n')), wrap('extra_details', extra.map(e => `${e.id}: ${e.title}. ${e.words ? `So far: ${e.words}` : e.question}`).join('\n')), wrap('client_reply', safe)].join('\n\n'),
   })
   const locate = (quote: string | null) => {
     const span = quote ? locateQuote(safe, quote) : null
-    return span && { span, quote: safe.slice(span.start, span.end), sentence: sentenceAt(safe, span) }
+    if (!span) return null
+    const own = sentenceSpan(safe, span), before = safe.slice(0, own.start).trimEnd(), after = safe.slice(own.end)
+    const last = before ? sentenceAt(safe, { start: before.length - 1, end: before.length }) : ''
+    const sentence = safe.slice(own.start, own.end).trim()
+    return { span, quote: safe.slice(span.start, span.end), sentence, change: changeIn(sentence, last), near: [last, sentence, after.match(/^\s*[^.!?\n]*[.!?]?/)?.[0] ?? ''].join(' ').trim() }
   }
 
   const drafts: { item: Item; build: (verdict: 'settles' | 'partly') => Point | null }[] = []
@@ -69,8 +83,10 @@ export async function readReply({ reply, sent, extra }: ReplyInput, signal?: Abo
     const value = typeof answer === 'number' ? String(Math.max(0, Math.round(answer))) : answer
     const question = asked && findQuote(sent, asked) ? asked : null
     // "Yes" means nothing unless we know which question it answers.
-    const lost = bareYes(at.quote) && !question
-    const range = isRange(d.id, at.quote)
+    const lost = bareYes(at.quote) && (!question || question === PHOTOS_AND_LOGO)
+    const range = isRange(d.id, at.quote), maybe = at.change === 'maybe'
+    // "No online orders" says nothing about paying, in an answer as in the first message.
+    if (!bareYes(at.quote) && !onSubject(d.id, at.quote) && !(question && onSubject(d.id, question))) continue
     drafts.push({
       // Name the point in the answer. A bare "Yes" beside "Nobody needs to pay on the site, is that right?" can be read either way.
       item: {
@@ -80,11 +96,12 @@ export async function readReply({ reply, sent, extra }: ReplyInput, signal?: Abo
         answer: question && d.id !== 'deadline' ? `yes, ${d.title}: ${d.answers === 'number' ? d.show(value) : value.replace(/_/g, ' ')}` : 'yes',
       },
       build: verdict => {
-        const settled = verdict === 'settles' && !range && !lost
+        const settled = verdict === 'settles' && !range && !lost && !maybe
         return {
           id: d.id, kind: 'decision', title: d.title, label: settled ? 'confirmed' : 'unclear', category: d.category === 'feature' && value === 'no' ? 'constraint' : d.category,
           quote: at.quote, span: at.span, answers: [], question: settled ? null : d.ask.unclear(at.quote), from: 'reply', value,
-          trace: trace(verdict, settled ? answered : lost ? 'We can’t tell which question this answers' : range ? 'The client gave a range, not one answer' : 'The client’s reply only partly answers this'),
+          ...(at.change && { change: at.change }), said: at.sentence, near: at.near,
+          trace: trace(verdict, settled ? answered : lost ? 'We can’t tell which question this answers' : maybe ? 'The client isn’t sure yet, or sets a condition' : range ? 'The client gave a range, not one answer' : 'The client’s reply only partly answers this'),
         }
       },
     })
@@ -96,12 +113,25 @@ export async function readReply({ reply, sent, extra }: ReplyInput, signal?: Abo
   for (const e of details) {
     const at = locate(e.quote)
     if (!at) continue
+    const before = 'words' in e ? e.words : undefined, maybe = at.change === 'maybe'
     drafts.push({
-      item: { id: e.id, question: e.question, answer: at.quote, quote: at.quote, sentence: at.sentence },
-      build: verdict => verdict !== 'settles' ? null : {
-        id: e.id, kind: 'stated', title: e.title, label: 'confirmed', category: e.id === 'look' ? 'constraint' : null, quote: at.quote, span: at.span,
+      item: { id: e.id, question: before ? `Do these words change, limit or add to what the client said about ${e.title}, which was “${before}”?` : e.question, answer: before ? 'yes' : at.quote, quote: at.quote, sentence: at.sentence },
+      build: verdict => verdict !== 'settles' || (maybe && !before) ? null : {
+        ...(at.change && { change: at.change }), said: at.sentence,
+        id: e.id, kind: 'stated', title: e.title, label: maybe ? 'unclear' : 'confirmed', category: e.id === 'look' ? 'constraint' : null, quote: at.quote, span: at.span,
         answers: [], question: null, from: 'reply', value: '', trace: trace(verdict, answered),
       },
+    })
+  }
+
+  // Anything new, unless one of the points or details above already covers those words.
+  const covered = [...DECISIONS.map(d => read[d.id].quote), read.look?.quote ?? null, ...read.extra.map(x => x.quote)].flatMap(q => locate(q)?.span ?? [])
+  for (const f of findDetails(read.more ?? [], safe, 'new')) {
+    if (wholeJob(f.quote) || covered.some(c => overlaps(c, f.span))) continue
+    const at = locate(f.quote)!
+    drafts.push({
+      item: { id: f.id, question: `Does the client ask for this: ${f.title}?`, answer: 'yes', quote: f.quote, sentence: at.sentence },
+      build: verdict => ({ ...statedPoint(f, verdict, safe, at.change === 'maybe' || INEXACT.test(f.quote)), from: 'reply', value: '' }),
     })
   }
 

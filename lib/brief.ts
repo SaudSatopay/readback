@@ -12,6 +12,7 @@ export const bareYes = (quote: string) =>
 
 /** What the brief shows for a settled point: the client's words, or the answer when their words were only "yes". */
 function settledValue(p: Point, short = false) {
+  if (p.text) return p.text
   const plain = p.from && p.value && bareYes(p.quote!) ? decision(p.id)?.show(p.value) : undefined
   if (plain) return short ? plain : `${plain} (client said “${p.quote}”)`
   return short ? `“${p.quote}”` : p.quote!

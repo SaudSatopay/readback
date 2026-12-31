@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { edit, sendAnswer } from '@/lib/app'
 import { STYLES, type Style } from '@/lib/export'
 import type { Session, View } from '@/lib/session'
+import { outcome } from '@/lib/words'
 import { CopyButton } from './Copy'
 import { isOpen } from './Detail'
 
@@ -52,14 +53,11 @@ export function ReplyRound() {
     if (busy) return
     setBusy(true)
     setResult('')
-    const cleared = await sendAnswer(text)
+    const done = await sendAnswer(text)
     setBusy(false)
-    if (!cleared) return setResult('We couldn’t read that answer, so nothing changed. Try again, or type the answers into the brief.')
-    const { settled, reopened } = cleared
-    if (settled || reopened) setText('')
-    const done = settled ? `${settled} ${settled === 1 ? 'point is' : 'points are'} now settled.` : 'That answer didn’t settle any more points.'
-    const undone = reopened ? ` ${reopened} ${reopened === 1 ? 'point changed' : 'points changed'} and needs another look.` : ''
-    setResult(`${done}${undone} Your reply asks what’s left.`)
+    if (!done) return setResult('We couldn’t read that answer, so nothing changed. Try again, or type the answers into the brief.')
+    if (Object.values(done).some(Boolean)) setText('')
+    setResult(outcome(done))
   }
   return (
     <section className="round" aria-label="They wrote back">

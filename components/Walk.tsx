@@ -47,7 +47,7 @@ function Card({ message, row, view, focus, next, onDone }: CardProps) {
       <div className="words">
         <h2 ref={head} tabIndex={-1} className="paint">{count ? 'Now ask them.' : 'Case closed.'}</h2>
         <div className="tag">
-          <p className="ask">{count ? `Your reply is written. It asks the ${count === 1 ? 'one question' : `${count} questions`} that ${count === 1 ? 'matters' : 'matter'} most.` : 'The client has settled every point. You can start.'}</p>
+          <p className="ask">{count ? `Your reply is written. It asks the ${count === 1 ? 'one question' : `${count} questions`} that ${count === 1 ? 'matters' : 'matter'} most.` : 'Every point on our list is settled. Read the brief once more before you start.'}</p>
         </div>
         <div className="walk-actions">
           <CopyButton text={view.reply} label="Copy reply" className="yellow big wide" onCopy={() => edit(() => ({ sent: view.reply }))} />
