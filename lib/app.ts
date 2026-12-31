@@ -118,12 +118,13 @@ export function edit(change: (s: Session) => Partial<Session>) {
 export const undoChange = (id: string) => edit(s => ({ review: putBack(s.review, id, s.round) }))
 
 /** Sends the client's answer. Returns what it did to the brief, or null when it couldn't be read. */
-export async function sendAnswer(reply: string): Promise<Outcome | null> {
-  const before = app.get().session!
+export async function sendAnswer(pasted: string): Promise<Outcome | null> {
+  // Every place in the answer is counted from its first character, on the server and here.
+  const before = app.get().session!, reply = pasted.trim()
   try {
     const now = view(before)
     const details = now.rows.filter(r => r.point?.kind === 'stated').sort((a, b) => Number(a.state === 'confirmed') - Number(b.state === 'confirmed'))
-    const extra = details.slice(0, 16).map(r => ({ id: r.id, title: mask(r.title), question: mask(r.question ?? ''), ...(r.state === 'confirmed' && { words: mask(r.value) }) }))
+    const extra = details.slice(0, 16).map(r => ({ id: r.id, title: mask(r.title).slice(0, 200), question: mask(r.question ?? '').slice(0, 600), ...(r.state === 'confirmed' && { words: mask(r.value).slice(0, 600) }) }))
     const settled = now.rows.filter(r => r.point?.kind === 'decision' && r.state === 'confirmed').map(r => ({ id: r.id, words: mask(r.value).slice(0, 600) }))
     const response = await fetch('/api/reply', {
       method: 'POST', headers: { 'content-type': 'application/json' },

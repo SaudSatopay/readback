@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Does, Verdict } from '../types'
+import type { Category, Does, Verdict } from '../types'
 import { callClaude, CHECKER_MODEL, READ_ONLY, wrap } from './client'
 
 export interface Item { id: string; question: string; answer: string; quote: string; /** The sentence around the quote. */ sentence?: string }
@@ -39,11 +39,11 @@ export interface Heard { id: string; point: string; question: string; /** What t
 /** One point of the brief, so that overlooked words can be filed too. */
 export interface Known { id: string; title: string; options?: string[]; settled?: string }
 export interface Judged { does: Does | 'failed'; now: string | null }
-export interface Missed { id: string; title: string; answer: string | null; quote: string }
+export interface Missed { id: string; title: string; category: Category; answer: string | null; quote: string }
 
 const Judgement = z.object({
   results: z.array(z.object({ id: z.string(), does: z.enum(DOES), now: z.string().nullable() })),
-  missed: z.array(z.object({ id: z.string(), title: z.string(), answer: z.string().nullable(), quote: z.string() })),
+  missed: z.array(z.object({ id: z.string(), title: z.string(), category: z.enum(['deliverable', 'feature', 'constraint', 'date', 'responsibility']), answer: z.string().nullable(), quote: z.string() })),
 })
 
 const JUDGE = `A web builder sent a client some questions, and the client replied. You check what the reply does to the brief.
@@ -70,9 +70,9 @@ When unsure between two, choose the one that changes less.
 
 now: for adds and replaces, the whole point as it reads after this reply, as short as before. Use only words from "before" and from the reply. Keep every price. For pages, give the number and every name you know, such as "4 pages: Home, Menu, Contact and About". For answers, use now only when the words mean nothing on their own, as in "six is right". Otherwise null.
 
-missed: then read the reply once more, from start to end. List every request, limit, decision, date or answer that no item covers, however small. Also list words that an item filed under the wrong point, such as "no online orders" under payments.
+missed: then read the reply once more, from start to end. List every request, limit, decision, date or answer that no item covers, however small. When one sentence holds two things, such as a new page and a button, and an item covers only one of them, list the other. Also list words that an item filed under the wrong point, such as "no online orders" under payments.
 - id: the point it belongs to, or "new" when no point fits. Ordering is not paying. A payment, a deposit or a donation belongs to payments.
-- title: a name of one to four words. answer: one of the point's options, if it has any, else null.
+- title: a name of one to four words. category: deliverable for something to make, feature for something the site does, constraint for a limit or a rule. answer: one of the point's options, if it has any, else null.
 - quote: one unbroken piece of the reply, copied character for character.
 Leave out greetings, thanks, small talk, questions about the builder's work, and choices handed back to the builder.
 

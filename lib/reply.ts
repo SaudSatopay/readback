@@ -3,12 +3,12 @@ import { checkReply, type Heard, type Judged, type Known, type Missed } from './
 import { AiError, callClaude, READ_ONLY, READER_MODEL, wrap } from './ai/client'
 import { today } from './ai/readers'
 import { bareYes } from './brief'
-import { amounts, holds, theirWords, undecided } from './change'
+import { holds, money, theirWords, undecided } from './change'
 import { sentenceSpan } from './context'
 import { decision, DECISIONS, PHOTOS_AND_LOGO, type Decision } from './decisions'
 import { isRange, onSubject } from './label'
 import { mask } from './mask'
-import { findQuote, locateQuote } from './match'
+import { findQuote, locateQuote, trimEnd } from './match'
 import { listMisfit, pageNames, pagesSaid } from './pages'
 import { listed, wrote } from './say'
 import { ownWords } from './quoted'
@@ -60,7 +60,10 @@ settled_points lists what the client settled before. When the reply changes one 
 
 ${READ_ONLY}`
 
-interface Place { span: Span; quote: string; said: string }
+/** The client drops something. It stays in the brief as a limit, but nobody has to build it. */
+const DROPPED = /^\W*(?:please |actually |and |then )*(?:no|forget|remove|drop|cancel|skip|leave out|don['’]?t(?! forget)|do not(?! forget)|we don['’]?t|we no longer)\b/i
+
+interface Place { span: Span; quote: string; said: string; place: Span }
 interface Draft { item: Heard; at: Place; build(does: Does, now: string | null): Point | null }
 
 /** These settle a point, unless a brake holds them back. */
@@ -69,18 +72,33 @@ const trace = (does: Does, rule: string) => ({ quoted: 1, total: 1, verdict: SUR
 const AGREED = 'The client’s reply answers this, and the check agreed'
 
 /**
- * How the brief writes a point after "adds" or "replaces": the model's wording when the client wrote every word of it,
- * else their own sentence. An amount that was agreed never disappears.
+ * How the brief writes a point after "adds" or "replaces": the model's wording when the client wrote every word of it.
+ * Otherwise their own sentence, beside the old words when those still hold. A price or a number of pages never disappears.
  */
-function rewritten(does: Does, now: string | null, before: string | null, at: Place, reply: string, isPages: boolean): string | null {
+function rewritten(does: Does, now: string | null, before: string | null, quote: string, reply: string, isPages: boolean): { text?: string; joined?: boolean } {
   const text = theirWords(now, [before ?? '', reply], isPages && now ? [String(pageNames(now).length)] : [])
   // "Six is right" means nothing in a brief. A longer answer keeps the client's own words.
-  if (does === 'answers') return at.quote.split(/\s+/).length < 5 && !bareYes(at.quote) ? text : null
-  if ((does !== 'adds' && does !== 'replaces') || !before) return null
-  const agreed = isPages ? [] : amounts(before), kept = amounts(text ?? at.quote)
+  if (does === 'answers') return text && quote.split(/\s+/).length < 5 && !bareYes(quote) ? { text } : {}
+  if ((does !== 'adds' && does !== 'replaces') || !before) return {}
+  const agreed = isPages ? [] : money(before), kept = money(text ?? quote)
   const lost = agreed.length > 0 && (does === 'adds' ? !agreed.every(a => kept.includes(a)) : !kept.length)
-  if (text && !lost) return text
-  return does === 'adds' || lost ? `${before}; ${at.quote}` : null
+  if (text && !lost) return { text }
+  return does === 'adds' || lost || (isPages && !pagesSaid(quote)) ? { joined: true } : {}
+}
+
+/** Polite words. A piece of the reply that holds nothing else needs no answer. */
+const SMALL_TALK = new Set('hi hello hey dear sir madam ji team there all thanks thank you so much many a lot for the quick reply message again ok okay yes no yeah yep sure great good perfect nice cool fine sounds best kind warm regards cheers please talk speak soon have day and'.split(' '))
+/** The pieces of the reply that no point used, split at commas and joining words. */
+function leftOver(reply: string, used: Span[]): Span[] {
+  const out: Span[] = []
+  for (const m of reply.matchAll(/\S(?:(?!\n|(?<=[.!?;,])\s|\s(?:and|but)\s)[\s\S])*/gi)) {
+    const span = { start: m.index, end: m.index + m[0].length }
+    if (used.some(u => overlaps(u, span)) || (m[0].toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).every(w => SMALL_TALK.has(w))) continue
+    const last = out.at(-1), between = last && reply.slice(last.end, span.start)
+    if (last && !/[.!?\n]/.test(reply[last.end - 1] + between)) last.end = span.end
+    else out.push(span)
+  }
+  return out
 }
 
 /** Only what the reply settles, without the sentences that changed nothing. */
@@ -97,10 +115,10 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
   })
   const before = (id: string) => settled.find(x => x.id === id)?.words ?? extra.find(x => x.id === id)?.words ?? null
   const locate = (quote: string | null): Place | null => {
-    const span = quote ? locateQuote(safe, quote) : null
-    if (!span) return null
-    const own = sentenceSpan(safe, span)
-    return { span, quote: safe.slice(span.start, span.end), said: safe.slice(own.start, own.end).trim() }
+    const found = quote ? locateQuote(safe, quote) : null
+    if (!found) return null
+    const place = sentenceSpan(safe, found), span = trimEnd(safe, found)
+    return { span, quote: safe.slice(span.start, span.end), said: safe.slice(place.start, place.end).trim(), place }
   }
 
   function decided(d: Decision, answer: string | number | null, quote: string | null, asked: string | null = null): Draft[] {
@@ -121,14 +139,14 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
         question: d.check(value), before: old, words: at.quote, ...(question && { asked: question }),
       },
       build: (does, now) => {
-        const text = rewritten(does, now, old, at, safe, d.id === 'pages')
+        const { text, joined } = rewritten(does, now, old, at.quote, safe, d.id === 'pages')
         const range = isRange(d.id, text ?? at.quote), misfit = d.id === 'pages' && text ? listMisfit(text) : null
         const sure = SURE.includes(does) && !range && !lost && !misfit
         const names = d.id === 'pages' && text ? pageNames(text) : []
         return {
           id: d.id, kind: 'decision', title: d.title, label: sure ? 'confirmed' : 'unclear', category: d.category === 'feature' && value === 'no' ? 'constraint' : d.category,
-          quote: at.quote, span: at.span, answers: [], from: 'reply', does, said: at.said, value: names.length ? String(pagesSaid(text!)?.count ?? names.length) : value,
-          ...(sure && text && { text }),
+          quote: at.quote, span: at.span, answers: [], from: 'reply', does, said: at.said, place: at.place, value: names.length ? String(pagesSaid(text!)?.count ?? names.length) : value,
+          ...(sure && text && { text }), ...(sure && joined && { joined }),
           question: sure ? null
             : misfit ? wrote(at.quote, `That gives ${misfit.names.length} pages: ${listed(misfit.names)}. Which ${misfit.said.count > misfit.names.length ? 'others ' : 'ones '}do you need?`)
             : old && d.id === 'deadline' ? wrote(at.quote, 'What is the new date?') : d.ask.unclear(at.quote),
@@ -146,11 +164,11 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
       at,
       item: { id, point: title, before: old, words: at.quote, question: look ? 'Do these words name a website, brand or style the client likes?' : old ? `What does the client want for this: ${title}?` : e!.question },
       build: (does, now) => {
-        const sure = SURE.includes(does), text = rewritten(does, now, old, at, safe, false)
+        const sure = SURE.includes(does), { text, joined } = rewritten(does, now, old, at.quote, safe, false)
         if (!sure && look && !old) return null
         return {
-          id, kind: 'stated', title, label: sure ? 'confirmed' : 'unclear', category: look ? 'constraint' : null, quote: at.quote, span: at.span, answers: [], from: 'reply', value: '', does, said: at.said,
-          ...(sure && text && { text }), question: sure ? null : wrote(at.quote, 'Could you say more about this?'), trace: trace(does, sure ? AGREED : 'The client’s reply only partly answers this'),
+          id, kind: 'stated', title, label: sure ? 'confirmed' : 'unclear', category: look || (does === 'replaces' && DROPPED.test(at.quote)) ? 'constraint' : null, quote: at.quote, span: at.span, answers: [], from: 'reply', value: '', does, said: at.said, place: at.place,
+          ...(sure && text && { text }), ...(sure && joined && { joined }), question: sure ? null : wrote(at.quote, 'Could you say more about this?'), trace: trace(does, sure ? AGREED : 'The client’s reply only partly answers this'),
         }
       },
     }]
@@ -163,7 +181,7 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
       item: { id: f.id, point: f.title, before: null, words: f.quote, question: `Does the client ask for this, rule it out or hand it over: ${f.title}?` },
       build: does => {
         const p = statedPoint(f, SURE.includes(does) ? 'settles' : 'partly', safe, false)
-        return { ...p, from: 'reply', value: '', does, said: at.said, ...(does === 'wish' && { question: wrote(f.quote, 'Should this be included?') }) }
+        return { ...p, from: 'reply', value: '', does, said: at.said, place: at.place, ...(does === 'wish' && { question: wrote(f.quote, 'Should this be included?') }) }
       },
     }
   })
@@ -173,27 +191,34 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
     { id: 'look', title: 'Look and feel', ...(before('look') && { settled: before('look')! }) },
     ...extra.filter(e => e.id !== 'look').map(e => ({ id: e.id, title: e.title, ...(e.words && { settled: e.words }) })),
   ]
-  let used: { id: string; span: Span; text?: string }[] = [], out: Point[] = []
-  /** Turns judged words into points. What the brief already covers is not added a second time as something new. */
+  let used: { id: string; span: Span; /** What the brief shows for it. */ shown: string; wish: boolean }[] = [], out: Point[] = []
+  /** Turns judged words into points. Something new is left out only when the brief shows its words already. */
   const take = (drafts: Draft[], results: Record<string, Judged>) => {
     for (const { item, at, build } of drafts) {
       const { does, now } = results[item.id] ?? { does: 'failed', now: null }
-      if (does === 'failed' || does === 'unrelated' || used.some(u => u.id === item.id || (isNew(item.id) && (overlaps(u.span, at.span) || holds(u.text ?? '', at.quote))))) continue
-      // Something "new" that the brief already says is no news.
-      if (does === 'same' && isNew(item.id)) { used.push({ id: item.id, span: at.span }); continue }
-      const really = does !== 'same' && SURE.includes(does) && undecided(at.said, at.quote) ? 'wish' : does, point = build(really, now)
-      if (!point) continue
-      // Words first taken as something new belong to this point after all.
-      const moved = isNew(item.id) ? [] : used.filter(u => isNew(u.id) && u.span.start >= at.span.start && u.span.end <= at.span.end).map(u => u.id)
-      used = used.filter(u => !moved.includes(u.id)); out = out.filter(p => !moved.includes(p.id))
+      if (does === 'failed' || does === 'unrelated' || used.some(u => u.id === item.id)) continue
+      const really = does !== 'same' && undecided(at.said, at.quote) ? 'wish' : does, wish = really === 'wish'
       // A maybe about a settled point is shown with its whole sentence.
-      used.push({ id: item.id, span: really === 'wish' && item.before ? sentenceSpan(safe, at.span) : at.span, text: point.text })
+      const span = wish && item.before ? at.place : at.span
+      if (isNew(item.id) && (really === 'same' || used.some(u => holds(u.shown, at.quote) || (wish && u.wish && overlaps(u.span, at.span))))) { used.push({ id: item.id, span, shown: '', wish }); continue }
+      const point = build(really, now)
+      if (!point) continue
+      const shown = really === 'same' ? item.before ?? '' : point.text ?? (point.joined ? `${item.before} ${at.quote}` : at.quote)
+      // Words first taken as something new belong to this point after all.
+      const moved = isNew(item.id) ? [] : used.filter(u => isNew(u.id) && u.shown && holds(shown, u.shown)).map(u => u.id)
+      used = used.filter(u => !moved.includes(u.id)); out = out.filter(p => !moved.includes(p.id))
+      used.push({ id: item.id, span, shown, wish })
       out.push(point)
     }
   }
+  /** The reader may give two quotes for one detail. They are judged as one piece, or the last one would win. */
+  const together = (id: string) => {
+    const spans = read.extra.filter(x => x.id === id).flatMap(x => locate(x.quote)?.span ?? [])
+    return spans.length ? safe.slice(Math.min(...spans.map(x => x.start)), Math.max(...spans.map(x => x.end))) : null
+  }
   const drafts = [
     ...DECISIONS.flatMap(d => decided(d, read[d.id].answer ?? null, read[d.id].quote, read[d.id].asked)),
-    ...detail('look', read.look?.quote ?? null), ...read.extra.filter(x => x.id !== 'look').flatMap(x => detail(x.id, x.quote)),
+    ...detail('look', read.look?.quote ?? null), ...[...new Set(read.extra.map(x => x.id))].filter(id => id !== 'look').flatMap(id => detail(id, together(id))),
     ...fresh(read.more ?? [], 'new'),
   ]
   const first = await checkReply({ reply: safe, sent, points, items: drafts.map(d => d.item) }, signal)
@@ -207,10 +232,9 @@ export async function readAnswer({ reply, sent, extra, settled = [] }: ReplyInpu
     const d = decision(m.id)
     if (d) return decided(d, d.answers === 'number' ? pagesSaid(m.quote)?.count ?? 0 : d.answers.find(a => a === m.answer) ?? null, m.quote)
     if (m.id === 'look' || extra.some(e => e.id === m.id)) return detail(m.id, m.quote)
-    return fresh([{ category: 'constraint', text: m.title, quote: m.quote }], `new-late-${i}`)
+    return fresh([{ category: m.category, text: m.title, quote: m.quote }], `new-late-${i}`)
   }
   if (late.length) take(late, (await checkReply({ reply: safe, sent, points, items: late.map(d => d.item) }, signal)).results)
 
-  const sentences = [...safe.matchAll(/\S[^\n]*?(?:[.!?]+(?=\s|$)|(?=\n|$))/g)].map(m => ({ start: m.index, end: m.index + m[0].length }))
-  return { points: out, unused: sentences.filter(s => safe.slice(s.start, s.end).split(/\s+/).length > 2 && !used.some(u => overlaps(u.span, s))) }
+  return { points: out, unused: leftOver(safe, used.map(u => u.span)) }
 }

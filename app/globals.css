@@ -207,6 +207,8 @@ summary { cursor: pointer; width: fit-content; text-decoration: underline; text-
 .round textarea::placeholder { color: var(--grey); opacity: 1; }
 .round .button { margin-top: 12px; }
 .round [role='status']:not(:empty) { margin-top: 12px; font-weight: 600; }
+.round details { margin-top: 10px; }
+.round ul { margin: 8px 0 0; padding-left: 1.2rem; }
 
 /* One point at a time: each marker gets its own shot */
 .result.walking::before { content: none; }

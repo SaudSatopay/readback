@@ -9,7 +9,7 @@ export class RequestError extends Error {
 
 /** Reply points come with their place in the client's reply. This puts the real words back and drops the place. */
 export const withReplyWords = (points: Point[], reply: string): Point[] =>
-  withOriginalWords({ mode: 'ai', scope: 'website', readers: 0, points }, reply).points.map(p => ({ ...p, span: null }))
+  withOriginalWords({ mode: 'ai', scope: 'website', readers: 0, points }, reply).points.map(({ place, ...p }) => ({ ...p, span: null, ...(place && { said: reply.slice(place.start, place.end).trim() }) }))
 
 /** The server only sees hidden contact details. Put the client's real words back for the user. */
 export function withOriginalWords(review: Review, original: string): Review {

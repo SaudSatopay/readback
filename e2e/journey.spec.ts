@@ -382,9 +382,9 @@ const heard = (id: string, title: string, quote: string, value: string, more = {
   id, kind: 'decision', title, label: 'confirmed', category: 'deliverable', quote, span: { start: 0, end: quote.length }, answers: [], question: null, from: 'reply', value, said: quote,
   trace: { quoted: 1, total: 1, verdict: 'settles', rule: 'The client’s reply answers this, and the check agreed' }, ...more,
 })
-const answer = async (page: Page, text: string, points: object[]) => {
+const answer = async (page: Page, text: string, points: object[], unused: object[] = []) => {
   await page.unroute('**/api/reply').catch(() => {})
-  await page.route('**/api/reply', r => r.fulfill({ json: { points } }))
+  await page.route('**/api/reply', r => r.fulfill({ json: { points, unused } }))
   await toReply(page)
   if (!(await page.getByLabel('Client’s answer').isVisible())) await page.getByRole('button', { name: 'Paste their answer' }).click()
   await page.getByLabel('Client’s answer').fill(text)
@@ -422,6 +422,16 @@ test.describe('when the client changes their mind', () => {
     await page.getByRole('button', { name: /^Go back to/ }).click()
     await expect(page.getByRole('textbox', { name: 'Deadline' })).toHaveValue('We open on 20 January, so it should be live by then')
     await expect(page.getByLabel('Earlier answers')).toContainText('You put the older answer back')
+  })
+
+  test('sentences that changed nothing are listed, so nothing is dropped without a word', async ({ page }) => {
+    await mock(page)
+    await open(page)
+    const text = 'Thanks for the quick reply! Payments: no thanks.'
+    await answer(page, text, [heard('payments', 'Payments', 'Payments: no thanks', 'no', { category: 'feature', does: 'answers' })], [{ start: 0, end: 27 }])
+    await expect(page.getByText('1 point is now settled.')).toBeVisible()
+    await page.getByText('1 sentence changed nothing').click()
+    await expect(page.getByText('“Thanks for the quick reply!”')).toBeVisible()
   })
 
   test('a real contradiction is asked about, and what the user typed elsewhere stays', async ({ page }) => {

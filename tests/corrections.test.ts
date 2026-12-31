@@ -7,6 +7,7 @@ import type { checkReply as CheckReply, Heard, Judged, Missed } from '@/lib/ai/c
 import { briefToText } from '@/lib/export'
 import { DECISIONS, decision } from '@/lib/decisions'
 import { mergeReply, putBack } from '@/lib/merge'
+import { withReplyWords } from '@/lib/request'
 import { afterReply, newSession, view, type Session } from '@/lib/session'
 import type { Does, Point, ReaderId, Review } from '@/lib/types'
 
@@ -47,7 +48,7 @@ const round = async (s: Session, reply: string, read: Read = {}, judge: Judge = 
     reply, sent: 'Hi, a question?', settled: rows.filter(r => r.point?.kind === 'decision' && r.state === 'confirmed').map(r => ({ id: r.id, words: r.value })),
     extra: rows.filter(r => r.point?.kind === 'stated').map(r => ({ id: r.id, title: r.title, question: r.question ?? '', ...(r.state === 'confirmed' && { words: r.value }) })),
   })
-  return { ...s, ...afterReply(s, points), unused: unused.map(u => reply.slice(u.start, u.end)) }
+  return { ...s, ...afterReply(s, withReplyWords(points, reply)), unused: unused.map(u => reply.slice(u.start, u.end)) }
 }
 const row = (s: Session, id: string) => view(s).rows.find(r => r.id === id)!
 beforeEach(() => { callClaude.mockReset(); checkReply.mockReset() })
@@ -140,9 +141,16 @@ describe('D2: the same number can hide a change', () => {
     const s = await round(three(), 'Make it 5 pages, adding About.', { pages: { answer: 5, quote: 'Make it 5 pages, adding About' } }, { pages: ['replaces', '5 pages: Home, Menu, Contact and About'] })
     expect(row(s, 'pages')).toMatchObject({ state: 'unclear', question: 'You wrote “Make it 5 pages, adding About”. That gives 4 pages: Home, Menu, Contact and About. Which others do you need?' })
   })
+  test.each([
+    ['5 pages', 'We also need a page for our trainers.', 6, 'adds', '6 pages, one for our trainers', '5 pages; We also need a page for our trainers'],
+    ['2 pages: Home and Menu', 'Please remove Menu.', 1, 'replaces', '1 page: Home', '1 page: Home'],
+  ] as const)('the number of pages never disappears: %s, then %s', async (words, reply, answer, does, now, value) => {
+    const s = await round(start(settled('pages', words, '5')), reply, { pages: { answer, quote: reply.replace(/\.$/, '') } }, { pages: [does, now] })
+    expect(row(s, 'pages')).toMatchObject({ state: 'confirmed', value })
+  })
   test('a page nobody named is not invented', async () => {
     const s = await round(three(), 'Please add one more page.', { pages: { answer: 4, quote: 'add one more page' } }, { pages: ['replaces', '4 pages: Home, Menu, Contact and Extras'] })
-    expect(row(s, 'pages').value).toBe('add one more page')
+    expect(row(s, 'pages').value).toBe('Exactly 3 pages: Home, Menu and Contact; add one more page')
   })
 })
 
@@ -163,6 +171,15 @@ describe('an agreed price is never lost', () => {
     const s = await round(budget(), 'Actually, 6 pages for ₹50,000.', { pages: { answer: 6, quote: '6 pages' }, ...extra('6 pages for ₹50,000') }, { pages: ['replaces', '6 pages'], 'stated-1': ['replaces', 'Budget ₹50,000'] })
     expect([row(s, 'pages').value, row(s, 'stated-1').value]).toEqual(['6 pages', 'Budget ₹50,000'])
     expect(row(s, 'stated-1').was[0].words).toBe('Budget ₹40,000')
+  })
+  test('two sentences about one budget are read together', async () => {
+    const s = await round(budget(), 'Raise the budget to ₹50,000. Hosting is on top of that.', { extra: [{ id: 'stated-1', quote: 'Raise the budget to ₹50,000' }, { id: 'stated-1', quote: 'Hosting is on top of that' }] }, { 'stated-1': ['replaces', 'Budget ₹50,000, hosting on top of that'] })
+    expect(checkReply.mock.calls[0][0].items).toMatchObject([{ id: 'stated-1', words: 'Raise the budget to ₹50,000. Hosting is on top of that' }])
+    expect(row(s, 'stated-1').value).toBe('Budget ₹50,000, hosting on top of that')
+  })
+  test('another number is not a price', async () => {
+    const quote = 'Instead of one payment we will pay in 2 parts', s = await round(budget(), `${quote}.`, extra(quote), { 'stated-1': ['replaces', 'pay in 2 parts'] })
+    expect(row(s, 'stated-1').value).toBe(`Budget ₹40,000; ${quote}`)
   })
   test('more pages alone leave the price as it was', async () => {
     const s = await round(budget(), 'Make it 6 pages.', { pages: { answer: 6, quote: 'Make it 6 pages' } }, { pages: ['replaces', '6 pages'] })
@@ -199,26 +216,47 @@ describe('nothing the client says is dropped without a word', () => {
   })
   test('words the reader overlooked get a check of their own', async () => {
     const quote = 'Actually, remove Services', s = await round(start(settled('pages', 'four pages: Home, About, Services and Contact', '4')), `Thanks. ${quote}.`, {}, {},
-      [{ id: 'pages', title: 'Pages', answer: null, quote }], { pages: ['replaces', '3 pages: Home, About and Contact'] })
+      [{ id: 'pages', title: 'Pages', category: 'deliverable', answer: null, quote }], { pages: ['replaces', '3 pages: Home, About and Contact'] })
     expect(checkReply).toHaveBeenCalledTimes(2)
     expect(row(s, 'pages')).toMatchObject({ value: '3 pages: Home, About and Contact', updated: true })
   })
   test('overlooked words may also be something new, and never a second copy', async () => {
-    const quote = 'The site must also work in Hindi', s = await round(start(open('logo')), `${quote}.`, {}, {}, [{ id: 'new', title: 'Hindi', answer: null, quote }])
+    const quote = 'The site must also work in Hindi', s = await round(start(open('logo')), `${quote}.`, {}, {}, [{ id: 'new', title: 'Hindi', category: 'constraint', answer: null, quote }])
     expect(view(s).rows.find(r => r.title === 'Hindi')).toMatchObject({ state: 'confirmed', value: quote })
-    const once = await round(start(open('logo')), `${quote}.`, { more: [{ category: 'feature', text: 'Hindi', quote }] }, {}, [{ id: 'new', title: 'Language', answer: null, quote }])
+    const once = await round(start(open('logo')), `${quote}.`, { more: [{ category: 'feature', text: 'Hindi', quote }] }, {}, [{ id: 'new', title: 'Language', category: 'constraint', answer: null, quote }])
     expect(view(once).rows.filter(r => r.value === quote)).toHaveLength(1)
   })
   test('words first taken as something new move to the point they belong to', async () => {
-    const quote = 'We need online deposits for phone orders', s = await round(start(open('payments')), `${quote}.`, { more: [{ category: 'feature', text: 'Online deposits', quote }] }, {}, [{ id: 'payments', title: 'Payments', answer: 'yes', quote: `${quote}.` }], { payments: 'partly' })
+    const quote = 'We need online deposits for phone orders', s = await round(start(open('payments')), `${quote}.`, { more: [{ category: 'feature', text: 'Online deposits', quote }] }, {}, [{ id: 'payments', title: 'Payments', category: 'feature', answer: 'yes', quote: `${quote}.` }], { payments: 'partly' })
     expect(view(s).rows).toHaveLength(1)
-    expect(row(s, 'payments')).toMatchObject({ state: 'unclear', quote: `${quote}.` })
+    expect(row(s, 'payments')).toMatchObject({ state: 'unclear', quote })
+  })
+  test.each([
+    ['a firm request beside a maybe', '4 pages', 'Maybe 6 pages later, but add a WhatsApp button now.', { answer: 6, quote: '6 pages' }, 'wish'],
+    ['a request in the same breath as a new page', 'Exactly 3 pages: Home, Menu and Contact', 'Add About and a WhatsApp button now.', { answer: 4, quote: 'Add About and a WhatsApp button now' }, ['replaces', '4 pages: Home, Menu, Contact and About']],
+    ['more than the client had said before', '4 pages', '4 pages is right, and a WhatsApp button now.', { answer: 4, quote: '4 pages is right, and a WhatsApp button now' }, 'same'],
+  ] as const)('%s gets its own line', async (_name, words, reply, pages, does) => {
+    const s = await round(start(settled('pages', words, '4')), reply, { pages, more: [{ category: 'feature', text: 'WhatsApp button', quote: 'a WhatsApp button now' }] }, { pages: does as Does })
+    expect(view(s).rows.find(r => r.title === 'WhatsApp button')).toMatchObject({ state: 'confirmed', value: 'a WhatsApp button now' })
+  })
+  test('unused words are listed piece by piece, short ones too, but not small talk', async () => {
+    const five = { pages: { answer: 5, quote: '5 pages' } }
+    expect((await round(start(open('pages')), '5 pages, also Hindi version and our old blog posts must be moved over.', five)).unused).toEqual(['also Hindi version and our old blog posts must be moved over.'])
+    expect((await round(start(open('pages')), 'Hi! 5 pages. No ads. Thanks a lot, talk soon!', five)).unused).toEqual(['No ads.'])
+  })
+  test('a to-do found by the second check reaches the checklist, and a dropped one leaves it', async () => {
+    const a = await round(start(open('pages')), 'We want a blog too.', {}, {}, [{ id: 'new', title: 'Blog', category: 'deliverable', answer: null, quote: 'We want a blog too' }])
+    expect(view(a).checklist).toHaveLength(1)
+    const id = view(a).rows.find(r => r.title === 'Blog')!.id
+    const b = await round(a, 'Forget the blog.', { extra: [{ id, quote: 'Forget the blog' }] }, { [id]: ['replaces', 'Forget the blog'] })
+    expect(view(b).checklist).toEqual([])
+    expect(row(b, id)).toMatchObject({ state: 'confirmed', updated: true })
   })
   test('without that second check, the user still sees the sentence', async () => {
-    say({}, {}, [{ id: 'new', title: 'Hindi', answer: null, quote: 'The site must also work in Hindi' }])
-    checkReply.mockReset().mockResolvedValueOnce({ results: {}, missed: [{ id: 'new', title: 'Hindi', answer: null, quote: 'The site must also work in Hindi' }], failed: false }).mockResolvedValueOnce({ results: {}, missed: [], failed: true })
+    say({}, {}, [{ id: 'new', title: 'Hindi', category: 'constraint', answer: null, quote: 'The site must also work in Hindi' }])
+    checkReply.mockReset().mockResolvedValueOnce({ results: {}, missed: [{ id: 'new', title: 'Hindi', category: 'constraint', answer: null, quote: 'The site must also work in Hindi' }], failed: false }).mockResolvedValueOnce({ results: {}, missed: [], failed: true })
     const got = await readAnswer({ reply: 'Thanks a lot! The site must also work in Hindi.', sent: 'x', extra: [] })
-    expect(got).toEqual({ points: [], unused: [{ start: 0, end: 13 }, { start: 14, end: 47 }] })
+    expect(got).toEqual({ points: [], unused: [{ start: 14, end: 47 }] })
   })
   test('more about a settled answer is added to it', async () => {
     const quote = 'The contact form should also ask for the event date', s = await round(start(settled('enquiry_form', 'with a contact form', 'yes')), `${quote}.`, { enquiry_form: { answer: 'yes', quote } }, { enquiry_form: 'adds' })
@@ -306,6 +344,18 @@ describe('the audit’s bakery, both rounds', () => {
     expect(text).toContain('Pages: 4 pages: Home, Menu, Contact and About')
     expect(text).not.toMatch(/15 March|3 pages/)
   })
+})
+
+test('contact details come back in full, in the brief and in a note', async () => {
+  const phone = '98765 43210', before = start(detail('stated-0', 'Phone', `Show our phone ${phone} at the top`))
+  const quote = 'Also put it in the footer', s = await round(before, `${quote}.`, { extra: [{ id: 'stated-0', quote }] }, { 'stated-0': 'adds' })
+  expect(row(s, 'stated-0').value).toBe(`Show our phone ${phone} at the top; ${quote}`)
+  const reply = `Maybe use ${phone} instead.`, m = await round(before, reply, { extra: [{ id: 'stated-0', quote: 'Maybe use [phone••••] instead' }] }, { 'stated-0': 'wish' })
+  expect(row(m, 'stated-0').maybe).toBe(reply)
+})
+test('a maybe never reopens a settled point, whatever the AI calls it', async () => {
+  const s = await round(start(settled('pages', '4 pages', '4')), 'Maybe around 6 pages.', { pages: { answer: 6, quote: 'around 6 pages' } }, { pages: 'partly' })
+  expect(row(s, 'pages')).toMatchObject({ state: 'confirmed', value: '4 pages', maybe: 'Maybe around 6 pages.' })
 })
 
 test('merging never touches points the client did not mention', () => {

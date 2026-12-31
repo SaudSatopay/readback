@@ -78,6 +78,23 @@ test('a tab from before the update asks no old question and gets the new decisio
   expect(v.reply).toContain('You wrote “soon”.')
   expect(v.rows.find(r => r.id === 'revisions')).toMatchObject({ state: 'confirmed', value: 'two rounds' })
 })
+test('blank lines around a pasted answer never cut its words', async () => {
+  const text = 'Raise the budget to ₹50,000'
+  fetchMock.mockImplementation(async (_url, { body }) => {
+    const { reply } = JSON.parse(body), start = reply.indexOf(text)
+    return { ok: true, json: async () => ({ points: [{ ...REVIEW.points[1], quote: text, span: { start, end: start + text.length }, from: 'reply', does: 'replaces' }], unused: [] }) }
+  })
+  await sendAnswer(`\n \n${text}\n`)
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body).reply).toBe(text)
+  expect(view(app.get().session!).rows.find(r => r.id === 'stated-0')!.value).toBe(text)
+})
+test('a very long detail never blocks the next answer', async () => {
+  const long = 'We want a page about our history '.repeat(20)
+  openBrief({ ...REVIEW, points: [...REVIEW.points, { ...REVIEW.points[1], id: 'stated-1', title: long, quote: long }] })
+  answers([])
+  await sendAnswer('Thanks')
+  for (const e of JSON.parse(fetchMock.mock.calls[0][1].body).extra) expect([e.title.length <= 200, e.question.length <= 600, (e.words ?? '').length <= 600]).toEqual([true, true, true])
+})
 test('a failed answer changes nothing', async () => {
   fetchMock.mockResolvedValue({ ok: false })
   const before = app.get().session

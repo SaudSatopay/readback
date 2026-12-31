@@ -15,8 +15,12 @@ function clause(sentence: string, quote: string): { words: string; last: boolean
   return { words: sentence.slice(start, end).replace(/^[,;\s]+/, ''), last: !/[\p{L}\p{N}]/u.test(sentence.slice(end)) }
 }
 
+/** "Photos by Monday, ok?" states something and only asks for a nod. */
+const NOD = /,?\s*(?:ok|okay|right|understood|got it|please|thanks|fine|cool|yes|no)\s*\?\s*$/i
+
 /** True when the words around a quote leave it undecided, or only ask. */
-export function undecided(sentence: string, quote: string): boolean {
+export function undecided(whole: string, quote: string): boolean {
+  const sentence = whole.replace(NOD, '')
   const { words, last } = clause(sentence, quote)
   return UNSURE.test(words) || (/\?\s*$/.test(sentence) && (last || ASKS.test(words)))
 }
@@ -27,7 +31,13 @@ const JOINING = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'for', 'to', 'in',
 const tokens = (text: string) => (text.toLowerCase().match(/\d[\d,.]*\d|[\p{L}\p{N}]+/gu) ?? []).map(w => (NUMBERS.includes(w) ? String(NUMBERS.indexOf(w)) : /^\d/.test(w) ? w.replace(/,/g, '') : w.replace(/(?<=\p{L}{3})s$/u, '')))
 /** True when every word of a sentence is already in the text. */
 export const holds = (text: string, sentence: string) => { const known = new Set(tokens(text)); return tokens(sentence).every(t => known.has(t) || JOINING.has(t)) }
-export const amounts = (text: string) => tokens(text).filter(t => /^\d/.test(t))
+
+const TIMES: Record<string, number> = { k: 1e3, thousand: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5 }
+/** The sums of money in a text, as numbers: "₹40,000", "40k" and "1.5 lakh". A year or a count of pages is not money. */
+export const money = (text: string): number[] =>
+  [...text.matchAll(/(₹|rs\.?|inr|\$|usd|€|eur|£|gbp)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|lakhs?|lacs?|rupees|dollars|euros|pounds|\/-)?(?![\w])/gi)]
+    .filter(([, sign, n, unit]) => sign || unit || /,\d{2,3}\b/.test(n) || (/^\d{4,}$/.test(n) && !/^(?:19|20)\d\d$/.test(n)))
+    .map(([, , n, unit]) => Math.round(Number(n.replace(/,/g, '')) * (TIMES[unit?.toLowerCase()] ?? 1) * 100) / 100)
 
 /**
  * How the brief may write a point after a change. The model proposes the words, and code accepts them only when the client wrote every one.

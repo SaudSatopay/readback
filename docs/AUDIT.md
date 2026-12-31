@@ -29,14 +29,21 @@ What the AI readers assumed is still shown, but only to you.
 
 After any change the site reminds you to check your price. It never touches a price itself.
 
+Our first fix for this was a list of change words. An independent review broke it with ordinary sentences: "Swap Menu for About" wasn't seen as a change, and "we expect 4 rounds of changes" was. So we threw the list away. Now the stronger model says what a sentence does to a point: it repeats, adds, replaces, contradicts, or only wishes. Code holds the brakes:
+
+- Every word and number in the new line must come from the client. A date the AI worked out itself is refused.
+- "Maybe" and a question never change anything, whatever the AI says.
+- An agreed price never disappears because something else changed.
+
 ## Problems the audit didn't have
 
 We checked the audit before following it, and found more:
 
-- New details in a client's answer, such as "we also need a blog", vanished without a word. They are now added.
+- New details in a client's answer, such as "we also need a blog", vanished without a word. They are now added, and sentences that change nothing are listed.
 - "Four pages: Home, Services, About" could be confirmed. Now it is Unclear, because four and three don't match.
 - What you had typed yourself could be wiped by the client's next answer. Now it stays.
 - When several people used the site in the same second, some landed in backup mode. The AI service refuses bursts, so the site now waits a moment and tries again. We tested 18 reviews at once and all of them finished.
+- "Try again" after a client's answer threw that answer away. It is no longer offered then.
 - `npm run typecheck` failed on a fresh copy of the code.
 
 ## What we didn't follow
@@ -47,12 +54,32 @@ We checked the audit before following it, and found more:
 
 <!-- RESULTS -->
 
+## Do five AI readers help?
+
+The audit asked us to prove it. We ran the 60 requests from our first test through other set-ups on the same day:
+
+| Set-up | Wrongly Confirmed | Said, but still asked | Cost of one review |
+|---|---|---|---|
+| Simple word rules | 0 of 1 | 76 of 77 | Nothing |
+| One reader, no check | 37 of 103 | 11 of 77 | 0.05 US cents |
+| One reader and the check | 1 of 55 | 23 of 77 | 0.48 US cents |
+| Three readers and the check | 1 of 55 | 23 of 77 | 0.63 US cents |
+| **Five readers and the check (Readback)** | 1 of 53 | 25 of 77 | 0.75 US cents |
+| One strong model, one prompt | 1 of 53 | 25 of 77 | 0.89 US cents |
+
+**Five readers don't make the labels more accurate.** The check does: without it, a third of the Confirmed labels were wrong. We keep five readers because they show you something one can't: what everybody assumes when nobody said it.
+
+**A single good prompt labels just as well.** What it doesn't give you is a quote that code has found in the message, the readers' guesses kept apart from the facts, and a brief that keeps its history when the client changes their mind.
+
+We had seen these requests during development, so compare the rows with each other and not with our accuracy result. The data is in [`eval/experiments/`](../eval/experiments).
+
 ## How to check this yourself
 
 | What | Where |
 |---|---|
 | The three failures as tests | [`audit-reply`](../tests/audit-reply.test.ts), [`audit-evidence`](../tests/audit-evidence.test.ts), [`corrections`](../tests/corrections.test.ts) |
 | 29 hard messages for the real AI | [`eval/cases.ts`](../eval/cases.ts), run with `npm run cases` |
+| 48 client answers for the real AI | [`eval/replies.ts`](../eval/replies.ts), run with `npm run replies` |
 | Both accuracy tests, every label and every answer | [`eval/`](../eval) |
 | Instructions for testing with people | [`docs/evaluation/`](evaluation) |
 
@@ -62,5 +89,4 @@ No old test was removed or switched off. Where the behaviour changed on purpose,
 
 - People haven't labelled the test or tried the site for the first time. Both are prepared, and neither has happened.
 - A list of pages written as bullets can't be quoted in one piece, so the site asks about pages once more than it should.
-- Changes are recognised in English only.
 - We don't ask about a missing budget, domain or hosting.

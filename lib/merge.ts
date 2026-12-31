@@ -21,7 +21,7 @@ const past = (point: Point, round: number, by: Past['by']): Past[] => {
   return [...was, { point: rest, round, by }]
 }
 /** Drops what only the way from the server needs. */
-const plain = ({ does: _d, said: _s, ...p }: Point): Point => { void _d; void _s; return p }
+const plain = ({ does: _d, said: _s, place: _p, joined: _j, ...p }: Point): Point => { void _d; void _s; void _p; void _j; return p }
 
 function join(old: Point, heard: Point, round: number): Point {
   const now = { ...plain(heard), answers: old.answers, title: old.title, kind: old.kind, category: heard.category ?? old.category }
@@ -33,7 +33,7 @@ function join(old: Point, heard: Point, round: number): Point {
   if (does === 'same') return old.maybe ? { ...old, maybe: undefined } : old
   const was = past(old, round, 'client')
   if (now.label !== 'confirmed') return { ...now, was }
-  if (does === 'adds' || does === 'replaces') return { ...now, was, changed: round }
+  if (does === 'adds' || does === 'replaces') return { ...now, was, changed: round, ...(heard.joined && { text: `${words(old)}; ${heard.quote}` }) }
   return {
     ...now, was, text: undefined, label: 'unclear',
     question: `First you wrote ${quoted(old.quote ?? '')}, then ${quotedEnd(now.quote ?? '')} Which one is right?`,

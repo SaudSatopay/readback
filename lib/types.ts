@@ -51,6 +51,10 @@ export interface Point {
   /** Only on the way from the server: what the client's words do to this point, and their whole sentence. */
   does?: Does
   said?: string
+  /** Where that sentence sits in the reply, so that the browser can put hidden contact details back. */
+  place?: Span
+  /** The old words still hold, so the brief shows them and the new ones. */
+  joined?: boolean
 }
 
 /** One earlier answer. Round 1 is the first message. */
