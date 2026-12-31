@@ -70,7 +70,7 @@ An item whose id starts with "new" may be something the brief doesn't have yet. 
 
 When unsure between two, choose the one that changes less.
 
-now: for adds and replaces, the whole point as it reads after this reply, as short as before. Use only words from "before" and from the reply. Keep every price. For pages, give the number and every name you know, such as "4 pages: Home, Menu, Contact and About". For answers, use now only when the words mean nothing on their own, as in "six is right". Otherwise null.
+now: for adds and replaces, the whole point as it reads after this reply, as short as before. Use only words from "before" and from the reply. Keep every price. For pages, give only the number and every name you know, such as "4 pages: Home, Menu, Contact and About", without remarks about a page. For answers, use now only when the words mean nothing on their own, as in "six is right". Otherwise null.
 
 missed: then read the reply once more, from start to end. List every request, limit, decision, date or answer that no item covers, however small. When one sentence holds two things, such as a new page and a button, and an item covers only one of them, list the other. Also list words that an item filed under the wrong point, such as "no online orders" under payments.
 - id: the point it belongs to, or "new" when no point fits. Ordering is not paying. A payment, a deposit or a donation belongs to payments.
