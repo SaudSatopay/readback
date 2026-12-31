@@ -62,6 +62,31 @@ describe('a request that shares its sentence with a settled point gets its own l
     expect(got['book a workshop'] ?? got['Workshop booking']).toBe('confirmed: People should be able to book a workshop')
     expect(Object.keys(got).filter(t => /UPI/.test(t))).toEqual([])
   })
+  test.each([
+    ['We need a website', 'Gym website'], ['We need a website for our shop', 'Website for shop'], ['5 pages for our gym', 'Gym website'], ['We want a new site for my bakery', 'Bakery site'],
+  ])('the job itself is not a detail: %s', async (quote, text) => {
+    expect((await first(`${quote}. Thanks.`, {}, { items: [{ category: 'deliverable', text, quote }] })).points.filter(p => p.kind === 'stated')).toEqual([])
+  })
+  test.each([
+    ['Our budget is ₹45,000', 'Budget'], ['We need hosting', 'Hosting'], ['We need a domain and hosting', 'Domain and hosting'], ['We need a WordPress website for our bakery', 'WordPress'], ['an online shop with 40 products', 'Product count'], ['We need an admin panel', 'Admin panel'], ['We need a Hindi website', 'Hindi'],
+  ])('but this is one: %s', async (quote, text) => {
+    expect((await first(`${quote}. Thanks.`, {}, { items: [{ category: 'constraint', text, quote }] })).points.filter(p => p.kind === 'stated').map(p => p.label)).toEqual(['confirmed'])
+  })
+  test('a piece of a detail that is already there is not a second one', async () => {
+    const release = 'the first release is a catalogue without checkout', budget = 'Budget is ₹50,000 including hosting but excluding domain charges'
+    const got = async (items: Item[]) => rows(await first(`We want a site. ${items[0].quote}.`, {}, { items })).filter(r => r.point?.kind === 'stated').map(r => r.value)
+    expect(await got([{ category: 'constraint', text: 'Catalogue first', quote: release }, { category: 'constraint', text: 'No checkout', quote: 'without checkout' }])).toEqual([release])
+    expect(await got([{ category: 'constraint', text: 'Budget', quote: budget }, { category: 'constraint', text: 'Budget including hosting', quote: 'Budget is ₹50,000 including hosting' }])).toEqual([budget])
+  })
+  test('a whole sentence and one request inside it are two requests', async () => {
+    const whole = 'Need a site with online booking and a WhatsApp button'
+    const got = rows(await first(`${whole}.`, {}, { items: [{ category: 'feature', text: 'Online booking', quote: whole }, { category: 'feature', text: 'WhatsApp button', quote: 'a WhatsApp button' }] })).filter(r => r.point?.kind === 'stated')
+    expect(got.map(r => r.value)).toEqual(['online booking', 'a WhatsApp button'])
+  })
+  test('what the client rules out and what they want both stay', async () => {
+    const got = values(await first('We don’t need a blog, but we need a news section.', {}, { items: [{ category: 'constraint', text: 'No blog', quote: 'We don’t need a blog' }, { category: 'feature', text: 'News section', quote: 'we need a news section' }] }))
+    expect(Object.values(got).filter(v => /blog|news/.test(v))).toEqual(['confirmed: We don’t need a blog', 'confirmed: we need a news section'])
+  })
   test('the page list does not come back as a detail', async () => {
     const quote = 'Five pages: Home, Workshops, Gallery, About and Contact'
     expect((await first(`We need a site. ${quote}.`, { pages: [5, quote] }, { items: [{ category: 'deliverable', text: 'Five pages', quote }] })).points.filter(p => p.kind === 'stated')).toEqual([])

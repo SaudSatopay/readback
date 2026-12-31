@@ -31,6 +31,13 @@ export function locate(items: Stated['items'], message: string, prefix = 'stated
   })
   const out: Found[] = []
   for (const f of all) {
+    // One lies inside the other. Either the longer one is really two requests, or the shorter one says nothing new.
+    const inside = out.findIndex(o => !same(o.span, f.span) && ((o.span.start <= f.span.start && o.span.end >= f.span.end) || (f.span.start <= o.span.start && f.span.end >= o.span.end)))
+    if (inside >= 0) {
+      const o = out[inside], [long, short] = o.quote.length > f.quote.length ? [o, f] : [f, o], part = piece(long, message, false)
+      if (part && !overlaps(part.span, short.span)) { out[inside] = o === long ? part : o; out.push(f === long ? part : f) } else out[inside] = long
+      continue
+    }
     const twin = out.findIndex(o => same(o.span, f.span) || (overlaps(o.span, f.span) && ownTitleWords(f.name).length > 0 && ownTitleWords(f.name).join() === ownTitleWords(o.name).join()))
     if (twin < 0) { out.push(f); continue }
     // The AI may give the whole sentence for each of two requests. Each one keeps only its own piece.
@@ -43,7 +50,7 @@ export function locate(items: Stated['items'], message: string, prefix = 'stated
 }
 
 /** Words that name a point the ten decisions already cover. A detail made only of these is not news. */
-const COVERED = /^(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|deadline|launch\w*|live|date|dates|timeline|pay\w*|upi|text|content|copy|photo\w*|image\w*|picture\w*|logo\w*|brand\w*|revision\w*|change\w*|round\w*|finish\w*|done|complet\w*|approv\w*|contact|enquiry|edit\w*|update\w*|admin|panel|self|easy|no|not|web|website\w*|site\w*|client|visitor)$/
+const COVERED = /^(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|deadline|launch\w*|live|date|dates|timeline|pay\w*|upi|text|content|copy|photo\w*|image\w*|picture\w*|logo\w*|brand\w*|revision\w*|change\w*|round\w*|finish\w*|done|complet\w*|approv\w*|contact|enquiry|edit\w*|update\w*|admin|panel|self|easy|landing|no|not|web|website\w*|site\w*|client|visitor)$/
 /** The words that make a detail different from everything else in the brief. */
 export const ownTitleWords = (title: string) => wordsOf(title).filter(w => !SMALL.has(w) && !COVERED.test(w) && !/^\d+$/.test(w))
 
@@ -78,6 +85,14 @@ export function same(a: Span, b: Span) {
   const shared = Math.min(a.end, b.end) - Math.max(a.start, b.start)
   return shared >= 0.6 * Math.max(a.end - a.start, b.end - b.start)
 }
+
+/** "We need a website for our gym" is the job itself, not a detail of it. "A WordPress website" does say something. */
+export function onlyTheJob(quote: string): boolean {
+  const words = wordsOf(quote.replace(/\bfor (?:my|our|a|an|the)\b.*$/i, ''))
+  return words.some(w => /^(?:web|website|site|webpage|page)$/.test(w)) && words.every(w => JOB.has(w) || /^\d+$/.test(w))
+}
+const JOB = new Set(['i', 'we', 'my', 'our', 'us', 'me', 'a', 'an', 'the', 'need', 'want', 'would', 'like', 'looking', 'for', 'to', 'get', 'have', 'build', 'make', 'create', 'design', 'new', 'is', 'are', 'please', 'web', 'website', 'site', 'webpage', 'page', 'landing', 'online',
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'])
 
 /** "I want a new portfolio website" is the whole job, so asking about it helps nobody. */
 export const wholeJob = (quote: string) => /\b(?:web\s?site|web\s?page|online (?:store|shop)|site)\b/i.test(quote) && !/\d/.test(quote) && quote.split(/\s+/).length <= 8

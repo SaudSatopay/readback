@@ -11,7 +11,7 @@ import { findQuote, locateQuote } from './match'
 import { askedOpenly, decisionPoint, withVagueWords } from './points'
 import { ownWords } from './quoted'
 import { rulesOnly } from './rules-only'
-import { aboutLook, INEXACT, locate, overlaps, ownTitleWords, piece, same, statedPoint, theirQuestion, wholeJob, wishPoint, type Found } from './stated'
+import { aboutLook, INEXACT, locate, onlyTheJob, overlaps, ownTitleWords, piece, same, statedPoint, theirQuestion, wholeJob, wishPoint, type Found } from './stated'
 import { findVague } from './vague'
 import type { Reading, Review, Span, Verdict } from './types'
 
@@ -90,7 +90,7 @@ async function withAi(message: string, onStep: (s: Step) => void, signal: AbortS
   const occasion = deadline.label === 'confirmed' || (deadline.quote && !tastes.some(v => v.about === 'time' && deadline.quote!.toLowerCase() === v.word.toLowerCase())) ? undefined
     : found.find(f => f.category === 'date' && (verdicts[f.id] === 'settles' || verdicts[f.id] === 'partly') && BEFORE.test(f.quote))
   if (occasion) Object.assign(deadline, { label: 'unclear', quote: occasion.quote, span: occasion.span, question: wrote(occasion.quote, 'What date do you need this by?'), trace: { ...deadline.trace!, rule: 'The client names an occasion, but no date' } })
-  const extra = found.filter(f => f !== occasion && ![...wishes, ...asked].some(w => overlaps(w.span, f.span)) && !(aboutLook(f) && looks.some(l => overlaps(l, f.span)))).flatMap((f): Found[] => {
+  const extra = found.filter(f => f !== occasion && !onlyTheJob(f.quote) && ![...wishes, ...asked].some(w => overlaps(w.span, f.span)) && !(aboutLook(f) && looks.some(l => overlaps(l, f.span)))).flatMap((f): Found[] => {
     const over = decisions.find(p => p.span && (f.category === 'date' ? overlaps(p.span, f.span) : p.label === 'confirmed' && (same(p.span, f.span) || (p.span.start <= f.span.start && p.span.end >= f.span.end && !ownTitleWords(f.name).length))))
     if (over) {
       // It shares its sentence with a settled point. Only a name of its own makes it news, and what a form asks for belongs to the form.

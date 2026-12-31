@@ -58,7 +58,7 @@ For each item, say what the words do to that one point. Read them in their place
 When before is null:
 - answers: the words settle the point. A careful builder could act on them, and no other answer fits.
 When before is filled:
-- same: they repeat what is settled, in any words.
+- same: they repeat what is settled, in any words, and add nothing to it. Look at the whole sentence: "finished means live and all products uploaded" adds to "finished when live".
 - adds: what was settled still holds, and the words add to it or limit it. "Hosting is on top of that" adds to a budget.
 - replaces: the client knowingly decides something new. They announce it, name the old value beside the new one, or tell the builder to add, remove, swap, move or cancel something.
 - differs: a plain statement that can't be true together with "before", with no sign that the client knows it is a change.
