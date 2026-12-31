@@ -32,7 +32,9 @@ export interface Point {
   answers: { reader: ReaderId; answer: string }[]
   question: string | null
   trace: Trace | null
+  /** Set when the quote came from the client's later reply, with the answer we read in it. */
   from?: 'reply'
+  value?: string
 }
 
 export interface Review {

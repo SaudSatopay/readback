@@ -1,3 +1,4 @@
+import { replyText } from './export'
 import type { Point, Review } from './types'
 
 export const TBC = 'To be confirmed'
@@ -8,7 +9,7 @@ export interface Field { id: string; title: string; value: string }
 export interface Task { id: string; text: string; done: boolean }
 export interface Brief { fields: Field[]; checklist: Task[]; questions: Question[]; reply: string }
 
-const isLook = (p: Point) => p.kind === 'vague' && p.label === 'unclear'
+const isLook = (p: Point) => p.kind === 'vague' && p.label === 'unclear' && p.category !== 'date'
 
 /** One question for every vague word about the look, such as "modern" and "simple". */
 export function lookQuestion(points: Point[]): Question | null {
@@ -18,10 +19,19 @@ export function lookQuestion(points: Point[]): Question | null {
   return { id: 'look', text: `You said ${list}. Can you share one or two sites you like?` }
 }
 
-export function replyText(questions: Question[]): string {
-  if (!questions.length) return 'Hi, thanks for this. Your message covers everything we need, so we have no questions.'
-  const list = questions.map((q, i) => `${i + 1}. ${q.text}`).join('\n')
-  return `Hi, thanks for this. Before we quote, a few quick questions:\n\n${list}\n\nOnce we have these, we can send you a clear quote.`
+/** Every question still worth asking, most important first. The one about the look comes last. */
+export function openQuestions(points: Point[]): Question[] {
+  const look = lookQuestion(points)
+  const rest = points.filter(p => p.kind !== 'vague' && p.label !== 'confirmed' && p.question).map(p => ({ id: p.id, text: p.question! }))
+  return look ? [...rest, look] : rest
+}
+
+/** Keeps the six that matter most. The look question always keeps its place, or nobody would ask about "modern". */
+export function pickSix(questions: Question[], pinned: string[] = []): Question[] {
+  const first = questions.filter(q => q.id === 'look' || pinned.includes(q.id))
+  const room = Math.max(0, MAX_QUESTIONS - first.length)
+  const chosen = new Set([...first.slice(0, MAX_QUESTIONS), ...questions.filter(q => !first.includes(q)).slice(0, room)])
+  return questions.filter(q => chosen.has(q))
 }
 
 /** Builds the brief from confirmed points only. Everything else reads "To be confirmed". */
@@ -36,11 +46,7 @@ export function buildBrief(review: Review): Brief {
     .filter(p => p.label === 'confirmed' && (p.category === 'deliverable' || p.category === 'feature'))
     .map(p => ({ id: p.id, text: `${p.title}: “${p.quote}”`, done: false }))
 
-  const questions = points
-    .filter(p => p.label !== 'confirmed' && p.question)
-    .map(p => ({ id: p.id, text: p.question! }))
-    .slice(0, look ? MAX_QUESTIONS - 1 : MAX_QUESTIONS)
-  if (look) questions.push(look)
+  const questions = pickSix(openQuestions(review.points))
 
-  return { fields, checklist, questions, reply: replyText(questions) }
+  return { fields, checklist, questions, reply: replyText(questions, 'friendly') }
 }
