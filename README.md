@@ -158,7 +158,7 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 <h2><img src="docs/6-next.webp" width="100%" alt="6. What's next"></h2>
 
 1. Labels and first visits by real people, to check the numbers above.
-2. Questions about budget, domain and hosting. All five visitors missed at least one of them.
+2. Questions about budget, domain and hosting. All five visitors wanted at least one of these asked too.
 3. Decision lists for apps, branding and events.
 4. A sign-off page, so the client confirms the final brief in writing.
 5. Hindi and Hinglish messages.
