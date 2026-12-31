@@ -126,5 +126,5 @@ Our Round 1 research is in [`data/research/`](data/research): 20 labelled public
 
 - **Starter:** the project began from `create-next-app`.
 - **Made before the build window:** the research data in `data/research/` and the written plan, both from our Round 1 submission. No earlier code or picture is used.
-- **AI:** Claude (Anthropic) wrote most of the code, tests and 3D scene scripts under our direction, and an independent AI review found bugs that we fixed. Commits made with Claude say so.
+- **AI:** Claude (Anthropic) wrote most of the code, tests and 3D scene scripts under our direction, and an independent AI review found bugs that we fixed.
 - Hand labels are made by people only.
