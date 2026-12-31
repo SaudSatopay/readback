@@ -3,11 +3,14 @@
  *
  *   npm run eval -- tune  <folder with requests-PRIVATE.json>
  *   npm run eval -- final <folder with requests-PRIVATE.json>
+ *   npm run eval -- second <folder with requests-PRIVATE-2.json>
  *
- * Tune as often as needed on the 20 "tune" requests. Run "final" once, at the end.
+ * Tune as often as needed on the 20 "tune" requests. Run "final" and "second" once each.
+ * "second" holds 40 newer requests, for the version after the audit of 31 December. Its result goes to results-2.json, so results.json keeps the first one.
  * Speed is measured on the live site by speed.mts, not here.
  * The request texts stay outside this repository. Only labels and links are written here.
  */
+import { execSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { countUsage, type Usage } from '../lib/ai/client'
@@ -21,16 +24,21 @@ const PRICE: Record<string, [input: number, output: number]> = { 'claude-haiku-5
 const AT_ONCE = 3
 
 const [set, folder] = process.argv.slice(2)
-if ((set !== 'tune' && set !== 'final') || !folder) throw new Error('Usage: npm run eval -- tune|final <folder with requests-PRIVATE.json>')
+if (!['tune', 'final', 'second'].includes(set) || !folder) throw new Error('Usage: npm run eval -- tune|final|second <folder with the requests>')
+const once = set !== 'tune', [texts, truth] = set === 'second' ? ['requests-PRIVATE-2.json', 'eval/labels-2.csv'] : ['requests-PRIVATE.json', 'eval/labels.csv']
 if (!process.env.ANTHROPIC_API_KEY) throw new Error('Add ANTHROPIC_API_KEY to .env.local first')
 const out = join('eval', `predictions-${set}.json`)
-if (set === 'final' && existsSync(out)) throw new Error(`${out} exists. The final set runs once. Tune on the other 20.`)
+if (once && existsSync(out)) throw new Error(`${out} exists. This set runs once. Tune on the 20 tuning requests.`)
 
 interface Request { no: string; title: string; text: string; set: string }
 interface Prediction { no: string; mode: string; failed: string[]; seconds: number; cents: number; app: Record<string, Label>; rules: Record<string, Label> }
 
-const requests = (JSON.parse(readFileSync(join(folder, 'requests-PRIVATE.json'), 'utf8')) as Request[]).filter(r => r.set === set)
-const [head, ...lines] = readFileSync('eval/labels.csv', 'utf8').trim().split(/\r?\n/).map(l => l.split(','))
+/** The exact code that was tested. Uncommitted changes would make the result impossible to repeat. */
+const version = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim()
+if (once && execSync('git status --porcelain -- lib app', { encoding: 'utf8' }).trim()) throw new Error('Commit lib and app first, so the result belongs to one version')
+
+const requests = (JSON.parse(readFileSync(join(folder, texts), 'utf8')) as Request[]).filter(r => r.set === set)
+const [head, ...lines] = readFileSync(truth, 'utf8').trim().split(/\r?\n/).map(l => l.split(','))
 /** Who labelled: "person 1" and "person 2", or the names of two AI models. Printed next to the results. */
 const labelledBy = head.slice(3, 5)
 const labels = lines
@@ -38,7 +46,7 @@ const labels = lines
 
 // Check the labels before spending anything.
 const early = problems(match(labels, requests.map(r => ({ no: r.no, mode: 'ai', app: {}, rules: {} }))), requests.map(r => ({ no: r.no, mode: 'ai', app: {}, rules: {} })))
-if (early.length && set === 'final') throw new Error(`Not ready for the one final run: ${early.join('; ')}`)
+if (early.length && once) throw new Error(`Not ready for the one final run: ${early.join('; ')}`)
 
 const labelsOf = (points: { id: string; label: Label }[]) => Object.fromEntries(DECISIONS.map(d => [d.id, points.find(p => p.id === d.id)!.label]))
 const cost = (u: Usage[]) => u.reduce((sum, x) => sum + (x.input * PRICE[x.model][0] + x.output * PRICE[x.model][1]) / 1e4, 0)
@@ -71,18 +79,19 @@ const labellers = agreement(mine.map(l => [l.a, l.b]))
 const seconds = predictions.map(p => p.seconds).sort((a, b) => a - b)
 const readback = score(joined.app), rules = score(joined.rules)
 
-console.log({ set, labelledBy, requests: requests.length, labellers, scored: agreed.length, readback, rules, centsPerRequest: cents, secondsMedian: seconds[seconds.length >> 1], backupRuns: predictions.filter(p => p.mode !== 'ai').length })
+const wrong = problems(joined, predictions)
+// A broken run shows no scores. Otherwise a repeat would no longer be the first look.
+if (!once || !wrong.length) console.log({ set, labelledBy, requests: requests.length, labellers, scored: agreed.length, readback, rules, centsPerRequest: cents, secondsMedian: seconds[seconds.length >> 1], backupRuns: predictions.filter(p => p.mode !== 'ai').length })
 // Mistakes are listed only for the tuning set. Seeing them for the final set would invite tuning on it.
 if (set === 'tune') {
   console.log('Wrongly confirmed:', agreed.filter(l => l.a !== 'S' && predictions.find(p => String(p.no) === String(l.no))!.app[l.decision] === 'confirmed').map(l => `${l.no}/${l.decision} (${l.a})`).join(', ') || 'none')
   console.log('Asked although stated:', agreed.filter(l => l.a === 'S' && predictions.find(p => String(p.no) === String(l.no))!.app[l.decision] !== 'confirmed').map(l => `${l.no}/${l.decision}`).join(', ') || 'none')
 }
 
-const wrong = problems(joined, predictions)
 if (wrong.length) console.log(`NOT PUBLISHED: ${wrong.join('; ')}`)
 // A run that failed doesn't use up the one final run.
 if (!wrong.length || set === 'tune') writeFileSync(out, `${JSON.stringify(predictions, null, 1)}\n`)
-if (set === 'final' && !wrong.length) {
+if (once && !wrong.length) {
   const old = JSON.parse(readFileSync('eval/results.json', 'utf8'))
   const by = joined.app, wrongOnes = by.filter(x => x.app === 'confirmed' && x.truth !== 'stated').length
   const counts = {
@@ -90,8 +99,8 @@ if (set === 'final' && !wrong.length) {
     said: by.filter(x => x.truth === 'stated').length, asked: by.filter(x => x.truth === 'stated' && x.app !== 'confirmed').length,
   }
   const pair = (k: 'falseConfirmed' | 'gapsMissed' | 'overAsked') => ({ readback: readback[k], rules: rules[k] })
-  writeFileSync('eval/results.json', `${JSON.stringify({
-    ...old, date: new Date().toISOString().slice(0, 10), requests: requests.length, points: agreed.length, leftOut: joined.leftOut, labelledBy, counts,
+  writeFileSync(set === 'second' ? 'eval/results-2.json' : 'eval/results.json', `${JSON.stringify({
+    ...old, ...(set === 'second' && { version, secondsMedian: null, secondsSlowest: null, secondsRequests: null }), date: new Date().toISOString().slice(0, 10), set, requests: requests.length, points: agreed.length, leftOut: joined.leftOut, labelledBy, counts,
     falseConfirmed: pair('falseConfirmed'), gapsMissed: pair('gapsMissed'), overAsked: pair('overAsked'), centsPerRequest: cents, centsRequests: requests.length,
   }, null, 2)}\n`)
 }
