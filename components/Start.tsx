@@ -38,17 +38,17 @@ export function Start() {
       <Film />
       <div className="start-form">
         <Logo />
-        <h1>Nobody said it.</h1>
-        <p className="lead">Paste a client’s message. See what they settled, what you’re about to guess, and the reply that fixes it.</p>
+        <h1 className="paint">Nobody said it.</h1>
+        <p className="lead">Paste your client’s message. We find what they forgot to tell you, and write the reply that asks.</p>
 
         <form onSubmit={e => { e.preventDefault(); void startReview() }}>
-          <label htmlFor="message">Client’s message</label>
+          <label htmlFor="message" className="sr">Client’s message</label>
           <Travelling>
           <textarea
             id="message" ref={box} value={draft} onKeyDown={send}
             onChange={e => app.set({ draft: e.target.value, notice: null })}
-            placeholder="Paste an email or a chat message about a website"
-            aria-describedby="message-note" aria-invalid={notice === 'too_short' || notice === 'too_long'}
+            placeholder="Paste the client’s email or chat here"
+            aria-invalid={notice === 'too_short' || notice === 'too_long'}
           />
           </Travelling>
           {draft.length > MAX_LENGTH - 500 && <p className="count">{draft.length.toLocaleString('en-IN')} of 6,000 characters</p>}
@@ -60,7 +60,7 @@ export function Start() {
           <div className="start-actions">
             <button className="button yellow big">Read it back</button>
             <p>
-              Or try one of ours:{' '}
+              Or try an example:{' '}
               {SAMPLES.map((s, i) => (
                 <span key={s.id}>
                   {i > 0 && ', '}
@@ -71,10 +71,13 @@ export function Start() {
           </div>
         </form>
 
-        <p id="message-note" className="small">
-          We store nothing. We hide emails, phone numbers and links first. The AI provider may keep the cleaned text for up to 30 days.
-        </p>
-        <p className="small"><Link href="/proof" transitionTypes={['proof']}>How accurate is it?</Link></p>
+        <footer>
+          <details>
+            <summary>What happens to this text?</summary>
+            <p id="message-note">We store nothing. We hide emails, phone numbers and links first. The AI provider may keep the cleaned text for up to 30 days.</p>
+          </details>
+          <Link href="/proof" transitionTypes={['proof']}>How accurate is it?</Link>
+        </footer>
       </div>
     </main>
     </Scene>

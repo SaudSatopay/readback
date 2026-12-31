@@ -175,4 +175,28 @@ def save_rgb(name, a):
 for i in range(0, 25):
     face(f"face_{i}", i, False)
     face(f"stripe_{i}", i, True)
+# ---- wear for the painted headlines on the site, taken from the height of the scanned road ----
+from scipy.ndimage import zoom as _zoom
+
+Image.MAX_IMAGE_PIXELS = None
+road = np.asarray(Image.open(f"{OUT}/asphalt_02/disp.png").convert("RGBA"))[..., 0].astype(np.float32)[600:2648, 900:2948]
+road -= blur(road, 60)
+road = np.asarray(Image.fromarray(road).resize((640, 640), Image.LANCZOS))
+low, high = np.percentile(road, [9, 38])
+rng = np.random.default_rng(7)
+
+
+def tile(size, octaves=4):
+    out, total, amp = 0, 0, 1.0
+    for k in range(octaves):
+        n = max(int(640 / (size / 2**k)), 2)
+        g = np.pad(rng.random((n, n)).astype(np.float32), ((0, 1), (0, 1)), mode="wrap")
+        out, total, amp = out + amp * _zoom(g, 641 / (n + 1), order=1)[:640, :640], total + amp, amp * 0.55
+    return out / total
+
+
+catch = np.clip((road - low) / (high - low), 0, 1)                      # paint stays on the tops of the stones
+patch = np.clip((tile(190) * 0.7 + tile(17) * 0.3 - 0.34) * 5, 0, 1)    # and wears off in patches
+wear = np.clip(catch * (0.55 + 0.45 * patch) + 0.35 * patch * catch**0.4, 0, 1)
+Image.fromarray(np.dstack([np.full((640, 640, 3), 255, np.uint8), (np.clip(wear * 1.2, 0, 1) * 255).astype(np.uint8)])).save("../public/film/worn.webp" if os.path.isdir("../public/film") else f"{OUT}/worn.webp", quality=62, method=6)
 print("textures done")

@@ -1,0 +1,89 @@
+/*
+ * Two kinds of lettering, and no more.
+ *   paint   one headline on each screen, stencilled on the road and worn by its stones
+ *   sign    everything else, in the lettering of highway signs, made to be read at a glance
+ * The client's own message keeps the plain look of a phone.
+ */
+:root {
+  --stencil: var(--paint), 'Stencil', 'Arial Narrow', sans-serif;
+  --phone: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+body { font: 400 1.0625rem/1.55 var(--sign), 'Segoe UI', sans-serif; }
+b { font-weight: 700; }
+
+/* Paint, thinner where the stones wore it down */
+.paint, .logo { font-family: var(--stencil); font-weight: 900; text-transform: uppercase; color: var(--yellow); mask: url(/film/worn.webp) 0 0 / 520px, linear-gradient(#0007, #0007); }
+.paint { padding: .06em .1em .1em 0; line-height: .88; letter-spacing: .012em; text-wrap: balance; }
+.logo { font-size: 2.125rem; line-height: 1; white-space: nowrap; }
+.start h1.paint { font-size: clamp(4rem, min(9vw, 17svh), 10rem); line-height: .82; }
+.reading h1.paint { font-size: clamp(3.25rem, min(8vw, 14svh), 8.5rem); color: #fff; }
+.verdict h1.paint { font-size: clamp(2.875rem, 6.4vw, 6.25rem); }
+.walk-card h2.paint { font-size: clamp(3rem, min(6.2vw, 12svh), 7rem); }
+.walk-card h2.long { font-size: clamp(2.5rem, min(4.8vw, 9svh), 5.25rem); }
+.proof h1.paint { font-size: clamp(4rem, 9.5vw, 9.5rem); }
+.proof h2 { font: 700 1.75rem/1.2 var(--sign); }
+
+.button { font: 800 1.1875rem/1.1 var(--sign); padding: 16px 22px 13px; }
+.button.big { font-size: 1.4375rem; padding: 20px 34px 16px; }
+/* The main button is a torn piece of barrier tape. There is one on each screen. */
+.button.yellow { background: linear-gradient(100deg, #ffcf2e, #ffc400 40%, #f0b000); clip-path: polygon(0 4%, 1.5% 22%, .3% 40%, 1.8% 61%, .4% 82%, 1.2% 100%, 99% 100%, 100% 80%, 98.6% 58%, 99.8% 37%, 98.4% 18%, 99.4% 0); }
+.lead { font-size: clamp(1.25rem, 1.6vw, 1.5rem); line-height: 1.4; text-wrap: pretty; }
+.link { font-weight: 600; }
+
+/* Start */
+.start textarea { font-size: 1.1875rem; background: #f3f0e6 url(/film/sheet.webp) 0 0 / 960px; box-shadow: 0 18px 40px #000a; }
+.start footer { display: flex; flex-wrap: wrap; gap: 10px 28px; font-size: 1rem; color: #dcdde6; max-width: 38rem; }
+.start footer details[open] { width: 100%; }
+.start footer p { margin-top: 8px; }
+
+/* Reading */
+.reading-words { max-width: 46rem; gap: 18px; }
+.reading .bubble { font-family: var(--phone); }
+.reading .quiet { font-weight: 400; }
+.guess { margin: 0; rotate: none; background: #f3f0e6 url(/film/sheet.webp) 0 0 / 960px; padding: 22px 26px; }
+.guess-ask { font-weight: 700; font-size: 1.25rem; }
+.guess :focus-visible { outline-color: var(--ink); }
+.chip { font-weight: 600; }
+
+/* One point: the client's sentence, what is wrong with it, and what we'll ask */
+.words { gap: 20px; }
+.walk .bubble { font: 400 1.0625rem/1.6 var(--phone); background: #0050ea; border-radius: 16px; padding: 11px 16px 12px; width: fit-content; max-width: min(100%, 34rem); }
+.walk mark { background: var(--yellow); color: var(--ink); border-radius: 3px; padding: 1px 4px 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.tag { --cut: 52px; position: relative; isolation: isolate; filter: drop-shadow(0 14px 14px #000b); color: #1b1712; padding: 26px 36px 24px 100px; width: min(100%, 38rem); display: grid; gap: 6px; }
+.tag::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(/film/tag-left.webp) 62% 50% / 124% 124%; clip-path: polygon(0 var(--cut), var(--cut) 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.tag::after { content: ''; position: absolute; z-index: -1; right: calc(100% - 80px); top: 50%; translate: 0 -50%; width: 250px; aspect-ratio: 480 / 285; background: url(/film/eyelet-left.webp) center / contain no-repeat; }
+.tag h3 { font: 400 1.0625rem/1.3 var(--sign); }
+.tag .ask { font-weight: 700; font-size: clamp(1.3125rem, 1.75vw, 1.625rem); line-height: 1.28; text-wrap: pretty; }
+.walk-actions { gap: 14px 28px; }
+.why { max-width: 38rem; }
+.why p { margin-top: 8px; }
+
+@media (max-width: 767px) {
+  .start h1.paint { font-size: clamp(3.75rem, 19vw, 6rem); }
+  .reading h1.paint { font-size: clamp(3.25rem, 17vw, 6rem); }
+  .walk-card h2.paint { font-size: clamp(2.5rem, 12vw, 4rem); }
+  .walk-card h2.long { font-size: clamp(2rem, 9.4vw, 3rem); }
+  .top { grid-template-columns: auto 1fr auto; gap: 8px; padding: 14px var(--side) 6px; }
+  .top nav { gap: 18px; }
+  .steps { justify-self: center; gap: 0; }
+  .steps p { min-width: 3.4rem; font-size: 1.0625rem; }
+  .steps button { width: 36px; padding: 8px; }
+  .logo { font-size: 1.625rem; }
+  .start .logo, .reading .logo, .proof .logo { font-size: 2.125rem; }
+  .result, .result:not(.walking) { --side: 16px; }
+  .walking .notices { margin: 4px 16px 0; }
+  .walking .banner { margin-top: 0; padding: 8px 12px; font-size: .9375rem; }
+  .walking .banner .extra { display: none; }
+  .walk-film { inset: 0 0 auto; height: 52svh; }
+  .walk-shade { background: linear-gradient(#07080cb3 0, #07080c00 110px, #07080c00 26svh, #07080c 51svh); }
+  .walk-card { padding-top: 30svh; padding-bottom: 20px; gap: 12px; }
+  .words { gap: 14px; }
+  .tag { --cut: 32px; padding: 17px 16px 15px 58px; }
+  .tag::after { width: 150px; right: calc(100% - 46px); }
+  .folders { padding-left: 10px; }
+  .detail { margin-left: 0; }
+  .button.big { font-size: 1.3125rem; }
+}
+@media (max-width: 767px) and (max-height: 700px) { .walk-card { padding-top: 21svh; } }
+/* A notice needs room of its own, so the picture gives some up. */
+@media (max-width: 767px) { .notices:not(:empty) + .walk .walk-card { padding-top: 12svh; } }

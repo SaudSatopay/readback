@@ -1,33 +1,75 @@
-import { commonAnswer } from './answers'
 import { decision } from './decisions'
 import evidence from '@/data/evidence.json'
 import type { Row } from './session'
-import type { Point, Verdict } from './types'
+import { isRange } from './label'
+import type { DecisionId, Point, Verdict } from './types'
+import { findVague } from './vague'
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five']
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
+const NOBODY: Record<string, string> = {
+  deadline: 'Nobody said when.',
+  pages: 'Nobody said how big.',
+  payments: 'Nobody mentioned payments.',
+  text_by: 'Nobody said who writes it.',
+  photos_by: 'Nobody said who sends photos.',
+  revisions: 'Nobody said how many changes.',
+  finished_when: 'Nobody said what done means.',
+  enquiry_form: 'Nobody mentioned a contact form.',
+  self_edit: 'Nobody said who updates it.',
+}
+const list = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0])
+
+/** A longer quote belongs on the tag, not on the road. */
+export const LONG = 34
+
+/** The painted headline for one point. */
+export function painted(r: Row): string {
+  if (r.state === 'confirmed') return 'They said it.'
+  if (r.state === 'yours') return 'You filled this in.'
+  if (r.state === 'missing') return NOBODY[r.id] ?? 'Nobody said it.'
+  const quote = r.quote ?? ''
+  if (r.id === 'look') {
+    const words = quote.split(', ')
+    if (quote.length > LONG) return 'Those are opinions.'
+    return `${list(words.map(w => `“${w}”`))} ${words.length > 1 ? 'are opinions.' : 'is an opinion.'}`
+  }
+  if (quote.length > LONG) return 'They half said it.'
+  if (isDecision(r.id) && isRange(r.id, quote)) return `“${quote}” is a range.`
+  if (r.id === 'deadline') return `“${quote}” ${findVague(quote).some(v => v.about === 'time') ? 'is not a date' : 'needs a date'}.`
+  if (/\b(around|about|approximately|roughly|maybe|nearly|almost)\b.*\d/i.test(quote)) return `“${quote}” is a guess.`
+  return `“${quote}” could mean anything.`
+}
+const isDecision = (id: string): id is DecisionId => decision(id) !== undefined
+
 /** The one sentence that explains a row. */
 export function headline(r: Row): string {
   const p = r.point
-  if (r.state === 'yours') return 'You filled this in. The client hasn’t said it.'
+  if (r.state === 'yours') return 'You typed this. The client still hasn’t said it.'
   if (r.state === 'confirmed') return p?.from === 'reply' ? 'The client said this in their reply.' : 'The client said this.'
-  if (r.id === 'look') return 'These words mean different things to different people.'
-  const d = decision(r.id)
-  if (r.state === 'unclear') {
-    const one = p && d && p.answers.length > 1 && new Set(p.answers.map(a => a.answer)).size === 1
-    return one ? `The client’s words don’t settle this, yet all ${COUNT[p.answers.length].toLowerCase()} readers picked ${lower(d.show(p.answers[0].answer))}.` : 'The client’s words don’t settle this.'
-  }
-  if (!p || !d || !p.answers.length) return 'We found nothing about this in the message.'
-  const same = new Set(p.answers.map(a => a.answer)).size === 1
-  const all = COUNT[p.answers.length]?.toLowerCase() ?? p.answers.length
-  return same ? `All ${all} readers guessed ${lower(d.show(commonAnswer(p)!))}. The client never said it.` : 'The readers guessed different things. The client never said.'
+  if (r.id === 'look') return 'Everyone pictures something else. Ask for a site they like.'
+  const guess = guessed(p)
+  if (r.state === 'unclear') return guess ? `It leaves room for more than one answer. ${guess}` : 'It leaves room for more than one answer.'
+  return guess ?? 'There is nothing about this in the message.'
 }
-const lower = (s: string) => s[0].toLowerCase() + s.slice(1)
+
+/** What the AI readers assumed when they had to plan the job from the message alone. */
+function guessed(p: Point | null): string | null {
+  const d = p && decision(p.id)
+  if (!d || p.answers.length < 2) return null
+  const count = new Map<string, number>()
+  for (const { answer } of p.answers) count.set(answer, (count.get(answer) ?? 0) + 1)
+  const sorted = [...count].sort((x, y) => y[1] - x[1])
+  if (sorted.length === 1) return `All ${COUNT[p.answers.length]?.toLowerCase() ?? p.answers.length} AI readers assumed ${assumed(d.show(sorted[0][0]))}.`
+  return `Our AI readers guessed differently: ${sorted.map(([answer, n]) => `${n} assumed ${assumed(d.show(answer))}`).join(', ')}.`
+}
+/** An answer inside a sentence: 2 rounds, you, the client, “no”. */
+const assumed = (s: string) => (/^\d/.test(s) ? s : s === 'You' ? 'you' : s === 'Client' ? 'the client' : `“${s[0].toLowerCase()}${s.slice(1)}”`)
 
 export function leftOut(id: string): string | null {
   const n = (evidence.leftOut as Record<string, number>)[id]
-  return n === undefined ? null : `${n} of ${evidence.total} real requests left this out too.`
+  return n === undefined ? null : `${n} of ${evidence.total} real requests leave this out too.`
 }
 
 const VERDICT: Record<Verdict, string> = {

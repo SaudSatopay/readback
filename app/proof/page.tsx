@@ -30,7 +30,7 @@ export default function Proof() {
       <header>
         <Logo home />
         <div>
-          <h1>How accurate is it?</h1>
+          <h1 className="paint">How accurate is it?</h1>
           <p className="lead">We set these targets before we wrote any code. We publish what we measured, good or bad.</p>
         </div>
       </header>

@@ -1,20 +1,22 @@
 'use client'
 import Link from 'next/link'
 import { addTransitionType, startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { newMessage, startReview } from '@/lib/app'
 import { briefToText } from '@/lib/export'
 import { decision } from '@/lib/decisions'
 import { scoreGuess } from '@/lib/guess'
-import { view as work, type Row, type Session, type View } from '@/lib/session'
+import { view as work, type Session, type View } from '@/lib/session'
 import { Checklist } from './Checklist'
 import { CopyButton } from './Copy'
 import { Message } from './Message'
 import { Reply, ReplyRound } from './Reply'
+import { isOpen } from './Detail'
 import { Rows } from './Rows'
 import { Logo, Scene, Stage, Travelling } from './Shared'
 import { useApp } from './state'
 import { Stay } from './Stay'
-import { Strip } from './Strip'
+import { Steps } from './Steps'
 import { TwoSites } from './TwoSites'
 import { Walk } from './Walk'
 
@@ -30,13 +32,12 @@ function Notices({ session }: { session: Session }) {
     <div className="notices">
       {mode === 'rules' && (
         <p className="banner">
-          <b>This is backup mode.</b> <span className="more">The AI didn’t answer, so simple rules read the message. They can confirm only an exact page count or a date. </span>
+          <b>This is backup mode.</b> <span className="extra">The AI didn’t answer, so simple rules read the message. They can confirm only an exact page count or a date. </span>
           <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try the AI again</button>
         </p>
       )}
       {notice && <p className="banner" role="alert"><b>The AI still didn’t answer.</b> Your brief is unchanged, so you can keep working on it.</p>}
-      {older && <p className="banner"><b>We left out older quoted messages.</b> <span className="more">If the client’s request is in there, paste that part on its own.</span></p>}
-      {mode === 'saved' && <p className="banner"><b>Saved result.</b> <span className="more">The AI read this example earlier. Paste your own message to run it live.</span></p>}
+      {older && <p className="banner"><b>We left out older quoted messages.</b> <span className="extra">If the client’s request is in there, paste that part on its own.</span></p>}
       {failed?.includes('check') && <p className="banner"><b>The quote check failed,</b> so nothing is marked Confirmed. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
       {failed?.includes('extract') && <p className="banner"><b>We couldn’t list the extra details</b> the client gave, so only the nine main decisions are here. <button type="button" className="link" onClick={() => void startReview({ retry: true })}>Try again</button></p>}
       {scope === 'other' && <p className="banner"><b>This may not be a website job.</b> We only know which questions to ask about websites.</p>}
@@ -50,10 +51,11 @@ function Guesses({ session }: { session: Session }) {
   if (!scored.length) return null
   const said = scored.filter(s => s.saidByClient).length
   return (
-    <div className="guesses">
+    <details className="more guesses" open>
+      <summary>Your guesses</summary>
       <p>You guessed {scored.length} {scored.length === 1 ? 'point' : 'points'}. The client had settled {said} of them.</p>
-      <ul>{scored.map(s => <li key={s.id} className={s.saidByClient ? 'said' : ''}>{decision(s.id)!.title}: {decision(s.id)!.show(s.guess)} <small>{s.saidByClient ? 'settled by the client' : 'your guess'}</small></li>)}</ul>
-    </div>
+      <ul>{scored.map(s => <li key={s.id}>{decision(s.id)!.title}: {decision(s.id)!.show(s.guess)}, {s.saidByClient ? 'settled by the client' : 'only your guess'}</li>)}</ul>
+    </details>
   )
 }
 
@@ -75,28 +77,32 @@ function Paper({ view }: { view: View }) {
   )
 }
 
-const isOpen = (r: Row) => r.state === 'unclear' || r.state === 'missing'
-
-/** The brief, or the walk-through. `landing` drops the phone, the report and the pad onto the road once. */
+/**
+ * Two steps: the brief shows what is still open, the reply asks for it. Or the walk-through, one point at a time.
+ * `landing` drops the phone and the report onto the road once.
+ */
 export function Result({ session, landing }: { session: Session; landing: boolean }) {
   const phone = usePhone()
   const view = useMemo(() => work(session), [session])
-  const [open, setOpen] = useState<string | null>(() => view.rows.find(r => r.number === 1)?.id ?? null)
+  const [step, setStep] = useState<'brief' | 'reply'>('brief')
+  const [open, setOpen] = useState<string | null>(null)
   const [at, setAt] = useState<string | null>(() => view.rows.find(isOpen)?.id ?? null)
   const [walking, setWalking] = useState<boolean | null>(null)
   const walk = walking ?? phone
+  const left = view.rows.filter(isOpen).length
 
   const show = (id: string) => {
-    setOpen(id)
+    flushSync(() => { setStep('brief'); setOpen(id) })
     const row = document.getElementById(`row-${id}`)
     row?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     row?.querySelector<HTMLElement>('.row-toggle')?.focus({ preventScroll: true })
   }
-  /** Zooms into a marker, or back out to its line in the brief. */
-  const setWalk = (on: boolean) => startTransition(() => {
+  const go = (to: 'brief' | 'reply') => { setStep(to); window.scrollTo(0, 0) }
+  /** Zooms into a marker, or back out to the brief. */
+  const setWalk = (on: boolean, to: 'brief' | 'reply' = 'brief') => startTransition(() => {
     addTransitionType(on ? 'closer' : 'away')
     if (on) setAt(view.rows.find(r => r.id === open && isOpen(r))?.id ?? view.rows.find(isOpen)?.id ?? null)
-    else if (at) setOpen(at)
+    else { setStep(to); if (at) setOpen(at) }
     setWalking(on)
   })
   /** Moves to another card. Later points come in from the right, earlier ones from the left. */
@@ -120,52 +126,65 @@ export function Result({ session, landing }: { session: Session; landing: boolea
       <div className={`result${walk ? ' walking' : ''}`}>
         <header className="top">
           <Logo />
-          {!(phone && walk) && <Strip view={view} active={walk ? at : open} onOpen={walk ? turn : show} />}
+          {walk && <Steps rows={view.rows} at={at} turn={turn} />}
           <nav>
-            <button type="button" className={phone && walk ? 'link' : 'button dark'} onClick={() => setWalk(!walk)}>{walk ? 'Brief and reply' : 'Walk me through it'}</button>
-            <button type="button" className={phone ? 'link' : 'button dark'} onClick={newMessage} aria-label="New message">{phone ? 'New' : 'New message'}</button>
+            {(walk || left > 0) && <button type="button" className="link" onClick={() => setWalk(!walk)}>{walk ? 'See the brief' : 'One at a time'}</button>}
+            {!(phone && walk) && <button type="button" className="link" onClick={newMessage}>New message</button>}
           </nav>
         </header>
 
         {walk ? (
           <Stage key="walk">
           <main>
-            <h1 className="sr">Review, one point at a time</h1>
+            <h1 className="sr">What’s still open, one point at a time</h1>
             <Notices session={session} />
-            <Walk session={session} view={view} at={at} turn={turn} phone={phone} entered={walking === true} onDone={() => setWalk(false)} />
+            <Walk session={session} view={view} at={at} turn={turn} entered={walking === true} onDone={() => setWalk(false, 'reply')} />
           </main>
           </Stage>
         ) : (
           <Stage key="brief">
-          <main className={`columns${landing && walking === null ? ' landing' : ''}`}>
-            <h1 className="sr">Review of the client’s message</h1>
-            <Stay>
-              <section className="handset">
-                <div className="handset-bar" aria-hidden><span>23:14</span><i /></div>
-                <h2><span className="face" aria-hidden>C</span>Client</h2>
-                <Travelling><Message session={session} onOpen={show} active={open} /></Travelling>
-                <p className="delivered" aria-hidden>Delivered</p>
-              </section>
-              <TwoSites review={session.review} />
-            </Stay>
-            <section className="sheet" aria-labelledby="brief-title">
-              {view.settled === view.rows.length && <p className="stamp">All settled</p>}
-              <h2 id="brief-title">The brief</h2>
+          <main className={`desk${landing && walking === null ? ' landing' : ''}`}>
+            <div className="verdict">
+              <h1 className="paint">{left ? `${left} ${left === 1 ? 'thing' : 'things'} still open.` : 'Case closed.'}</h1>
+              <p>{view.settled} of {view.rows.length} points settled.{session.review.mode === 'saved' && ' This is a saved example.'}</p>
               <Notices session={session} />
-              <Guesses session={session} />
-              <Rows rows={view.rows} open={open} onOpen={setOpen} />
-              <Checklist tasks={view.checklist} />
-              <div className="actions">
-                <CopyButton text={briefToText(view)} label="Copy brief" className="line" />
-                <button type="button" className="button line" onClick={() => download(briefToText(view))}>Download</button>
-                <button type="button" className="button line" onClick={() => window.print()}>Print</button>
+            </div>
+            <div className="columns">
+              <Stay>
+                <section className="handset">
+                  <div className="handset-bar" aria-hidden><span>23:14</span><i /></div>
+                  <h2><span className="face" aria-hidden>C</span>Client</h2>
+                  <Travelling><Message session={session} onOpen={show} active={open} /></Travelling>
+                </section>
+              </Stay>
+              <div className="out">
+                <div className="folders">
+                  <button type="button" aria-pressed={step === 'brief'} onClick={() => setStep('brief')}>The brief</button>
+                  <button type="button" aria-pressed={step === 'reply'} onClick={() => setStep('reply')}>Your reply</button>
+                </div>
+                <section className="sheet" hidden={step !== 'brief'} aria-labelledby="brief-title">
+                  <h2 id="brief-title" className="sr">The brief</h2>
+                  <Guesses session={session} />
+                  <Rows rows={view.rows} open={open} onOpen={setOpen} />
+                  <Checklist tasks={view.checklist} />
+                  <TwoSites review={session.review} />
+                  <details className="more">
+                    <summary>Save the brief</summary>
+                    <div className="actions">
+                      <CopyButton text={briefToText(view)} label="Copy brief" className="line" />
+                      <button type="button" className="button line" onClick={() => download(briefToText(view))}>Download</button>
+                      <button type="button" className="button line" onClick={() => window.print()}>Print</button>
+                    </div>
+                  </details>
+                  <p className="small">Only the client’s own words can settle a point. <Link href="/proof" transitionTypes={['proof']}>How accurate is it?</Link></p>
+                  <div className="onward"><button type="button" className="button yellow big wide" onClick={() => go('reply')}>See your reply</button></div>
+                </section>
+                <section className="pad" hidden={step !== 'reply'} aria-labelledby="reply-title">
+                  <Reply session={session} view={view} />
+                  <ReplyRound />
+                </section>
               </div>
-              <p className="small">Only the client’s own words can confirm a point. <Link href="/proof" transitionTypes={['proof']}>How accurate is it?</Link></p>
-            </section>
-            <Stay>
-              <Reply session={session} view={view} />
-              <ReplyRound />
-            </Stay>
+            </div>
           </main>
           </Stage>
         )}

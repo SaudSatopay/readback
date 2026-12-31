@@ -14,10 +14,10 @@ export function Reply({ session, view }: { session: Session; view: View }) {
   const replace = () => { edit(s => ({ reply: null, style: wanted ?? s.style })); setWanted(null) }
 
   return (
-    <section className="pad" aria-labelledby="reply-title">
-      <h2 id="reply-title">Your reply</h2>
+    <>
+      <h2 id="reply-title" className="sr">Your reply</h2>
       <fieldset className="tabs">
-        <legend className="sr">Reply style</legend>
+        <legend>Tone</legend>
         {STYLES.map(s => (
           <label key={s}>
             <input type="radio" name="style" checked={session.style === s} onChange={() => choose(s)} />
@@ -34,7 +34,7 @@ export function Reply({ session, view }: { session: Session; view: View }) {
         </p>
       )}
       <CopyButton text={view.reply} label="Copy reply" className="big wide" onCopy={() => edit(() => ({ sent: view.reply }))} />
-    </section>
+    </>
   )
 }
 
@@ -58,13 +58,12 @@ export function ReplyRound() {
     setResult(`${done}${undone} Your reply asks what’s left.`)
   }
   return (
-    <section className="round" aria-labelledby="round-title">
-      <h2 id="round-title">Client answered?</h2>
-      {!open ? <p><button type="button" className="link" onClick={() => setOpen(true)}>Paste the answer</button> and clear the markers.</p> : (
+    <section className="round" aria-label="They wrote back">
+      {!open ? <p>They wrote back? <button type="button" className="link" onClick={() => setOpen(true)}>Paste their answer</button></p> : (
       <form onSubmit={e => { e.preventDefault(); void send() }}>
         <label htmlFor="answer">Client’s answer</label>
         <textarea id="answer" rows={3} autoFocus value={text} onChange={e => setText(e.target.value)} placeholder="Paste what they wrote back" maxLength={6000} />
-        <button className="button" disabled={busy || text.trim().length < 2}>{busy ? 'Reading the answer' : 'Clear the markers'}</button>
+        <button className="button line" disabled={busy || text.trim().length < 2}>{busy ? 'Reading the answer' : 'Update the brief'}</button>
         <p role="status">{result}</p>
       </form>
       )}

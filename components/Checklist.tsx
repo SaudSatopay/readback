@@ -11,8 +11,8 @@ export function Checklist({ tasks }: { tasks: Task[] }) {
     : { ...(next.done !== undefined && { done: { ...t.done, [id]: next.done } }), ...(next.text !== undefined && { text: { ...t.text, [id]: next.text } }) }))
   const remove = (id: string) => update(t => (mine(id) ? { added: t.added.filter(x => x.id !== id) } : { removed: [...t.removed, id] }))
   return (
-    <section className="checklist" aria-labelledby="checklist-title">
-      <h2 id="checklist-title">Checklist</h2>
+    <details className="more checklist">
+      <summary>Checklist{tasks.length > 0 && ` (${tasks.length})`}</summary>
       {!tasks.length && <p>Nothing yet. The client hasn’t confirmed anything to build.</p>}
       <ul>
         {tasks.map(t => (
@@ -24,6 +24,6 @@ export function Checklist({ tasks }: { tasks: Task[] }) {
         ))}
       </ul>
       <button type="button" className="link" onClick={() => update(t => ({ added: [...t.added, { id: `mine-${Date.now()}`, text: '', done: false }] }))}>Add an item</button>
-    </section>
+    </details>
   )
 }

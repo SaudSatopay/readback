@@ -580,6 +580,50 @@ def sheet_of(kind):
     overhead(W + 0.16, H + 0.16, 250)
 
 
+def tag(_):
+    """A manila evidence tag, made of thick worn card, with two cut corners."""
+    W, H, cut = 5.0, 5.4, 0.62
+    m = Nodes("card")
+    p = m.position()
+    fibre = m.math("ADD", m.math("MULTIPLY", m.noise(p, 48, 5, 0.7), 0.6), m.math("MULTIPLY", m.noise(m.place(p, (1, 7, 1)), 14, 3), 0.4))
+    stain = m.ramp(m.noise(m.place(p, 1, 0, (9, 4, 0)), 0.7, 5, 0.6), 0.50, 0.78)
+    m.bsdf(Base_Color=m.mix(m.math("ADD", m.math("MULTIPLY", stain, 0.45), m.math("MULTIPLY", m.ramp(fibre, 0.35, 0.7), 0.25)), lin((232, 197, 140)), lin((203, 160, 98))), Roughness=0.82,
+           Normal=m.bump(m.math("ADD", m.math("MULTIPLY", fibre, 0.12), m.math("MULTIPLY", m.noise(p, 0.5, 2), 0.7)), 0.5, 0.3))
+    x, y = W / 2, H / 2
+    slab("tag", [(-x, -y), (x, -y), (x, y - cut), (x - cut, y), (-x + cut, y), (-x, y - cut)], 0, 0.05, m.mat, 0.018)
+    lamp(1.45)
+    S.render.film_transparent = True
+    overhead(W + 0.16, H + 0.16, 200)
+
+
+def eyelet(_):
+    """The metal ring in the tag, with twine running off the top."""
+    card = plain("ring", (190, 118, 60), 0.75)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.30, minor_radius=0.075, major_segments=64, minor_segments=20, location=(0, 0, 0.05))
+    ring = bpy.context.object; ring.scale.z = 0.55; bpy.ops.object.shade_smooth()
+    ring.data.materials.append(plain("brass", (196, 160, 92), 0.28, Metallic=1.0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.25, depth=0.02, location=(0, 0, 0.012)); bpy.context.object.data.materials.append(plain("hole", (10, 10, 12), 0.9))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.47, minor_radius=0.10, major_segments=64, location=(0, 0, 0.005)); w = bpy.context.object; w.scale.z = 0.12; w.data.materials.append(card)
+    m = Nodes("twine"); q = m.position()
+    m.bsdf(Base_Color=m.mix(m.noise(q, 30, 3), lin((226, 214, 188)), lin((168, 148, 112))), Roughness=0.95)
+    for k in (0, 1):                                    # two strands, each of three twisted threads
+        for j in range(3):
+            c = bpy.data.curves.new("s", "CURVE"); c.dimensions = "3D"; c.bevel_depth = 0.036; c.bevel_resolution = 4
+            pts = []
+            for i in range(120):
+                t = i / 119; a = t * 62 + j * TAU / 3
+                x = (0.06 + 0.42 * t ** 1.3) * (1 if k else -1) + 0.10 * math.sin(t * 7 + k * 2) * t
+                pts.append((x + 0.034 * math.cos(a), 0.10 + 2.3 * t, 0.16 + 0.05 * math.sin(t * 5) + 0.034 * math.sin(a)))
+            sp = c.splines.new("POLY"); sp.points.add(len(pts) - 1)
+            for pt, v in zip(sp.points, pts):
+                pt.co = (*v, 1)
+            o = bpy.data.objects.new("s", c); c.materials.append(m.mat); S.collection.objects.link(o)
+    lamp(1.2)
+    S.render.film_transparent = True
+    overhead(1.9, 3.2, 150)
+    S.camera.location.y = 0.95
+
+
 def handset(_):
     """The client's phone, big enough to read a message on."""
     W, H, r = 4.0, 8.2, 0.62
@@ -607,7 +651,7 @@ def sprite(n):
 
 
 SHOTS = {"hero": hero, "torches": torches, "closeup": closeup, "ruler": ruler, "dawn": dawn, "desk": desk, "paper": lambda _: sheet_of("paper"), "pad": lambda _: sheet_of("pad"),
-         "handset": handset, "sprite": sprite}
+         "handset": handset, "sprite": sprite, "tag": tag, "eyelet": eyelet}
 
 
 def render(path):

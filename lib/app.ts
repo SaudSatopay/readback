@@ -15,13 +15,15 @@ interface AppState {
   draft: string
   notice: Notice | null
   step: Step | null
-  /** A finished review that waits while the user is still guessing. */
+  /** A finished review that waits while the user is guessing. */
   ready: Review | null
   guess: Session['guess']
+  /** The user opened the guessing game, so the brief waits for them. */
+  guessing: boolean
   session: Session | null
 }
 
-const FIRST: AppState = { screen: 'start', draft: '', notice: null, step: null, ready: null, guess: {}, session: null }
+const FIRST: AppState = { screen: 'start', draft: '', notice: null, step: null, ready: null, guess: {}, guessing: false, session: null }
 const KEY = 'readback:v1'
 
 export const app = createStore<AppState>(FIRST)
@@ -60,13 +62,13 @@ export async function startReview({ retry = false, anyway = false } = {}) {
   if (bad) return app.set({ notice: bad })
 
   const mine = running = new AbortController()
-  app.set({ screen: 'reading', draft: message, notice: null, step: null, ready: null, guess: {} }, 'read')
+  app.set({ screen: 'reading', draft: message, notice: null, step: null, ready: null, guess: {}, guessing: false }, 'read')
   try {
     const review = withOriginalWords(await requestReview(mask(message), step => app.set({ step }), mine.signal, anyway), message)
     if (before && review.mode === 'rules') back(before, 'server')
     else if (before) openBrief(review, work(before))
     else if (review.scope === 'not_a_request') app.set({ screen: 'start', notice: 'not_a_request' }, 'back')
-    else if (Object.keys(app.get().guess).length) app.set({ ready: review })
+    else if (app.get().guessing) app.set({ ready: review })
     else openBrief(review)
   } catch (error) {
     const notice = error instanceof RequestError ? error.code : 'server'

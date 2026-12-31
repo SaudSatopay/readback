@@ -1,6 +1,6 @@
 # Readback
 
-**Paste a client's message. See what they settled, what you're about to guess, and the reply that fixes it.**
+**Paste a client's message. We find what they forgot to tell you, and write the reply that asks.**
 
 Readback is our answer to the "BriefReady: Project Brief Review" brief, built by team ALL STARS for BuildWithBold India 2026.
 
@@ -80,7 +80,7 @@ message -> hide contact details -> drop older quoted emails
 | Checking quotes | Claude Opus 5.6 (Anthropic API) |
 | Site | Next.js, React, TypeScript, Zod, Anthropic SDK |
 | Tests | Vitest, Playwright, axe |
-| Fonts | Barlow and Barlow Condensed (SIL Open Font License) |
+| Fonts | Big Shoulders Stencil and Overpass (SIL Open Font License) |
 | 3D pictures and film | Blender, rendered by us. Road surface: [Asphalt 02](https://polyhaven.com/a/asphalt_02). Dawn sky: [Aarfontein Sunrise](https://polyhaven.com/a/aarfontein_sunrise). Both from Poly Haven, CC0 |
 
 ## Privacy and safety
@@ -94,7 +94,7 @@ message -> hide contact details -> drop older quoted emails
 
 ## Accessibility
 
-Labels differ by word and shape, not only colour. Everything works by keyboard. The browser tests scan the start and brief screens with axe at three sizes. Motion stops when the visitor asks for less of it.
+Labels differ by word and shape, not only colour. Everything works by keyboard. The browser tests scan the start, brief, reply and one-at-a-time screens with axe at three sizes. Motion stops when the visitor asks for less of it.
 
 ## Test results
 

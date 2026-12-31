@@ -6,6 +6,7 @@ import glob
 import os
 import sys
 
+from scipy.ndimage import gaussian_filter
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -47,6 +48,11 @@ if have("pad.png"):
 if have("phone.png"):
     im = Image.open(WORK + "phone.png")
     im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(OUT + "phone.webp", quality=88, method=6)
+if have("tag.png"):                                      # lying on its side, with the string on the left
+    card, ring = Image.open(WORK + "tag.png"), Image.open(WORK + "eyelet.png")
+    card.resize((card.width * 5 // 8, card.height * 5 // 8), Image.LANCZOS).rotate(90, expand=True).save(OUT + "tag-left.webp", quality=84, method=6)
+    ring.rotate(90, expand=True).save(OUT + "eyelet-left.webp", quality=90, method=6)
+
 for kind in "ms":                                        # small markers 1 to 16 on one sheet each
     if all(have(f"{kind}{n}.png") for n in range(1, 17)):
         first = Image.open(WORK + f"{kind}1.png")
@@ -69,3 +75,11 @@ if os.path.exists(WORK + "../still.png") or have("../out/full.png"):   # the pic
     d.text((62, 178), "Readback", (255, 255, 255), font=ImageFont.truetype(face, 56))
     d.multiline_text((58, 240), "Nobody\nsaid it.", (255, 196, 0), font=ImageFont.truetype(face, 160), spacing=-18)
     im.save("app/opengraph-image.jpg", quality=86, optimize=True)
+
+# Paper without its folds, as a tile that repeats without a seam, for reports of any length.
+sheet = Image.open(OUT + "paper.webp").convert("RGB")
+flat = np.asarray(sheet.crop((90, 70, 810, 610))).astype(np.float32)
+light = np.dstack([gaussian_filter(flat[..., c], 60) for c in range(3)])
+flat = np.clip((1 + (flat / light - 1) * 2.2) * np.array([243, 240, 230], np.float32), 0, 255).astype(np.uint8)
+flat = np.concatenate([flat, flat[:, ::-1]], 1)
+Image.fromarray(np.concatenate([flat, flat[::-1]], 0)).resize((960, 720), Image.LANCZOS).save(OUT + "sheet.webp", quality=90, method=6)
