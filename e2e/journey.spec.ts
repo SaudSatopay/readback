@@ -503,7 +503,14 @@ test.describe('what the client asks for, and asks you', () => {
     await page.getByRole('button', { name: 'Find what’s missing' }).click()
     await expect(page.getByRole('button', { name: 'Skip to reply' })).toBeInViewport({ ratio: 1 })
     await settled(page)
-    for (let i = 0; i < 12 && !(await page.getByRole('heading', { name: 'They asked you.' }).isVisible()); i++) { await page.locator('.walk-actions .big').click(); await settled(page) }
+    const counter = page.locator('.steps p')
+    for (let i = 0; i < 12 && !(await page.getByRole('heading', { name: 'They asked you.' }).isVisible()); i++) {
+      const before = await counter.innerText()
+      await page.locator('.walk-actions .big').click()
+      // On a busy computer the next card takes a moment to arrive.
+      await expect(counter).not.toHaveText(before)
+      await settled(page)
+    }
     await page.getByRole('button', { name: 'Answer it' }).click()
     await page.getByLabel('Your answer').fill('Yes')
     await page.getByRole('button', { name: 'Save' }).click()
