@@ -67,9 +67,9 @@ The requests differ, so this doesn't show which version is best. The third test 
 
 Client answers aren't part of that test, so we checked them apart. All 48 answers in [`eval/replies.ts`](../eval/replies.ts) came out right with the real AI, but we had tuned on them. An AI reviewer who hadn't written the code then wrote 30 more, and 29 came out right on the first run. The miss was "a new logo" where the check looked for the words "new one".
 
-## Then four blind judges
+## Then four AI judges
 
-After the audit, three AI judges who knew nothing about us, and GPT, scored the live site with the event's own scoring. All four landed between 7.6 and 8.1 out of 10. They found faults that our tests could not see:
+After the audit, three AI judges and GPT scored the live site with the event's own scoring. We didn't tell them whose entry it was or what we thought of it. One of the three said that notes on our computer gave it a hint, and that it ignored them. All four landed between 7.6 and 8.1 out of 10. They found faults that our tests could not see:
 
 | They wrote | What went wrong | Now |
 |---|---|---|

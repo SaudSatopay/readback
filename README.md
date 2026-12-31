@@ -176,7 +176,7 @@ Speed was timed on the live site with 8 public requests, and cost is the average
 | Asked although said | 13 of 56 | 11 of 41 | 9 of 33 | 8 of 31 |
 | Other requests kept | Not measured | Not measured | 130 of 160 | 130 of 154 |
 
-**Why we count other requests.** Blind judges asked for a booking page and a WhatsApp button, and the button vanished. Our first two tests could not see that. In the third test, one of the 25 texts turned out to describe finished work, not a request. Readback said so and wrote no brief, and its 11 "requests" count as missed.
+**Why we count other requests.** AI judges asked for a booking page and a WhatsApp button, and the button vanished. Our first two tests could not see that. In the third test, one of the 25 texts turned out to describe finished work, not a request. Readback said so and wrote no brief, and its 11 "requests" count as missed.
 
 **Five readers don't make it more accurate.** One reader with the second check did as well on 60 requests, and so did one strong model with a single prompt. The second check matters most: without it, 37 of 103 Confirmed labels were wrong. We keep five readers because they show what everybody assumes when nobody said it. The comparison is in [our audit page](docs/AUDIT.md#do-five-ai-readers-help).
 
