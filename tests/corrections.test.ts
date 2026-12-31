@@ -137,6 +137,17 @@ test('a sentence about payments does not rewrite the rule about orders', async (
   const s = await round(newSession('m', review(open('payments'), detail('stated-0', 'No online orders', 'No online orders'))), `${quote}.`, { payments: { answer: 'yes', quote } }, [], [{ id: 'stated-0', quote }], [{ id: 'stated-0', title: 'No online orders', question: '', words: 'No online orders' }])
   expect(row(s, 'stated-0')).toMatchObject({ state: 'confirmed', updated: false, value: 'No online orders' })
 })
+test('words about paying go to payments, even when the AI reader files them under orders', async () => {
+  const quote = 'We need online deposits for phone orders', orders = [{ id: 'stated-0', title: 'No online orders', question: '', words: 'No online orders' }]
+  const s = await round(newSession('m', review(open('payments'), detail('stated-0', 'No online orders', 'No online orders'))), `${quote}.`, {}, [], [{ id: 'stated-0', quote }], orders)
+  expect(row(s, 'stated-0')).toMatchObject({ updated: false, value: 'No online orders' })
+  expect(row(s, 'payments').point!.quote).toBe(quote)
+  // A budget may talk about deposits. That is still the budget.
+  const half = 'Budget ₹40,000 with a 50% deposit'
+  const b = await round(newSession('m', review(open('payments'), detail('stated-1', 'Budget', 'Budget ₹40,000'))), `${half}.`, {}, [], [{ id: 'stated-1', quote: half }], [{ id: 'stated-1', title: 'Budget', question: '', words: 'Budget ₹40,000' }])
+  expect(row(b, 'stated-1').value).toBe(half)
+  expect(row(b, 'payments').state).toBe('missing')
+})
 test('a detail that is only added to keeps its first words', async () => {
   const quote = 'You also renew it every year'
   const s = await round(newSession('m', review(detail('stated-0', 'Hosting', 'You handle hosting'))), `${quote}.`, {}, [], [{ id: 'stated-0', quote }], [{ id: 'stated-0', title: 'Hosting', question: '', words: 'You handle hosting' }])
@@ -149,6 +160,19 @@ test('M1: something new in the answer is added, not dropped', async () => {
   expect(view(s).checklist.map(t => t.text)).toContain(`Blog: “${quote}”`)
   const again = await round(s, 'And a gallery.', {}, [{ category: 'deliverable', text: 'Gallery', quote: 'And a gallery' }])
   expect(view(again).rows.filter(r => ['Blog', 'Gallery'].includes(r.title))).toHaveLength(2)
+})
+
+test('a change is checked together with what it changes', async () => {
+  callClaude.mockResolvedValue({ ...Object.fromEntries(DECISIONS.map(d => [d.id, d.id === 'enquiry_form' ? { answer: 'no', quote: 'forget the form', asked: null } : { answer: null, quote: null, asked: null }])), look: { quote: null }, extra: [], more: [] })
+  await readReply({ reply: 'Actually, forget the form.', sent: 'Hi', extra: [], settled: [{ id: 'enquiry_form', words: 'We need a contact form' }] })
+  expect(checkQuotes.mock.calls[0][0][0].question).toBe('So far the client wanted “We need a contact form”. Do these words say that the client wants no contact form?')
+})
+test('a maybe about the pages is noted on the pages, not as a new line', async () => {
+  const quote = 'We might increase it to 7 pages if the budget permits', s0 = newSession('m', review(settled('pages', '5 pages', '5')))
+  callClaude.mockResolvedValue({ ...Object.fromEntries(DECISIONS.map(d => [d.id, { answer: null, quote: null, asked: null }])), look: { quote: null }, extra: [], more: [{ category: 'constraint', text: 'More pages', quote }] })
+  const s = { ...s0, ...afterReply(s0, await readReply({ reply: `${quote}.`, sent: 'Hi', extra: [], settled: [{ id: 'pages', words: '5 pages' }] })) }
+  expect(view(s).rows).toHaveLength(1)
+  expect(row(s, 'pages')).toMatchObject({ state: 'confirmed', value: '5 pages', maybe: `${quote}.` })
 })
 
 describe('undo', () => {

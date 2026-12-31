@@ -5,11 +5,12 @@ import { today } from './ai/readers'
 import { bareYes } from './brief'
 import { changeIn } from './change'
 import { sentenceAt, sentenceSpan } from './context'
-import { DECISIONS, PHOTOS_AND_LOGO } from './decisions'
+import { DECISIONS, PHOTOS_AND_LOGO, type Decision } from './decisions'
 import { isRange, onSubject } from './label'
 import { mask } from './mask'
 import { findQuote, locateQuote } from './match'
-import { nextPages, pageNames } from './pages'
+import { nextPages, pageNames, pagesSaid } from './pages'
+import { quoted } from './say'
 import { ownWords } from './quoted'
 import { INEXACT, locate as findDetails, overlaps, statedPoint, wholeJob } from './stated'
 import type { Stated } from './ai/extract'
@@ -39,7 +40,7 @@ const Answers = z.object({
   more: z.array(z.object({ category: z.enum(['deliverable', 'feature', 'constraint', 'date', 'responsibility']), text: z.string(), quote: z.string() })),
 }) as unknown as z.ZodType<Record<string, Answer> & { extra: { id: string; quote: string }[]; more?: Stated['items'] }>
 
-const system = `A web builder sent a client some questions. You read the client's reply.
+const system = `A web builder sent a client some questions. You read the client's reply, sentence by sentence, so that nothing in it is missed.
 
 For each point, give the client's answer and the words that give it. Use null when the reply does not settle it.
 - "Yes" or "ok" answers the question it replies to. Match numbered answers to numbered questions.
@@ -77,9 +78,25 @@ export async function readReply({ reply, sent, extra, settled = [] }: ReplyInput
   const trace = (verdict: 'settles' | 'partly', rule: string) => ({ quoted: 1, total: 1, verdict, rule })
   const answered = 'The client’s reply answers this, and the check agreed'
 
+  const before = (id: string) => settled.find(x => x.id === id)?.words ?? ''
+  // Words about paying belong to payments. The AI reader sometimes files "deposits for phone orders" under a rule about orders.
+  const money = (id: string) => { const e = extra.find(x => x.id === id); return !e?.words || onSubject('payments', `${e.title} ${e.words}`) || /budget|price|cost|fee|\d/i.test(`${e.title} ${e.words}`) }
+  const strays = read.extra.filter(x => !money(x.id) && onSubject('payments', x.quote))
+  if (strays.length) {
+    read.extra = read.extra.filter(x => !strays.includes(x))
+    if (!read.payments.quote) read.payments = { answer: /\b(?:no|not|never|without|don['’]?t)\b/i.test(strays[0].quote) ? 'no' : 'yes', quote: strays[0].quote, asked: null }
+  }
+  // A wish about the pages belongs to the pages, wherever the reader put it.
+  const wish = before('pages') && !read.pages.quote ? read.more?.find(x => pagesSaid(x.quote) && locate(x.quote)?.change === 'maybe') : undefined
+  if (wish) { read.pages = { answer: pagesSaid(wish.quote)!.count, quote: wish.quote, asked: null }; read.more = read.more!.filter(x => x !== wish) }
   // "Remove Services" is easy to overlook. When we know the page list, code can hear it too.
-  const pagesBefore = settled.find(x => x.id === 'pages')?.words ?? '', known = pageNames(pagesBefore)
-  const changesPages = (id: string, at: { sentence: string; change?: string }) => id === 'pages' && !!pagesBefore && (at.change === 'replace' || !!nextPages(known, at.sentence))
+  const known = pageNames(before('pages'))
+  /** A change is judged against what it changes. "Forget the form" and "remove Services" say little by themselves. */
+  const ask = (d: Decision, value: string, at: { sentence: string; change?: string }) => {
+    const was = before(d.id)
+    if (!was || !(at.change === 'replace' || (d.id === 'pages' && nextPages(known, at.sentence)))) return d.check(value)
+    return `So far the client wanted ${quoted(was)}. ${d.id === 'pages' ? 'Do these words clearly change which pages there are, or how many?' : d.check(value)}`
+  }
   if (known.length && !read.pages.quote) {
     const said = safe.match(/[^.!?\n]+[.!?]?/g)?.map(x => x.trim()).find(x => nextPages(known, x))
     if (said) read.pages = { answer: nextPages(known, said)!.length, quote: said, asked: null }
@@ -100,8 +117,7 @@ export async function readReply({ reply, sent, extra, settled = [] }: ReplyInput
       // Name the point in the answer. A bare "Yes" beside "Nobody needs to pay on the site, is that right?" can be read either way.
       item: {
         id: d.id, quote: at.quote, sentence: at.sentence,
-        // A change is judged against what it changes: "remove Services" names no pages by itself.
-        question: `${changesPages(d.id, at) ? `So far the client wanted “${pagesBefore}”. Do these words clearly change which pages there are, or how many?` : d.check(value)}${question ? ` The client was answering this question: “${question}”` : ''}`,
+        question: `${ask(d, value, at)}${question ? ` The client was answering this question: “${question}”` : ''}`,
         // A number of days can't be seen in "by 15 February", so it stays out.
         answer: question && d.id !== 'deadline' ? `yes, ${d.title}: ${d.answers === 'number' ? d.show(value) : value.replace(/_/g, ' ')}` : 'yes',
       },
@@ -124,12 +140,12 @@ export async function readReply({ reply, sent, extra, settled = [] }: ReplyInput
   for (const e of details) {
     const at = locate(e.quote)
     if (!at) continue
-    const before = 'words' in e ? e.words : undefined, maybe = at.change === 'maybe'
+    const so = 'words' in e ? e.words : undefined, maybe = at.change === 'maybe'
     // A sentence that answers one of our points is not also a change to a settled detail.
-    if (before && answers.some(a => overlaps(a, at.span))) continue
+    if (so && answers.some(a => overlaps(a, at.span))) continue
     drafts.push({
-      item: { id: e.id, question: before ? `Do these words change, limit or add to what the client said about ${e.title}, which was “${before}”?` : e.question, answer: before ? 'yes' : at.quote, quote: at.quote, sentence: at.sentence },
-      build: verdict => verdict !== 'settles' || (maybe && !before) ? null : {
+      item: { id: e.id, question: so ? `Do these words change, limit or add to what the client said about ${e.title}, which was “${so}”?` : e.question, answer: so ? 'yes' : at.quote, quote: at.quote, sentence: at.sentence },
+      build: verdict => verdict !== 'settles' || (maybe && !so) ? null : {
         ...(at.change && { change: at.change }), said: at.sentence,
         id: e.id, kind: 'stated', title: e.title, label: maybe ? 'unclear' : 'confirmed', category: e.id === 'look' ? 'constraint' : null, quote: at.quote, span: at.span,
         answers: [], question: null, from: 'reply', value: '', trace: trace(verdict, answered),
