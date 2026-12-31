@@ -49,3 +49,9 @@ next-env.d.ts
 *PRIVATE*
 labels-*.xlsx
 !.env.example
+
+# labels in progress
+/eval/labels.csv
+/eval/predictions-tune.json
+label-*.html
+labels-*.txt

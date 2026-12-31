@@ -3,11 +3,23 @@
   "requests": null,
   "points": null,
   "leftOut": null,
-  "falseConfirmed": { "readback": null, "rules": null },
-  "gapsMissed": { "readback": null, "rules": null },
-  "overAsked": { "readback": null, "rules": null },
-  "centsPerRequest": null,
+  "falseConfirmed": {
+    "readback": null,
+    "rules": null
+  },
+  "gapsMissed": {
+    "readback": null,
+    "rules": null
+  },
+  "overAsked": {
+    "readback": null,
+    "rules": null
+  },
+  "centsPerRequest": 1.379,
   "secondsMedian": null,
   "usersFinished": null,
-  "usersTotal": null
+  "usersTotal": null,
+  "centsRequests": 20,
+  "secondsSlowest": null,
+  "secondsRequests": null
 }

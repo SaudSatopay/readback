@@ -10,7 +10,7 @@ const percent = (v: Value) => (v === null ? NONE : `${(v * 100).toFixed(1)}%`)
 const r = results as Record<string, unknown> as {
   date: string | null; requests: Value; points: Value; leftOut: Value
   falseConfirmed: Record<'readback' | 'rules', Value>; gapsMissed: Record<'readback' | 'rules', Value>; overAsked: Record<'readback' | 'rules', Value>
-  centsPerRequest: Value; secondsMedian: Value; usersFinished: Value; usersTotal: Value
+  centsPerRequest: Value; centsRequests: Value; secondsMedian: Value; secondsSlowest: Value; secondsRequests: Value; usersFinished: Value; usersTotal: Value
 }
 
 export default function Proof() {
@@ -20,8 +20,8 @@ export default function Proof() {
     { name: 'Asked about something the client did say', target: 'No target, always shown', ...r.overAsked },
   ]
   const rest = [
-    { name: 'Cost of one review', target: 'About 4 US cents', value: r.centsPerRequest === null ? NONE : `${r.centsPerRequest.toFixed(1)} US cents` },
-    { name: 'Time from paste to reply', target: '20 seconds or less', value: r.secondsMedian === null ? NONE : `${r.secondsMedian.toFixed(0)} seconds (median)` },
+    { name: 'Cost of one review', target: 'About 4 US cents', value: r.centsPerRequest === null ? NONE : `${r.centsPerRequest.toFixed(1)} US cents, the average of ${r.centsRequests} public requests` },
+    { name: 'Time from paste to reply', target: '20 seconds or less', value: r.secondsMedian === null || r.secondsSlowest === null ? NONE : `${r.secondsMedian.toFixed(1)} seconds in the middle case, ${r.secondsSlowest.toFixed(1)} at most, for ${r.secondsRequests} public requests on this site` },
     { name: 'First-time users who finished alone', target: '4 of 5', value: r.usersFinished === null ? NONE : `${r.usersFinished} of ${r.usersTotal}` },
   ]
   return (

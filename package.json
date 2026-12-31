@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "eval": "tsx --env-file=.env.local eval/run.mts",
+    "speed": "tsx eval/speed.mts",
     "samples": "tsx --env-file=.env.local eval/save-samples.mts"
   },
   "dependencies": {

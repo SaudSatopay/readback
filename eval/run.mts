@@ -5,6 +5,7 @@
  *   npm run eval -- final <folder with requests-PRIVATE.json>
  *
  * Tune as often as needed on the 20 "tune" requests. Run "final" once, at the end.
+ * Speed is measured on the live site by speed.mts, not here.
  * The request texts stay outside this repository. Only labels and links are written here.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -83,7 +84,6 @@ if (set === 'final' && !wrong.length) {
   const pair = (k: 'falseConfirmed' | 'gapsMissed' | 'overAsked') => ({ readback: readback[k], rules: rules[k] })
   writeFileSync('eval/results.json', `${JSON.stringify({
     ...old, date: new Date().toISOString().slice(0, 10), requests: requests.length, points: agreed.length, leftOut: joined.leftOut,
-    falseConfirmed: pair('falseConfirmed'), gapsMissed: pair('gapsMissed'), overAsked: pair('overAsked'), centsPerRequest: cents,
-    secondsMedian: seconds[seconds.length >> 1],
+    falseConfirmed: pair('falseConfirmed'), gapsMissed: pair('gapsMissed'), overAsked: pair('overAsked'), centsPerRequest: cents, centsRequests: requests.length,
   }, null, 2)}\n`)
 }

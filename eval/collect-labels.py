@@ -1,5 +1,6 @@
 """Turns the three labelling sheets into eval/labels.csv.  python eval/collect-labels.py <folder with the sheets>
 
+Takes labels-<name>.txt, the line that the labelling page copies, or else the Excel sheet.
 Each request has two labellers who worked alone. Writes request number, set, decision and both labels. No request text.
 """
 import csv
@@ -13,6 +14,18 @@ folder = pathlib.Path(sys.argv[1])
 requests = list(csv.DictReader(open(folder / "request-list.csv", encoding="utf-8-sig")))
 given = {}
 for person in ("Saud", "Harsh", "Parva"):
+    line = folder / f"labels-{person.lower()}.txt"
+    if line.exists():
+        words = line.read_text("utf8").split()
+        if words[:2] != ["READBACK", person]:
+            sys.exit(f"{line.name} is not from {person}")
+        for word in words[2:]:
+            number, letters = word.split(":")
+            if len(letters) != 9 or set(letters) - set("SUN."):
+                sys.exit(f"{person}, request {number}: '{letters}' is not nine letters S, U or N")
+            for d, x in zip(DECISIONS, letters):
+                given[person, number, d] = x.replace(".", "")
+        continue
     number, i = None, 0
     for row in openpyxl.load_workbook(folder / f"labels-{person.lower()}.xlsx")["Label"].iter_rows(min_row=2, max_col=4, values_only=True):
         if row[0] is not None:

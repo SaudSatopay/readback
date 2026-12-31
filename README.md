@@ -122,7 +122,7 @@ We set our targets before we wrote any code, and we publish what we measure, goo
 
 Accuracy gets one final run on 40 requests we never tuned on. Two people label each request by hand, without seeing each other's answers. The numbers will appear here and on the [accuracy page](https://readback-rouge.vercel.app/proof).
 
-**297 unit tests** cover the label rules and everything around them. **27 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
+**299 unit tests** cover the label rules and everything around them. **27 browser tests** run the whole journey, including double clicks, refreshes, a lost connection, a failing AI, blocked copying, keyboard only, and an accessibility scan of the main screens at three sizes.
 
 Our research is open too: 20 labelled public requests and 280 reader answers in [`data/research/`](data/research).
 
@@ -143,6 +143,7 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 | `npm run test:e2e` | Browser tests with made-up answers, so they never spend credit. Run `npx playwright install chromium` first |
 | `npm run typecheck`, `npm run lint` | Code checks |
 | `npm run eval -- tune <folder>` | Accuracy test. Uses credit |
+| `npm run speed -- <folder>` | Times the live site. Uses credit |
 
 <h2><img src="docs/6-next.webp" width="100%" alt="6. What's next"></h2>
 
@@ -154,11 +155,13 @@ Open http://localhost:3000. Without an API key the site runs in backup mode. For
 
 ## Team
 
-| Person | Role | What they did |
+| Person | Role | Part of the project |
 |---|---|---|
-| Saud Satopay | Leader, AI / ML | _to be written by Saud_ |
-| Harsh Mishra | Backend | _to be written by Harsh_ |
-| Parva Panchal | Frontend and design | _to be written by Parva_ |
+| Saud Satopay | Leader, AI / ML | Leads the team. Responsible for the AI: the five readers, the quote check and the accuracy test. Directed the design and checked every version of the site. |
+| Harsh Mishra | Backend | Responsible for the backend: finding quotes word for word, the label rules, the limits, backup mode, and reading the client's answer. |
+| Parva Panchal | Frontend and design | Responsible for everything people see: the screens, the brief and checklist editor, phone and keyboard use, Guess first, and the two websites. |
+
+All three share the research.
 
 **What we reused, and how AI helped**
 
