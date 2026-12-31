@@ -81,7 +81,10 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .guess { background: url(/film/paper.webp) center / 100% 100%; color: var(--ink); padding: 26px clamp(20px, 2.4vw, 32px) 28px; display: grid; gap: 14px; justify-items: start; box-shadow: 0 22px 50px #000a; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .chip { background: #fff8; border: 2px solid var(--ink); padding: 9px 16px; min-height: 46px; font-weight: 600; }
-.chip:active { background: var(--yellow); }
+.chip:active, .chip[aria-pressed='true'] { background: var(--yellow); }
+.chip[aria-pressed='true']::before { content: '✓ ' / ''; }
+.also { padding-top: 14px; }
+.put-aside { margin-top: 14px; }
 @media (min-width: 900px) {
   .reading { grid-template: auto 1fr / 1.15fr minmax(22rem, .85fr); column-gap: 48px; }
   .reading .logo { grid-column: 1 / -1; }
@@ -269,6 +272,34 @@ html:has(dialog[open]) { overflow: hidden; }
 .proof tbody th { font-weight: 600; }
 .proof .limits { list-style: disc; padding-left: 1.2em; max-width: 44rem; display: grid; gap: 8px; }
 .table-wrap { overflow-x: auto; }
+.proof .report a { font-weight: 600; }
+
+/* Every label of a test on one sheet. The sign says it, the colour only helps. */
+.legend { display: grid; gap: 6px 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); margin-bottom: 20px; }
+.legend li { display: flex; gap: 10px; align-items: baseline; }
+.legend b { flex: none; width: 1.75rem; line-height: 1.75rem; text-align: center; }
+.grid-wrap { position: relative; overflow-x: auto; margin: 14px 0 20px; }
+.proof .grid { display: table; width: auto; min-width: 100%; border-collapse: separate; border-spacing: 0; }
+.proof .grid thead { display: table-header-group; }
+.proof .grid tr { display: table-row; }
+.proof .grid :is(th, td) { display: table-cell; padding: 0; border-bottom: 1px solid #1b1c2026; vertical-align: middle; }
+.proof .grid td::before { content: none; }
+.proof .grid thead th { height: 11.5rem; vertical-align: bottom; padding-bottom: 8px; color: var(--ink); }
+.proof .grid thead th + th { text-align: center; }
+.proof .grid thead th.kept { text-align: left; padding-left: 20px; }
+.proof .grid thead span { display: inline-block; writing-mode: vertical-rl; rotate: 180deg; line-height: 1.2; white-space: nowrap; }
+.proof .grid tbody th { padding: 5px 14px 5px 0; font-weight: 400; line-height: 1.25; min-width: 8.5rem; hyphens: auto; }
+.proof .grid td { width: 2.5rem; min-width: 1.75rem; height: 2.125rem; text-align: center; }
+.proof .grid td.kept { width: auto; padding-left: 12px; white-space: nowrap; text-align: left; }
+.proof .right { background: #1f6b3a; color: #fff; }
+.proof .open { color: #55565d; font-weight: 700; }
+.proof .asked { background: var(--yellow); color: #1b1712; font-weight: 700; }
+.proof .wrong { background: #b3261e; color: #fff; font-weight: 700; }
+.proof .split { color: #55565d; }
+@media (max-width: 640px) {
+  /* The kind of job stays in view while the columns move under it. */
+  .proof .grid :is(tbody th, thead th:first-child) { position: sticky; left: 0; z-index: 1; background: #edeae0; }
+}
 
 @media (max-width: 640px) {
   .proof thead { display: none; }

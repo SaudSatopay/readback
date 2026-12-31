@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { Logo, Scene } from '@/components/Shared'
 import first from '@/eval/results.json'
 import second from '@/eval/results-2.json'
@@ -74,6 +75,7 @@ export default function Proof() {
         </div>
         {r.counts && (
           <>
+            <p><Link href="/eval" transitionTypes={['proof']}>See every label, request by request</Link></p>
             <p>
               <b>This sample is small.</b> With {r.counts.confirmed} confirmed points, the true rate of wrong ones could be anywhere from {range(r.counts.wrong, r.counts.confirmed)}. Points from one message are related, so the real range is wider still. This test can’t prove our 2% target. That would take about 180 confirmed points without a mistake.
             </p>
@@ -122,7 +124,7 @@ export default function Proof() {
         <h2>What it can’t do</h2>
         <ul className="limits">
           <li>It only knows which questions to ask about websites.</li>
-          <li>It checks ten decisions, plus the details a client states. It doesn’t ask for a missing budget, domain or hosting, so read the message yourself too.</li>
+          <li>It checks ten decisions, plus the details a client states. It asks about a missing budget, domain or hosting only when you tap that question, so read the message yourself too.</li>
           <li>It is built for messages in English. Other languages may work worse.</li>
           <li>It hides emails, phone numbers and links, but not names or street addresses. Remove those if they matter.</li>
           <li>Backup mode uses simple rules and can confirm only an exact page count or a date.</li>
